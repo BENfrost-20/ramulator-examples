@@ -62,6 +62,8 @@ selected by the HBM board aliases), while `smoke/clock_ratio.yaml` configures th
 
 ## Setup and execution
 
+New Alveo builds use [Vivado/Vitis 2022.2](fpga/TOOLCHAIN.md) on U55C, U280 and U250. New simulations use the [pinned Ferrandi Ramulator 2.1](fpga/TOOLCHAIN.md#ramulator-21).
+
 ### Toolchain repositories
 
 - **ramulator-examples** contains the benchmark recipes, FPGA probes and
@@ -96,37 +98,18 @@ for the four tested board and memory combinations. The setup accepts
 
 ### Build on Linux x86-64
 
-Use the pinned pair from [the toolchain manifest](fpga/toolchain.json).
-Install GCC 13 or newer for the Bambu build, Clang/LLVM 13 for
-`I386_CLANG13`, and Verilator for co-simulation. The runner uses a host Clang
-(trying Clang 19 first) plus Make, Git, Bash, Awk, `bc`, `envsubst`, `timeout`,
-`objcopy`, `readelf` and `ldd`. Ramulator needs Python 3.10+ at build time
-and fetches yaml-cpp and fmt during CMake configuration.
-
-From the directory that will hold the Bambu source and Ramulator install:
+Build the pinned Bambu and Ramulator 2.1 on Linux x86-64 using the
+[managed Ferrandi launcher](fpga/hbm_reference/spaced_reads/ramulator/ramulator21/README.md).
+It reuses a verified Ramulator install or writes a library receipt after a
+fresh build. Adjust the workspace and tool paths for the host as needed.
 
 ```bash
-git clone --branch upgrade/ramulator-2.1-platform-calibration \
-  https://github.com/ferrandi/PandA-bambu.git PandA-bambu-ramulator21
-bambu_src="$PWD/PandA-bambu-ramulator21"
-ramulator_build="$PWD/ramulator21"
-git -C "$bambu_src" checkout --detach dca0351c92ff287c070d482088858aadca5f6a4a
-git -C "$bambu_src" submodule update --init --recursive
-git -C "$bambu_src" ls-tree HEAD ext/ramulator2-no-spdlog
-git -C "$bambu_src/ext/ramulator2-no-spdlog" rev-parse HEAD
-
-# Ensure Clang/LLVM 13 is on PATH before configuring Bambu.
-cmake -S "$bambu_src" -B "$bambu_src/build" -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_C_COMPILER=gcc-13 -DCMAKE_CXX_COMPILER=g++-13 \
-  -DCMAKE_INSTALL_PREFIX="$bambu_src/install"
-cmake --build "$bambu_src/build" --parallel 4
-cmake --install "$bambu_src/build"
-
-# The output directory must be new. The script installs the submodule pinned above.
-CC=gcc-13 CXX=g++-13 bash \
-  "$bambu_src/panda_regressions/hls/bambu_ramulator/prepare_ramulator.sh" "$ramulator_build"
-export RAMULATOR2_DIR="$ramulator_build/install"
-source "$bambu_src/install/settings.sh"
+toolchain="$HOME/thesis/toolchain-ramulator21-dca0351"
+runner=fpga/hbm_reference/spaced_reads/ramulator/ramulator21/ferrandi.sh
+bash "$runner" bambu "$toolchain"
+export RAMULATOR2_DIR="$toolchain/ramulator-install"
+source "$toolchain/bambu-install/settings.sh"
+python3 -B -m tools.ramulator
 ```
 
 Run from the standalone `ramulator-examples` checkout. To persist the paths

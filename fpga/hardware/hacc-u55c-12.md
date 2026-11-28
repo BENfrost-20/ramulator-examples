@@ -1,5 +1,8 @@
 # ETH HACC hacc-u55c-12
 
+These captures describe the historical U55C setup. New builds use
+[Vivado/Vitis 2022.2](../TOOLCHAIN.md).
+
 The 2026-11-20 series used the same traced U55C image as
 [`hacc-u55c-08`](hacc-u55c-08.md). The preparation checked the target shell
 `xilinx_u55c_gen3x16_xdma_base_3` and the runner checked the image's

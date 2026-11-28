@@ -1,11 +1,10 @@
 # U250 DDR4 replay and diagnostics
 
-These Ferrandi recipes refer to the existing fixed-clock U250 build
-and replay binaries. Run the relevant script with Bash from its
-directory. The baseline recipe checks the xclbin hash and uses the
-archived HACC CSVs. The peak diagnostic varies only the simulated
-refresh interval. The command diagnostic uses GDB to record commands
-issued by the existing Ramulator sources with debug symbols.
+The [archived Ferrandi recipes](https://github.com/BENfrost-20/ramulator-examples/tree/6659629ae891e955d93833ca87013bf0cc2b63d9/fpga/hbm_reference/spaced_reads/ramulator/u250_ddr_diagnostics)
+document the Ramulator 2.0 fixed-clock replay, refresh-interval sweep and GDB
+command trace. The baseline used the recorded xclbin hash and the archived HACC
+CSV files. Use the [pinned Ramulator 2.1](../../../../TOOLCHAIN.md#ramulator-21)
+for new runs.
 
-[Baseline comparison](../../../PROBE.md#u250-ddr4-ramulator-comparison)
-and [diagnostic evidence](../../../evidence/u250-ddr-diagnostics/README.md).
+See the [DDR4 comparison](../../../PROBE.md#u280-and-u250-ddr4-simulation)
+and the [diagnostic evidence](../../../evidence/u250-ddr-diagnostics/README.md).

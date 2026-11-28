@@ -1,11 +1,11 @@
 {
   "board": "xcu55c",
   "simulator": "questa",
-  "simulator_release": "2024.1",
-  "vivado_release": "2024.2",
+  "simulator_release": "2022.2",
+  "vivado_release": "2022.2",
   "ip_vlnv": "xilinx.com:ip:hbm:1.0",
   "xci": "/REPLACE/verified-platform-subsystem.xci",
-  "compiled_libraries": "/REPLACE/questa-2024.1-vivado-2024.2",
+  "compiled_libraries": "/REPLACE/questa-2022.2-vivado-2022.2",
   "project": "/REPLACE/integrated-probe-memory-reference.xpr",
   "testbench_top": "REPLACE",
   "runtime": "1ms",
@@ -18,5 +18,5 @@
   "observation_boundary": "wrapper/platform AXI",
   "fidelity": {"read_latency": "unknown", "write_latency": "unknown", "bank_row": "unknown", "refresh": "unknown", "controller_policy": "unknown", "queues": "unknown"},
   "platform_differences": ["REPLACE_WITH_STANDALONE_VS_LINKED_SHELL_DIFFERENCES"],
-  "evidence": "REPLACE_WITH_2024.2_IP_GUIDE_AND_MODEL_CONFIGURATION_REFERENCES"
+  "evidence": "REPLACE_WITH_2022.2_IP_GUIDE_AND_MODEL_CONFIGURATION_REFERENCES"
 }

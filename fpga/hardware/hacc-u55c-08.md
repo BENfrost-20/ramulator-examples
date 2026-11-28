@@ -1,5 +1,8 @@
 # ETH HACC hacc-u55c-08
 
+These captures describe the historical U55C setup. New builds use
+[Vivado/Vitis 2022.2](../TOOLCHAIN.md).
+
 ## Host and accelerator
 
 This record describes the board used for the
@@ -62,8 +65,8 @@ kernel-side handshakes.
 
 The default [Bambu board profile](../../boards.json) targets 3.33 ns and uses
 the [shared HBM2 YAML](../../smoke/configs/hbm2_32ch.yaml). The recorded
-four-way comparison uses a 10 ns kernel period. The additional
-[U55C 1800 MT/s YAML](../hbm_reference/evidence/u55c-ramulator21-ferrandi-20261127/ramulator-2.0/hbm2_u55c_1800.yaml) is an
+four-way comparison uses a 10 ns kernel period. The historical
+[U55C 1800 MT/s Ramulator 2.0 YAML](../hbm_reference/evidence/u55c-ramulator21-ferrandi-20261127/ramulator-2.0/hbm2_u55c_1800.yaml) is an
 experimental modeling input. The resident-shell report and traced image
 metadata leave the physical DRAM transfer rate and controller timings
 unverified. Keep those values labeled as model parameters for the simulation.

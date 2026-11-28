@@ -11,7 +11,13 @@ xci=$(realpath -- "$1")
 board_repo=$(realpath -- "$2")
 out=$(realpath -m -- "$3")
 rtl="$repo/fpga/hbm_reference/spaced_reads/ramulator"
-libmap=${VCS_LIB_MAP:-$HOME/thesis/hbm-reference-smoke/simlibs-vivado2024.2-vcs2025.06sp2}
+libmap=${VCS_LIB_MAP:?Set VCS_LIB_MAP to libraries built with Vivado 2022.2}
+libmap=$(realpath -- "$libmap")
+if [[ ! -r "$libmap/synopsys_sim.setup" || ! -r "$libmap/vivado-release.txt" ||
+      $(<"$libmap/vivado-release.txt") != 2022.2 ]]; then
+    echo 'Expected a VCS library map built with Vivado 2022.2.' >&2
+    exit 2
+fi
 expected_xci=$(awk '$1 == "xci_sha256" { print $2 }' "$src/../u280_ddr_controller/controller-reference.tsv")
 printf '%s  %s\n' "$expected_xci" "$xci" | sha256sum --check --status
 
@@ -22,6 +28,10 @@ cp -- "$xci" input/bd_b35e_ddr4_mem00_0.xci
 cp -- "$src/"{ddr_probe.sv,patch_example.py} .
 sha256sum "$xci" "$rtl/"{fpga_kernel.sv,control.sv} ddr_probe.sv patch_example.py > inputs.sha256
 source /opt/Xilinx/Vivado/2022.2/settings64.sh
+if ! vivado -version | grep -E '^Vivado v2022[.]2[[:space:]]' >/dev/null; then
+    echo 'Vivado 2022.2 required.' >&2
+    exit 2
+fi
 export VCS_HOME=/opt/synopsys/vcs/X-2025.06-SP2
 export PATH="$VCS_HOME/bin:$PATH"
 export VCS_TARGET_ARCH=linux64

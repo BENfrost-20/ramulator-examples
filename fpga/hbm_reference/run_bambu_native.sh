@@ -57,6 +57,9 @@ if [[ -n "$ramulator_config" ]]; then
   cp "$ramulator_config" ramulator-config.yaml
   export RAMULATOR2_CONFIG="$PWD/ramulator-config.yaml"
   export RAMULATOR2_DIR="${RAMULATOR2_DIR:-$toolchain/ramulator-install}"
+  library=$(PYTHONPATH="$repo" python3 -B -m tools.ramulator --mdpi-prefix "$BAMBU_HLS")
+  export RAMULATOR2_LIBDIR="$(dirname -- "$library")"
+  export LD_LIBRARY_PATH="$RAMULATOR2_LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   export RAMULATOR_OVERRIDE_CHANNELS=0
   sha256sum ramulator-config.yaml
 fi

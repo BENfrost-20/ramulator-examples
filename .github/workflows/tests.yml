@@ -29,12 +29,19 @@ jobs:
         run: |
           status=0
           for suite in tools/tests machsuite/tests polybench/tests fpga/tests \
-              fpga/hbm_reference/tests validation/tests; do
+              validation/tests; do
             echo "::group::$suite"
             python3 -B -m unittest discover -s "$suite" -v || status=1
             echo "::endgroup::"
           done
           exit "$status"
+      - name: Verify the portable memory benchmark
+        working-directory: fpga/calibration/benchmark
+        shell: bash
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unknown-pragmas \
+            memory_benchmark.c test_memory_benchmark.c -o "$RUNNER_TEMP/memory-bench"
+          "$RUNNER_TEMP/memory-bench" --self-test
 
   benchmarks:
     name: Bambu and Ramulator benchmarks

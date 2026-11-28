@@ -1,6 +1,12 @@
 # IP-example/model availability smoke ONLY; not benchmark performance validation.
 lassign $argv part xci simulator output libraries
-if {![string match 2024.2* [version -short]]} {error {Vivado 2024.2 required}}
+set release_receipt [file join $libraries vivado-release.txt]
+if {![file readable $release_receipt]} {error {Vivado 2022.2 library receipt required}}
+set receipt [open $release_receipt r]
+set lib_release [string trim [read $receipt]]
+close $receipt
+if {$lib_release ne "2022.2"} {error {Vivado 2022.2 simulation libraries required}}
+if {[version -short] ne "2022.2"} {error {Vivado 2022.2 required}}
 if {$simulator ni {questa vcs}} {error {Questa/VCS required for detailed HBM}}
 create_project -force ip_smoke $output/project -part $part
 import_ip -files $xci

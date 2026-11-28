@@ -43,9 +43,14 @@
       "src/ramulator/memory_system/impl/generic_dram_system.cpp": "7d8d69b911671790c58efe273b2ea91c978a3710092006cc48002e776538d2e8"
     },
     "version": "2.1",
+    "verified_installs": {
+      "45cbda648516547b5d61f93842cecf923aa2f19ba0b7f6555a56b7e8a1e5b465": {
+        "build_evidence": "fpga/hbm_reference/evidence/u55c-ramulator21-ferrandi-20261127/ramulator-2.1/provenance.txt"
+      }
+    },
     "submodule": "ext/ramulator2-no-spdlog"
   },
-  "policy": "Ferrandi source and matching binary required; no Jesun fallback",
+  "policy": "Ramulator execution requires the pinned Ferrandi 2.1 library and matching provenance",
   "hardware_accepted_revisions": [
     "d1975e817a77ac3fe046ccb3adb471e05224ec81",
     "cda4db2e724df357f749c0c41b12bdc065462ced",

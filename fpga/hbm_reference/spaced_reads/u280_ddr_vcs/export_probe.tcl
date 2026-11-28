@@ -1,4 +1,11 @@
+if {[version -short] ne "2022.2"} {error {Vivado 2022.2 required}}
 lassign $argv example rtl libmap
+set release_receipt [file join $libmap vivado-release.txt]
+if {![file readable $release_receipt]} {error {Vivado 2022.2 library receipt required}}
+set receipt [open $release_receipt r]
+set lib_release [string trim [read $receipt]]
+close $receipt
+if {$lib_release ne "2022.2"} {error {Vivado 2022.2 simulation libraries required}}
 set output [pwd]
 open_project $example
 set original [file join [file dirname $example] imports example_top.sv]

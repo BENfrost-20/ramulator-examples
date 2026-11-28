@@ -1,3 +1,4 @@
+if {[version -short] ne "2022.2"} {error {Vivado 2022.2 required}}
 # Examine routed target design separately from OOC. Fail timing/unrouted designs.
 lassign $argv checkpoint output
 open_checkpoint $checkpoint

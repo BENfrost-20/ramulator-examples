@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from fpga.catalog import select
 from fpga.run import board
+from fpga.release import AMD_RELEASE, require_link_vivado, require_tool, require_xo_release
 
 STAGES = ('generate', 'prepare', 'package', 'link')
 
@@ -54,6 +55,7 @@ def positive(value):
 def kernel_ports(xo):
     """Reject inconsistent descriptors before an expensive Vitis link."""
     with ZipFile(xo) as archive:
+        require_xo_release(archive)
         names = [n for n in archive.namelist() if n.endswith('/kernel.xml') or n == 'kernel.xml']
         if len(names) != 1:
             raise ValueError('XO must contain exactly one kernel.xml')
@@ -165,11 +167,8 @@ def executable(value):
 
 
 def version(binary, flag, cwd):
-    p = subprocess.run([binary, flag], cwd=cwd, capture_output=True,
-                       text=True, errors='replace', timeout=30)
-    output = p.stdout + p.stderr
-    if p.returncode or not re.search(r'\b2024\.2\b', output):
-        raise ValueError('Expected usable release 2024.2: ' + binary + '\n' + output[-2000:])
+    program = 'Vivado' if flag == '-version' else 'v++'
+    output = require_tool(binary, program, flag, cwd)
     return {'path': binary, 'launcher_sha256': sha(binary), 'version': output}
 
 
@@ -234,8 +233,6 @@ def settings(args):
             raise ValueError('Specify one exact supported case name')
         case = cases[0]
     _, profile = board(board_name)
-    if profile['tools'] != '2024.2':
-        raise ValueError('This driver requires an AMD 2024.2 deployment profile')
     platform = args.platform or saved.get('platform') or os.getenv(profile['platform_env'])
     platform = str(Path(platform).expanduser().resolve()) if platform else None
     if STAGES.index(args.stop_after) >= 2 and (not platform or not Path(platform).is_file()):
@@ -243,7 +240,7 @@ def settings(args):
     jobs = args.jobs or positive(os.getenv('FPGA_JOBS', '8'))
     threads = args.threads or positive(os.getenv('FPGA_THREADS', '8'))
     if threads > 8:
-        raise ValueError('Vivado 2024.2 general.maxThreads must be 1..8')
+        raise ValueError(f'Vivado {AMD_RELEASE} general.maxThreads must be 1..8')
     fix = args.fix if args.fix is not None else saved.get('fix_log2', os.getenv('FPGA_FIX_ADAPTER_LOG2', '0') == '1')
     request = dict(board=board_name, case=case_name, period=period, platform=platform,
         target=args.target or saved.get('target') or 'hw', fix_log2=fix,
@@ -256,11 +253,16 @@ def settings(args):
         raise ValueError('--xo starts after generation/preparation')
     if args.prepared and args.stop_after == 'generate':
         raise ValueError('--prepared starts after generation')
-    cache = args.ip_cache or os.getenv('FPGA_IP_CACHE')
+    cache = None if args.no_ip_cache else args.ip_cache or os.getenv('FPGA_IP_CACHE')
+    if cache:
+        cache = Path(cache).expanduser().resolve()
+        for component in cache.parts:
+            if re.fullmatch(r'20[0-9]{2}\.[0-9]+', component) and component != AMD_RELEASE:
+                raise ValueError(f'Use a Vivado {AMD_RELEASE} IP cache: {cache}')
     return request, profile, case, dict(threads=threads,
         synth_jobs=args.synth_jobs or args.jobs or positive(os.getenv('FPGA_SYNTH_JOBS', str(jobs))),
         impl_jobs=args.impl_jobs or args.jobs or positive(os.getenv('FPGA_IMPL_JOBS', str(jobs))),
-        ip_cache=str(Path(cache).expanduser().resolve()) if cache and not args.no_ip_cache else None,
+        ip_cache=str(cache) if cache else None,
         no_ip_cache=args.no_ip_cache)
 
 
@@ -268,7 +270,7 @@ def signature(request, case, profile):
     result = dict(request=request, deployment_profile=profile, code={})
     for name in ('fpga/build.py', 'fpga/run.py', 'fpga/catalog.py', 'fpga/prepare.py',
                  'fpga/hostgen.py', 'fpga/abi.json', 'fpga/tcl/package.tcl',
-                 'fpga/toolchain.json', 'boards.json'):
+                 'fpga/toolchain.json', 'fpga/release.py', 'boards.json'):
         result['code'][name] = sha(ROOT / name)
     if request['platform'] and Path(request['platform']).is_file():
         result['platform_sha256'] = sha(request['platform'])
@@ -327,10 +329,12 @@ def build(args):
             vivado = os.getenv('FPGA_VIVADO', 'vivado')
             vpp = os.getenv('FPGA_VPP', 'v++')
             need_package = args.stop_after in ('package', 'link') and not request['xo'] and 'package' not in state['completed']
-            if need_package:
+            need_link = args.stop_after == 'link' and 'link' not in state['completed']
+            if need_package or need_link:
                 vivado = executable(vivado)
                 state['tools']['vivado'] = version(vivado, '-version', out)
-            if args.stop_after == 'link' and 'link' not in state['completed']:
+            if need_link:
+                require_link_vivado(vivado, out, check_binary=False)
                 vpp = executable(vpp)
                 state['tools']['v++'] = version(vpp, '--version', out)
             write(state_path, state)

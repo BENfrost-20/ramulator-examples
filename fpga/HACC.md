@@ -1,5 +1,7 @@
 # Build on Ferrandi and run on HACC
 
+New Alveo builds and calibration use [Vivado/Vitis 2022.2](TOOLCHAIN.md) on U55C, U280 and U250.
+
 Build the FPGA image on `ferrandi-1`. Transfer one archive through the Mac, then compile the small C++ host with the XRT installed on HACC. Stage the download and compile the host before booking an experiment node when the build node has the same XRT installation. Compile the host on the experiment node when it uses a different XRT installation.
 
 See the [hardware and node reference](hardware/README.md) for observed HACC

@@ -14,9 +14,11 @@ JOBS=12 bash "$runner" replay
 JOBS=12 bash "$runner" bambu
 ```
 
-The first command builds only the pinned Ramulator C++ library and replays the
-existing U55C RTL using Verilator. The second command completes the matching Bambu
-installation using the same workspace. Its Ramulator build is incremental.
+The first command replays the existing U55C RTL using Verilator. The second
+builds the matching Bambu installation in the same workspace. Both reuse
+a [verified Ramulator 2.1 library](../../../../TOOLCHAIN.md#ramulator-21)
+when present. A fresh workspace builds the pinned library and records its
+receipt. An existing unverified installation is rejected.
 Each replay gets separate output. Execute the two commands sequentially.
 The default workspace is `~/thesis/toolchain-ramulator21-dca0351`.
 The replay requires a Verilator executable with `--build` support. The script
@@ -39,7 +41,7 @@ toolchain="$HOME/thesis/toolchain-ramulator21-dca0351"
 source "$toolchain/bambu-install/settings.sh"
 export RAMULATOR2_DIR="$toolchain/ramulator-install"
 bambu --version
-"$RAMULATOR2_DIR/bin/ramulator2" --help
+python3 -B -m tools.ramulator
 ```
 
 ## Workload and comparison

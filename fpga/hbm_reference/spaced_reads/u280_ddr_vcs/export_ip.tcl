@@ -1,3 +1,4 @@
+if {[version -short] ne "2022.2"} {error {Vivado 2022.2 required}}
 lassign $argv board_repo
 set output [pwd]
 set_param board.repoPaths [list $board_repo]

@@ -1,4 +1,5 @@
 {
+  "version": "2.1",
   "repository": "ferrandi/ramulator2",
   "revision": "3fec8f1cbddf75f4005426fd206342096612d100",
   "library_sha256": "REPLACE_WITH_BUILT_INSTALLED_LIBRARY_SHA256",

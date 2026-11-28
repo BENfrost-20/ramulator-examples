@@ -1,5 +1,7 @@
 # One-word U55C probe with the AMD HBM behavioral model
 
+New Alveo builds and calibration use [Vivado/Vitis 2022.2](../TOOLCHAIN.md) on U55C, U280 and U250.
+
 This VCS test runs memory_probe_single with n=1 and repetition 0. It verifies
 the five RTL hashes against those recorded for the XO used on the U55C. It
 writes the 64-bit base, N and COMMAND via AXI-Lite and reads the wrapper's
@@ -19,35 +21,12 @@ IDs to 6 bits. The HBM model sees the aligned 256-bit beat and original byte
 lanes. The deployed MinimalAXI4Adapter leaves USER and REGION undriven, and
 the reference bridge omits them.
 
-## Run on Ferrandi 1
+## Historical VCS replay on Ferrandi 1
 
-Run from the repository root. For the standalone source bundle, use its
-path to run_probe.sh in place of the repository path below.
-
-    (
-      set -eu
-      repo="$HOME/thesis/ramulator-examples"
-      prepared="$repo/.fpga/bitstream-xfTkobFQ/probe-single"
-      work=$(mktemp -d "$repo/.fpga/probe-vcs.XXXXXX")
-      printf 'VCS output directory: %s\n' "$work/run"
-      bash "$repo/fpga/hbm_reference/run_probe.sh" --prepared "$prepared" --output "$work/run"
-      cat "$work/run/vcs-results.jsonl" \
-          "$work/run/vcs-axi.jsonl" \
-          "$work/run/vcs-hbm-axi.jsonl"
-    )
-
-By default, the driver reads the exports from the passing vector-add run at
-~/thesis/hbm-reference-smoke/integration-runs/run_20261117_191951_121861.
-Use --vendor-run for another export of the same bridge and HBM
-configuration. The driver compiles a private vendor library set using the
-existing Vivado base libraries. The original exports, prepared build, source
-projects and results are reused as read-only inputs. A fresh output directory
-is required for each attempt.
-
-The run records the input, oracle, RTL hashes, testbench and vendor settings
-in its output directory. A partial run retains its build and simulation logs
-under vcs/. FUNCTIONAL_PASS requires the correct word and guard readback,
-the expected AXI traffic on both sides and coherent wrapper counters.
+The [archived one-word replay](https://github.com/BENfrost-20/ramulator-examples/tree/6659629ae891e955d93833ca87013bf0cc2b63d9/fpga/hbm_reference/PROBE.md#run-on-ferrandi-1) records the
+Vivado 2024.2 commands, vendor export prerequisites and output files.
+FUNCTIONAL_PASS requires the correct word and guard readback, the expected AXI
+traffic on both sides and coherent wrapper counters.
 
 ## Native Bambu runs on Ferrandi 1
 
@@ -204,6 +183,8 @@ brings together U55C HBM2, U280 HBM2, U280 DDR4 and U250 DDR4 in one comparison
 of the hardware captures and matched Ramulator 2.0 and 2.1 replays.
 
 ## Historical Ferrandi Ramulator 2.0 results
+
+Current simulation and replay use [the pinned Ramulator 2.1](../TOOLCHAIN.md#ramulator-21). The 2.0 source, configurations and captures below document the old experiments.
 
 The same read generator ran in Verilator against the Ferrandi Ramulator
 library with the 1800 MT/s U55C profile, `AllBank` and nominal tREFI of
@@ -419,10 +400,8 @@ four refresh offsets per pattern. The corresponding HACC run is pending.
 
 ## Spaced reads in VCS with the AMD HBM model
 
-Run the replay on Ferrandi from the repository root.
-
-    work=$(mktemp -d "$HOME/thesis/u55c-vcs.XXXXXX")
-    bash fpga/hbm_reference/spaced_reads/vcs/run.sh --output "$work/run"
+The [archived Vivado 2024.2 replay](https://github.com/BENfrost-20/ramulator-examples/tree/6659629ae891e955d93833ca87013bf0cc2b63d9/fpga/hbm_reference/PROBE.md#spaced-reads-in-vcs-with-the-amd-hbm-model)
+records the commands used on Ferrandi.
 
 The default is 1,000 reads, with 292 additional 100 MHz kernel cycles
 after the 16-cycle testbench setup. The replay uses the existing

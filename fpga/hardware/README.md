@@ -1,5 +1,7 @@
 # Reference hardware and HACC nodes
 
+New Alveo builds and calibration use [Vivado/Vitis 2022.2](../TOOLCHAIN.md) on U55C, U280 and U250.
+
 Use these records to select a node, match the Vitis platform to its shell and
 set up comparable memory experiments. Each record identifies the source of the
 board specifications, node observations and application measurements.
@@ -20,7 +22,7 @@ and [access guide](https://github.com/fpgasystems/hacc#accessing-hacc).
 
 ## Build and runtime configuration
 
-The recorded U55C image was built on `ferrandi-1` with Vivado/Vitis 2024.2.
+The historical U55C image below was built on `ferrandi-1` with Vivado/Vitis 2024.2.
 The [HACC deployment guide](../HACC.md) covers build, transfer and host
 compilation. Its [site configuration example](../deploy.env.example) uses
 `hacc-build-01.inf.ethz.ch` for staging. Use the experiment node's XRT version

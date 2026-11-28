@@ -1,5 +1,5 @@
 # Source the existing repository env.sh first for Bambu/Ramulator; no Vitis HLS use.
-export PATH="/opt/Xilinx/Vivado/2024.2/bin:/opt/Xilinx/Vitis/2024.2/bin:$PATH"
+export PATH="/opt/Xilinx/Vivado/2022.2/bin:/opt/Xilinx/Vitis/2022.2/bin:$PATH"
 export XILINX_XRT=/opt/xilinx/xrt
 # Confirm platform/tool/shell/runtime compatibility before filling the receipt.
 export FPGA_PLATFORM_XCU55C=/opt/xilinx/platforms/xilinx_u55c_gen3x16_xdma_3_202210_1/xilinx_u55c_gen3x16_xdma_3_202210_1.xpfm

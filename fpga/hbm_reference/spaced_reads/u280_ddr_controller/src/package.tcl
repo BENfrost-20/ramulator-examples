@@ -3,9 +3,9 @@ lassign $argv prepared part period threads release
 if {[llength $argv] ni {3 4 5}} {
  error {Expected PREPARED PART PERIOD_NS [THREADS [RELEASE]]}
 }
-if {$release eq {}} {set release 2024.2}
-if {$release ni {2022.2 2024.2} || ![string match ${release}* [version -short]]} {
- error "Requires Vivado $release"
+if {$release eq {}} {set release 2022.2}
+if {$release ne "2022.2" || [version -short] ne "2022.2"} {
+ error {Vivado 2022.2 required}
 }
 if {$threads eq {}} {set threads 8}
 if {![string is integer -strict $threads] || $threads < 1 || $threads > 8} {

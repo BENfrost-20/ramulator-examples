@@ -123,13 +123,22 @@ class RamulatorHostTests(unittest.TestCase):
             library = prefix / "lib/x86_64-linux-gnu/libramulator.so"
             library.parent.mkdir(parents=True)
             library.write_bytes(b"\x7fELF\x02\x01" + bytes(12) + b"\x3e\x00")
+            library.with_name("libramulator.so.2").symlink_to(library.name)
+            from tools.ramulator import pinned_ramulator
+            selected = pinned_ramulator()
+            receipt = {"repository": selected["repository"], "revision": selected["revision"],
+                       "version": selected["version"], "library_sha256": execution.sha256(library),
+                       "build_evidence": "Test fixture"}
+            receipt_path = prefix / "ramulator-receipt.json"
+            receipt_path.write_text(json.dumps(receipt))
             mdpi = prefix / "share/panda/libmdpi"
             mdpi.mkdir(parents=True)
             (mdpi / "Makefile.mk").touch()
             driver = mdpi / "mdpi_driver.cpp"
             driver.write_text('#include "ramulator/bambu/legacy_config.h"\n')
             with patch.dict(os.environ, BAMBU_HLS=str(prefix), BAMBU_HLS_BACKEND_PATH=str(prefix),
-                            RAMULATOR2_DIR=str(prefix), RAMULATOR2_LIBDIR=""), \
+                            RAMULATOR2_DIR=str(prefix), RAMULATOR2_LIBDIR="", FPGA_RAMULATOR_RECEIPT="",
+                            LD_LIBRARY_PATH="/old/ramulator"), \
                  patch.object(execution.shutil, "which", return_value="/usr/bin/true"), \
                  patch.object(execution.platform, "system", return_value="Linux"), \
                  patch.object(execution.platform, "machine", return_value="x86_64"), \
@@ -139,6 +148,29 @@ class RamulatorHostTests(unittest.TestCase):
                 self.assertEqual(env["RAMULATOR2_LIBDIR"], str(library.parent))
                 self.assertEqual(library_info["api_version"], "2.1")
                 self.assertEqual(library_info["path"], str(library))
+
+                self.assertEqual(env["LD_LIBRARY_PATH"], str(library.parent) + ":/old/ramulator")
+                self.assertEqual(library_info["provenance"]["revision"], selected["revision"])
+
+                receipt["version"] = "2.0"
+                receipt_path.write_text(json.dumps(receipt))
+                _, _, _, _, errors = execution.inspect_host()
+                self.assertIn("Expected pinned Ferrandi Ramulator 2.1 receipt", errors[0])
+                receipt["version"] = "2.1"
+                receipt_path.write_text(json.dumps(receipt))
+
+                loader_alias = library.with_name("libramulator.so.2")
+                loader_alias.unlink()
+                loader_alias.write_bytes(b"different runtime binary")
+                _, _, _, _, errors = execution.inspect_host()
+                self.assertIn("loader alias differs", errors[0])
+                loader_alias.unlink()
+                loader_alias.symlink_to(library.name)
+
+                receipt_path.unlink()
+                _, _, _, _, errors = execution.inspect_host()
+                self.assertIn("Unverified Ramulator 2.1 library", errors[0])
+                receipt_path.write_text(json.dumps(receipt))
 
                 driver.write_text('#include "frontend/frontend.h"\n')
                 _, _, _, _, errors = execution.inspect_host()

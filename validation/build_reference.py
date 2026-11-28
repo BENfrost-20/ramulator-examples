@@ -17,6 +17,7 @@ import sys
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 from fpga.prepare import AXI,CONTROL,digest,ports
 from fpga.run import run,tool,write,board
+from fpga.release import AMD_RELEASE, require_tool
 
 
 def tcl_quote(value):
@@ -42,6 +43,8 @@ def validate(info,c):
     if info['case']!='memory_probe_single' or info['axi_ports']!=['m_axi_0']:
         raise ValueError('Concrete vendor slice implements memory_probe_single only; no case substitution')
     if c['backend']!='amd_hbm_axi3':raise ValueError('Vendor backend not implemented: '+c['backend'])
+    if c.get('vivado_release', AMD_RELEASE) != AMD_RELEASE:
+        raise ValueError(f'HBM reference generator requires Vivado {AMD_RELEASE}')
     _,profile=board(c['board'])
     if profile['memory_kind']!='HBM':raise ValueError('HBM backend cannot serve a DDR/non-AMD board')
     for name in ('kernel_mhz','memory_mhz','apb_mhz','reference_mhz','capacity_bytes','physical_base','native_addr_width','native_id_width'):
@@ -66,7 +69,7 @@ def emit_tcl(prepared,out,c,profile):
            f'set native_width {int(c["native_data_width"])}',f'set native_addr {int(c["native_addr_width"])}',
            f'set native_id {int(c["native_id_width"])}',f'set controller_bus {tcl_quote(c["controller_axi"])}',
            f'set simulator {tcl_quote(c["simulator"])}',f'set libraries {tcl_quote(Path(c["compiled_libraries"]).expanduser().resolve())}',
-           'if {![string match 2024.2* [version -short]]} {error {Vivado 2024.2 required}}',
+           r'if {[version -short] ne "2022.2"} {error {Vivado 2022.2 required}}',
            'create_project -force reference $out/project -part $part',
            'import_ip -files $controller_xci', 'set templates [get_ips]',
            'if {[llength $templates]!=1} {error {Supply exactly one one-port configured HBM XCI}}',
@@ -265,6 +268,7 @@ def main():
     p.add_argument('--n',default='0,65,513');p.add_argument('--repetitions',type=int,default=2);p.add_argument('--build',action='store_true');a=p.parse_args()
     c=json.loads(Path(a.model).read_text());prepared=Path(a.prepared).resolve()
     if a.build:
+        require_tool(tool('vivado'), 'Vivado', '-version')
         info=json.loads((prepared/'manifest.json').read_text())
         if info.get('reference_only'):raise ValueError('Build requires board-generated Ferrandi RTL; kit fixture is emission-test only')
         if 'REPLACE' in c['initialization']['evidence']:raise ValueError('Verify the configured IP autonomous initialization/readiness sequence before a vendor build')

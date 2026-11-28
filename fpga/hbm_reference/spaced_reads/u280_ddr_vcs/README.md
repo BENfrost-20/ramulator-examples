@@ -1,5 +1,11 @@
 # U280 DDR4 fixed-address replay
 
+New exports use [Vivado 2022.2](../../../TOOLCHAIN.md). Set `VCS_LIB_MAP`
+to a library directory generated with that release and containing
+`vivado-release.txt`. The archived comparison retains its original
+library provenance. The Ramulator replay verifies the pinned 2.1 installation
+before compiling Verilator. Set `RAMULATOR2_DIR` to override the default prefix.
+
 This test uses the 1,000-read probe already deployed on U280 DDR[0].
 It measures AR-to-R at the kernel AXI interface at 100 MHz. The hardware
 reference consists of three captures on hacc-legacy-01 in `evidence/`.

@@ -1,4 +1,6 @@
-# Experimental Bambu FPGA deployment (2024.2)
+# Experimental Bambu FPGA deployment
+
+New Alveo builds and calibration use [Vivado/Vitis 2022.2](TOOLCHAIN.md) on U55C, U280 and U250.
 
 Use the [build guide](BUILD.md) for Vivado/Vitis artifacts and the
 [Ferrandi-to-HACC workflow](HACC.md) to export a bundle and run it on the
@@ -20,7 +22,8 @@ separate from the prepared build.
 ```bash
 cd "$HOME/thesis/ramulator-examples"
 prepared="$PWD/.fpga/bitstream-xfTkobFQ/probe-single"
-export RAMULATOR2_DIR="$HOME/thesis/ramulator21/install"
+export RAMULATOR2_DIR="$HOME/thesis/toolchain-ramulator21-dca0351/ramulator-install"
+python3 -B -m tools.ramulator
 export FPGA_VERILATOR=/opt/verilator/verilator-5.030/bin/verilator
 export FPGA_VERILATOR_CXX=/usr/bin/g++-13
 out=$(mktemp -d "$PWD/.fpga/probe-ramulator.XXXXXX")
@@ -208,14 +211,12 @@ their own completion/flush evidence before extending this flow.
 
 ## References checked
 
-* [AMD 2024.2 user-managed RTL kernels, UG1700](https://docs.amd.com/r/2024.2-English/ug1700-vitis-accelerated-data-center/Creating-User-Managed-RTL-Kernels)
-* [AMD 2024.2 XO packaging, UG1700](https://docs.amd.com/r/2024.2-English/ug1700-vitis-accelerated-data-center/Packaging-the-RTL-Code-as-a-Vitis-XO)
-* [AMD 2024.2 kernel XML, UG1702](https://docs.amd.com/r/2024.2-English/ug1702-vitis-accelerated-reference/RTL-Kernel-XML-File)
-* [AMD 2024.2 supported simulators, UG900](https://docs.amd.com/r/2024.2-English/ug900-vivado-logic-simulation/Supported-Simulators)
+* [AMD 2022.2 application acceleration guide, UG1393](https://docs.amd.com/r/2022.2-English/ug1393-vitis-application-acceleration)
+* [AMD 2022.2 supported simulators, UG900](https://docs.amd.com/r/2022.2-English/ug900-vivado-logic-simulation/Supported-Simulators)
 * [Official PandA-bambu](https://github.com/ferrandi/PandA-bambu)
 
 PG276's online current edition can be newer than installed IP; do not treat its
-current simulation restrictions as verified 2024.2 support. Use installed release
+current simulation restrictions as verified 2022.2 support. Use installed release
 metadata and the matching archived guide. No post-implementation HBM simulation
 support or full physical timing fidelity is promised here.
 

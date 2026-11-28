@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from fpga.prepare import digest
 from fpga.run import run
-from tools.ramulator import API_VERSION, installed_library, require_headers
+from tools.ramulator import API_VERSION, runtime_env, verify_install
 
 
 def source(info, size=None):
@@ -134,13 +134,12 @@ int main(int argc,char** argv){
 
 
 def ramulator_flags(prefix, libdir=None):
-    require_headers(prefix)
-    library = installed_library(prefix, libdir)
+    library, evidence = verify_install(prefix, libdir)
     cflags = ['-DFPGA_WITH_RAMULATOR', '-I'+str(prefix/'include')]
     # Verilator places -LDFLAGS before the objects in the link command.
     ldflags = ['-L'+str(library.parent), '-Wl,-rpath,'+str(library.parent),
                '-Wl,--no-as-needed', '-lramulator', '-Wl,--as-needed']
-    return cflags, ldflags, library
+    return cflags, ldflags, library, evidence
 
 
 def main():
@@ -189,14 +188,16 @@ def main():
     build_flags = ['-MAKEFLAGS', f'CXX={cxx} LINK={cxx}'] if cxx else []
     run_args = []
     mode = 'functional'
+    sim_env = None
     if args.ramulator_config is not None:
         config = args.ramulator_config.resolve(strict=True)
         prefix = os.environ.get('RAMULATOR2_DIR')
         if not prefix:
-            ap.error('Set RAMULATOR2_DIR to the installed Ramulator 2 prefix')
+            ap.error('Set RAMULATOR2_DIR to the verified Ramulator 2.1 install')
         libdir = os.environ.get('RAMULATOR2_LIBDIR')
-        includes, ldflags, library = ramulator_flags(
+        includes, ldflags, library, evidence = ramulator_flags(
             Path(prefix).resolve(), Path(libdir).resolve() if libdir else None)
+        sim_env = runtime_env(os.environ, library)
         cflags += ['-std=c++20', *includes]
         build_flags += ['-LDFLAGS', ' '.join(ldflags)]
         snapshot = out/'ramulator-config.yaml'
@@ -207,6 +208,7 @@ def main():
             'library': str(library),
             'library_sha256': digest(library),
             'ramulator_version': API_VERSION,
+            'ramulator_provenance': evidence,
             'axi_period_ns': args.clock_period_ns,
             'rtl_sha256': info['rtl_sha256'],
             'logical_base': info['logical_base'],
@@ -220,8 +222,8 @@ def main():
     rtl = sorted(prepared/'rtl'/name for name in info['rtl_sha256'] if name.endswith(('.v', '.sv')))
     run([verilator, '--cc', '--exe', '--build', '--top-module', 'fpga_kernel', '-Wno-fatal',
          '--Mdir', out/'obj_dir', '-CFLAGS', ' '.join(cflags), *build_flags, *rtl, cpp],
-        out, out/f'{mode}-build.log')
-    run([out/'obj_dir/Vfpga_kernel', *run_args], out, out/f'{mode}.log')
+        out, out/f'{mode}-build.log', env=sim_env)
+    run([out/'obj_dir/Vfpga_kernel', *run_args], out, out/f'{mode}.log', env=sim_env)
     print((out/f'{mode}.log').read_text())
 
 

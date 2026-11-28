@@ -42,9 +42,11 @@ endmodule
 '''
 
 
-def xo(path, xml=XML):
+def xo(path, xml=XML, release='2022.2'):
     with ZipFile(path, 'w') as archive:
         archive.writestr('fpga_kernel/kernel.xml', xml)
+        archive.writestr('ip_repo/test/component.xml',
+                         f'<component><xilinxVersion>{release}</xilinxVersion></component>')
 
 
 class BuildContracts(unittest.TestCase):
@@ -114,7 +116,7 @@ class DriverFlow(unittest.TestCase):
 import json,os,sys
 from pathlib import Path
 if '--version' in sys.argv:
-    print('v++ 2024.2 test stub'); sys.exit(0)
+    print('v++ 2022.2 test stub'); sys.exit(0)
 Path('stub-argv.json').write_text(json.dumps(sys.argv[1:]))
 if os.getenv('FPGA_TEST_LINK_FAIL'):
     print('Intentional link failure'); sys.exit(7)
@@ -122,10 +124,14 @@ Path(sys.argv[sys.argv.index('-o')+1]).write_bytes(b'Test artifact: not an xclbi
 print('Test stub completed; no vendor implementation performed')
 ''')
         self.vpp.chmod(0o755)
-        self.env = dict(os.environ, FPGA_VPP=str(self.vpp), FPGA_JOBS='4', FPGA_THREADS='8',
+        self.vivado = self.tools / 'vivado-version'
+        self.vivado.write_text("#!/bin/sh\nprintf '%s\\n' 'Vivado v2022.2 test stub'\n")
+        self.vivado.chmod(0o755)
+        self.env = dict(os.environ, FPGA_VPP=str(self.vpp), FPGA_VIVADO=str(self.vivado),
+                        FPGA_JOBS='4', FPGA_THREADS='8',
                         PYTHONDONTWRITEBYTECODE='1')
         for key in ('FPGA_PROFILE', 'FPGA_TEST_LINK_FAIL', 'FPGA_IP_CACHE',
-                    'FPGA_SYNTH_JOBS', 'FPGA_IMPL_JOBS', 'FPGA_MEMORY_MAPS'):
+                    'FPGA_SYNTH_JOBS', 'FPGA_IMPL_JOBS', 'FPGA_MEMORY_MAPS', 'XILINX_VIVADO'):
             self.env.pop(key, None)
         self.output = self.root / 'build'
 
@@ -153,6 +159,39 @@ print('Test stub completed; no vendor implementation performed')
         rejected = self.cli('--resume')
         self.assertNotEqual(rejected.returncode, 0)
         self.assertIn('artifact changed', rejected.stdout)
+
+    def test_wrong_release_stops_before_link(self):
+        self.vpp.write_text(self.vpp.read_text().replace('v++ 2022.2', 'v++ 2024.2'))
+        result = self.cli('--xo', str(self.input_xo))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('v++ 2022.2 required', result.stdout)
+        self.assertFalse((self.output / 'link-1').exists())
+
+    def test_vitis_environment_cannot_select_legacy_vivado(self):
+        legacy = self.tools / 'legacy'
+        binary = legacy / 'bin/vivado'
+        binary.parent.mkdir(parents=True)
+        binary.write_text(self.vivado.read_text().replace('2022.2', '2024.2'))
+        binary.chmod(0o755)
+        result = self.cli('--xo', str(self.input_xo),
+                          env=dict(self.env, XILINX_VIVADO=str(legacy)))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Vivado 2022.2 required', result.stdout)
+        self.assertFalse((self.output / 'link-1').exists())
+
+    def test_legacy_ip_cache_is_rejected(self):
+        result = self.cli('--xo', str(self.input_xo),
+                          '--ip-cache', str(self.root / 'cache/2024.2'))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Use a Vivado 2022.2 IP cache', result.stdout)
+        self.assertFalse(self.output.exists())
+
+    def test_legacy_xo_stops_before_link(self):
+        xo(self.input_xo, release='2024.2')
+        result = self.cli('--xo', str(self.input_xo))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('XO must have Vivado 2022.2', result.stdout)
+        self.assertFalse((self.output / 'link-1').exists())
 
     def test_failed_link_retries_in_new_directory(self):
         failed = self.cli('--xo', str(self.input_xo), env=dict(self.env, FPGA_TEST_LINK_FAIL='1'))
@@ -231,11 +270,12 @@ import json,sys
 from pathlib import Path
 from zipfile import ZipFile
 if '-version' in sys.argv:
-    print('Vivado 2024.2 test stub'); sys.exit(0)
+    print('Vivado 2022.2 test stub'); sys.exit(0)
 prepared=Path(sys.argv[sys.argv.index('-tclargs')+1])
 (prepared/'stub-package-argv.json').write_text(json.dumps(sys.argv[1:]))
 with ZipFile(prepared/'fpga_kernel.xo','w') as z:
     z.writestr('fpga_kernel/kernel.xml', ''' + repr(XML) + ''')
+    z.writestr('ip_repo/test/component.xml', '<component><xilinxVersion>2022.2</xilinxVersion></component>')
 print('Package test stub completed; no RTL synthesis performed')
 ''')
         vivado.chmod(0o755)

@@ -27,7 +27,7 @@ from zipfile import BadZipFile, ZipFile
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools.golden import compare, record_result, selected, tool_identity
-from tools.ramulator import API_VERSION, installed_library, require_headers
+from tools.ramulator import API_VERSION, require_mdpi_driver, runtime_env, verify_install
 from tools.workspace import compress_log, maintenance_cli, prune_work, work_lock
 
 
@@ -165,20 +165,16 @@ def inspect_host():
         directory = Path(env["RAMULATOR2_DIR"]).resolve()
         env["RAMULATOR2_DIR"] = str(directory)
         try:
-            require_headers(directory)
-            libdir = env.get("RAMULATOR2_LIBDIR")
-            library = installed_library(directory, Path(libdir).resolve() if libdir else None)
-            driver = Path(env.get("BAMBU_HLS", "")) / "share/panda/libmdpi/mdpi_driver.cpp"
-            if env.get("BAMBU_HLS") and (
-                not driver.is_file() or "bambu/legacy_config.h" not in driver.read_text(encoding="utf-8")
-            ):
-                errors.append(f"Installed Bambu MDPI does not support Ramulator {API_VERSION}: {driver}")
-            env["RAMULATOR2_LIBDIR"] = str(library.parent)
+            library, provenance = verify_install(directory, env.get("RAMULATOR2_LIBDIR"))
+            if env.get("BAMBU_HLS"):
+                require_mdpi_driver(env["BAMBU_HLS"])
+            env = runtime_env(env, library)
             with library.open("rb") as handle:
                 header = handle.read(20)
             elf64_x86_64 = header[:6] == b"\x7fELF\x02\x01" and header[18:20] == b"\x3e\x00"
-            library_info = {"path": str(library), "sha256": sha256(library),
-                            "api_version": API_VERSION, "elf64_x86_64": elf64_x86_64}
+            library_info = {"path": str(library), "sha256": provenance["library_sha256"],
+                            "api_version": API_VERSION, "elf64_x86_64": elf64_x86_64,
+                            "provenance": provenance}
             if not elf64_x86_64:
                 errors.append(f"Expected an ELF64 x86-64 libramulator.so: {library}")
             elif paths["ldd"] and platform.system() == "Linux":
@@ -481,7 +477,8 @@ def main(suite, tag, config, dry_run, board="xcu250", keep_work=False, case_name
             "user": getpass.getuser(), "host": socket.gethostname(),
             "os": platform.platform(), "os_release": distro, "architecture": platform.machine(),
             "environment": {key: os.environ.get(key) for key in (
-                "BAMBU_HLS", "BAMBU_HLS_BACKEND_PATH", "RAMULATOR2_DIR", "RAMULATOR2_LIBDIR", "RAMULATOR2_CONFIG",
+                "BAMBU_HLS", "BAMBU_HLS_BACKEND_PATH", "RAMULATOR2_DIR", "RAMULATOR2_LIBDIR",
+                "RAMULATOR2_CONFIG", "FPGA_RAMULATOR_RECEIPT",
                 "RAMULATOR_OVERRIDE_CHANNELS", "LD_LIBRARY_PATH", "CPLUS_INCLUDE_PATH",
                 "BENCHMARK_ARCHIVES", "CLOCK_PERIOD_NS", "CASE_TIMEOUT_S", "PATH",
             )},
@@ -497,7 +494,8 @@ def main(suite, tag, config, dry_run, board="xcu250", keep_work=False, case_name
         }
         metadata["runner_sha256"] = {
             name: sha256(ROOT / name) for name in
-            ("run_tests.sh", "tools/execution.py", "tools/source_list.py", "tools/golden.py", "tools/workspace.py")
+            ("run_tests.sh", "tools/execution.py", "tools/source_list.py", "tools/golden.py", "tools/workspace.py",
+             "tools/ramulator.py", "fpga/toolchain.json")
         }
         script = ROOT / suite / "run.sh"
         if script.is_file():

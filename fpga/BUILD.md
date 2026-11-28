@@ -1,5 +1,7 @@
 # Build Bambu hardware with one command
 
+New Alveo builds and calibration use [Vivado/Vitis 2022.2](TOOLCHAIN.md) on U55C, U280 and U250.
+
 `build.sh` runs generation, preparation, target-part OOC synthesis/XO packaging,
 and Vitis hardware linking. It never programs a card, builds a host, or runs
 Ramulator. A connected FPGA and installed deployment shell are not prerequisites
@@ -132,11 +134,11 @@ start an unprotected long build. Help and dry-run bypass tmux entirely.
   Site defaults can also use `FPGA_SYNTH_JOBS` and `FPGA_IMPL_JOBS`; an explicit
   `--jobs` overrides both environment defaults.
 - `--threads N` sets `general.maxThreads` for packaging and through
-  `--vivado.param` for linking. Vivado 2024.2 accepts 1..8. Each task has its own
+  `--vivado.param` for linking. Vivado 2022.2 accepts 1..8. Each task has its own
   effective limit; requesting more jobs does not turn one routing task into
   a many-core operation. Multiple implementation jobs are useful only when
   independent implementation runs actually exist.
-- The example uses a shared `.fpga/ip-cache/2024.2` directory through
+- The example uses a shared `.fpga/ip-cache/2022.2` directory through
   `--remote_ip_cache`. Unchanged IP synthesis results can be reused across
   builds. `--ip-cache DIR` overrides the path. `--no-ip-cache` explicitly forces
   Vitis to disable IP cache for the link. Cache hits and speedups depend on
@@ -201,7 +203,5 @@ The integrated Tcl corrections require the next authorized server packaging run
 for vendor validation. No server modification/build was performed by the
 assistant while preparing this patch.
 
-References: [AMD 2024.2 Vivado options](https://docs.amd.com/r/2024.2-English/ug1702-vitis-accelerated-reference/vivado-Options),
-[Vivado multithreading](https://docs.amd.com/r/2024.2-English/ug904-vivado-implementation/Multithreading-with-the-Vivado-Tools),
-[Vitis IP cache](https://docs.amd.com/r/2024.2-English/ug1702-vitis-accelerated-reference/v-General-Options),
-[kernel XML](https://docs.amd.com/r/2024.2-English/ug1702-vitis-accelerated-reference/RTL-Kernel-XML-File).
+References: [Vitis 2022.2 application acceleration](https://docs.amd.com/r/2022.2-English/ug1393-vitis-application-acceleration) and
+[Vivado 2022.2 implementation](https://docs.amd.com/r/2022.2-English/ug904-vivado-implementation).

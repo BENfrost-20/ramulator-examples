@@ -40,8 +40,9 @@ The [Bambu board profile](../../boards.json) defaults to `xcu250`, a 5 ns goal
 and the installed `xcu250_ddr4_2400R.yaml`. Use the installed preset's contents
 and hash for a reproduction. The [FPGA deployment profile](../profiles/boards.json)
 expects DDR resources and uses `FPGA_PLATFORM_XCU250` for the development
-platform path. A linked DDR4 hardware probe still needs functional validation
-on this node.
+platform path. The [matched 2022.2 campaign](../hbm_reference/PROBE.md#matched-20222-bitstream-builds)
+later linked an image with the `A8880C23…` application interface and
+recorded [DDR[0] hardware captures](../hbm_reference/evidence/alveo-ramulator21-ferrandi-20261127/README.md).
 
 ## Alveo U280
 

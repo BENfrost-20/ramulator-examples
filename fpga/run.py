@@ -22,6 +22,7 @@ sys.path.insert(0,str(ROOT))
 from fpga.catalog import registry, select, SMALL
 from fpga.deploy import checked_digest, export_bundle
 from fpga.provenance import verify_bambu
+from fpga.release import AMD_RELEASE, matches_release, require_link_vivado, require_tool, require_xo_release
 from fpga.prepare import ABI, digest, layout, make_abi_header, prepare
 from fpga.hostgen import write as hostgen
 from tools.execution import load_board_profiles
@@ -52,6 +53,8 @@ def board(name):
     required={'vendor','part','tools','memory_kind','resources','platform_env','model_ip'}
     if required-profile.keys(): raise ValueError(name+': missing deployment fields '+str(required-profile.keys()))
     if profile['vendor']!='amd': raise ValueError(name+': AMD XO/Vitis backend is technically unsupported for vendor '+profile['vendor']+'; add a vendor backend and external-memory model')
+    if profile['tools'] != AMD_RELEASE:
+        raise ValueError(f'{name}: deployment profile must use Vivado/Vitis {AMD_RELEASE}')
     return boards[name],profile
 
 
@@ -64,7 +67,7 @@ def receipt(name,profile,period):
     r=json.loads(Path(receipt_path).read_text())
     for k in ('board','part','tool_release','platform_sha256','shell_vbnv','xrt_version','kernel_mhz','interface_clocks_mhz','memory_clocks_mhz','resources','evidence'):
         if k not in r or r[k] in ('',None,[],{}) or 'REPLACE' in str(r[k]): raise ValueError('Unverified receipt field '+k)
-    if r['board']!=name or r['part']!=profile['part'] or r['tool_release']!='2024.2': raise ValueError('Receipt board/part/tool mismatch')
+    if r['board']!=name or r['part']!=profile['part'] or r['tool_release'] != AMD_RELEASE: raise ValueError('Receipt board/part/tool mismatch')
     if r['platform_sha256']!=digest(platform_path): raise ValueError('Platform fingerprint changed')
     if not math.isclose(r['kernel_mhz'],1000/period,rel_tol=0.0001): raise ValueError('Receipt clock differs from selected recipe clock')
     for resource in profile['resources']:
@@ -78,8 +81,14 @@ def preflight(args):
     identities={name:{'path':shutil.which(tool(name)),'version':capture([tool(name),flag])} for name,flag in
                 [('vivado','-version'),('v++','--version'),('bambu','--version'),('vsim','-version')]}
     errors=[]
-    for name in ('vivado','v++'):
-        if identities[name]['version']['exit_code'] or '2024.2' not in identities[name]['version']['output']: errors.append(name+': usable release 2024.2 not verified')
+    for name in ('vivado', 'v++'):
+        identity = identities[name]['version']
+        if identity['exit_code'] or not matches_release(identity['output'], name):
+            errors.append(f'{name}: usable release {AMD_RELEASE} not verified')
+    try:
+        require_link_vivado(tool('vivado'), check_binary=False)
+    except (ValueError, OSError, subprocess.SubprocessError) as e:
+        errors.append(str(e))
     if not identities['bambu']['path']: errors.append('Bambu unavailable; no Vitis HLS replacement permitted')
     try: provenance=verify_bambu(tool('bambu'))
     except (ValueError,OSError,subprocess.SubprocessError) as e: provenance=None;errors.append(str(e))
@@ -94,7 +103,7 @@ def preflight(args):
     write(args.output,data);print(json.dumps(data,indent=2));return bool(errors)
 
 
-def run(argv, cwd, log):
+def run(argv, cwd, log, env=None):
     command = shlex.join(list(map(str, argv)))
     print('$ ' + command, flush=True)
     started = time.monotonic()
@@ -103,7 +112,7 @@ def run(argv, cwd, log):
         handle.flush()
         try:
             result = subprocess.run(list(map(str, argv)), cwd=cwd, stdout=handle,
-                                    stderr=subprocess.STDOUT)
+                                    stderr=subprocess.STDOUT, env=env)
         finally:
             seconds = round(time.monotonic() - started, 3)
             handle.write(f'\nWall time: {seconds:.3f} s\n')
@@ -188,6 +197,7 @@ int main(){for(unsigned rep=0;rep<2;++rep){
 
 def kernel_metadata(xo, expected_ports):
     with ZipFile(xo) as archive:
+        require_xo_release(archive)
         names = [name for name in archive.namelist() if Path(name).name == 'kernel.xml']
         if len(names) != 1:
             raise ValueError('XO must contain exactly one kernel.xml')
@@ -225,6 +235,7 @@ def memory_mapping(info, resources, overrides):
 
 
 def package(prepared, info, part, period):
+    require_tool(tool('vivado'), 'Vivado', '-version', prepared)
     seconds = run([tool('vivado'), '-mode', 'batch', '-source',
                    ROOT / 'fpga/tcl/package.tcl', '-tclargs', prepared, part, period],
                   prepared, prepared / 'package.log')
@@ -238,7 +249,12 @@ def package(prepared, info, part, period):
 
 
 def link(prepared, dest, info, args, platform_path, platform_receipt, resources):
+    if platform_receipt['tool_release'] != AMD_RELEASE:
+        raise ValueError(f'Link requires a {AMD_RELEASE} platform receipt')
     xo = prepared / 'fpga_kernel.xo'
+    kernel_metadata(xo, info['axi_ports'])
+    require_link_vivado(tool('vivado'), prepared)
+    require_tool(tool('v++'), 'v++', '--version', prepared)
     source_hash = digest(prepared / 'manifest.json')
     abi_path = prepared / 'abi.hpp'
     abi_hash = checked_digest(abi_path, info['abi_sha256']) if 'abi_sha256' in info else digest(abi_path)

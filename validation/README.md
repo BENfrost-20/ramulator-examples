@@ -1,5 +1,7 @@
 # Experimental memory validation tools
 
+New Alveo builds and calibration use [Vivado/Vitis 2022.2](../fpga/TOOLCHAIN.md) on U55C, U280 and U250.
+
 This directory builds configurable reference benches and analyzes AXI traffic.
 Use the [recorded single-port comparison](../fpga/hbm_reference/PROBE.md) to
 reproduce the measured U55C probe. Use the generator here to explore a
@@ -10,11 +12,11 @@ different configured AMD memory model or a range of calibration sizes.
 The experimental calibration runner uses the Ferrandi integration pinned in
 [toolchain.json](../fpga/toolchain.json). For a compatible installation set
 FPGA_BAMBU and FPGA_BAMBU_SOURCE or supply FPGA_TOOLCHAIN_RECEIPT using the
-[FPGA guide](../fpga/README.md). Set RAMULATOR2_DIR to the installed library
-prefix for the pinned 2.1 build and FPGA_RAMULATOR_RECEIPT to its
-[build receipt](profiles/ramulator-receipt.example.json). Use the upstream
-preparation script's `provenance.json` and build logs as build evidence, and
-record the SHA-256 of the installed `libramulator.so` selected for the run.
+[FPGA guide](../fpga/README.md). Set `RAMULATOR2_DIR` to the verified
+[Ramulator 2.1 installation](../fpga/TOOLCHAIN.md#ramulator-21). For a build
+whose receipt lives outside the install prefix, set `FPGA_RAMULATOR_RECEIPT`
+to the [receipt](profiles/ramulator-receipt.example.json). The runner
+records the library hash and rejects unverified installs before simulation.
 
 Run from the repository root.
 
@@ -36,7 +38,7 @@ without memory traffic. The runner writes experimental results under .fpga.
 `build_reference.py` replaces the old unexplained pre-integrated-project
 prerequisite for the initial slice. It emits:
 
-* `build_reference.tcl`: a new Vivado 2024.2 project and block design using a
+* `build_reference.tcl`: a new Vivado 2022.2 project and block design using a
   configured one-port HBM XCI. It copies the selected XCI's USER parameters,
   rejects a locked/incompatible IP rather than upgrading it, verifies native
   AXI3 protocol/address/data/ID widths, and connects explicit AMD width, clock
@@ -62,7 +64,7 @@ IP creation instead of being assumed from a board name.
 
 Clocks, capacity and the HBM initialization contract in
 `profiles/hbm-reference.example.json` must be filled from the **actual configured
-2024.2 model**. Zero clocks/capacity intentionally fail. The named pins were
+2022.2 model**. Zero clocks/capacity intentionally fail. The named pins were
 observed in installed IP metadata; which pins are enabled, the port attributes,
 autonomous APB configuration, readiness semantics and clock values depend on
 output generation for the selected XCI. The implemented initialization backend
@@ -73,7 +75,7 @@ requires an external APB sequencer, this backend rejects it; that sequencer must
 be implemented from the matching generated example/guide.
 
 This is an **implemented generator, not a vendor-validated complete flow**.
-Essential unresolved input: a reviewed 2024.2 one-port controller XCI and its
+Essential unresolved input: a reviewed 2022.2 one-port controller XCI and its
 actual generated port/init products. Only metadata was read on the server;
 authorization did not permit generating those products there. The installed
 Vitis platform archive exposes an HMSS/memory-subsystem XCI, which is not proof
@@ -103,18 +105,19 @@ launcher, `vendor-results.jsonl` and per-port traces in the simulation working
 directory. A generated launcher or a successful IP traffic-generator example
 is not a completed benchmark simulation.
 
-This generator's simulator checks accept Questa 2024.1 SE or VCS
-V-2023.12-SP1. Select the simulator in the model configuration and with the
+This generator's simulator checks accept Questa 2022.2 or VCS
+S-2021.09-SP2. Select the simulator in the model configuration and with the
 corresponding command option. FPGA_QUESTA and FPGA_VCS select binary
-directories. The recorded standalone VCS probe has its own simulator
+directories. The historical standalone VCS probe has its own simulator
 settings in the [HBM reference](../fpga/hbm_reference/PROBE.md).
 
-Build encrypted AMD libraries deliberately, once per supported tool/simulator
+The library build writes `vivado-release.txt` for the export preflight.
+Build encrypted AMD libraries once per supported tool/simulator
 combination, on a writable authorized machine (this can be expensive):
 
 ```bash
 vivado -mode batch -source validation/tcl/compile_libraries.tcl \
-  -tclargs questa /absolute/questa-2024.1/bin /absolute/vivado2024.2-questa-libraries
+  -tclargs questa /absolute/questa-2022.2/bin /absolute/vivado2022.2-questa-libraries
 ```
 
 The older `vendor.py ip-example` and `vendor.py export` remain useful for

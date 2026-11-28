@@ -123,22 +123,14 @@ printf 'Ferrandi simulation anchor: %s\n' "$anchor"
 The run leaves the platform report, interface UUIDs, host log, placement, nine latency CSVs
 and `summary.tsv` in the acquisition directory.
 
-## Ferrandi Ramulator replay
+## Historical Ramulator replay
 
-Return to the source directory created before the build and pass the
-anchor printed on HACC.
-
-```bash
-read -r -p 'Paste the HACC anchor: ' anchor
-bash simulate-ferrandi.sh "$anchor"
-```
-
-Expect twelve passing runs, covering three address patterns and four
-refresh offsets. Each phase has a `summary.tsv`. Each mode directory also
-contains `latencies.csv`, `ramulator-axi.jsonl`, `dram-commands.csv` and
-`commands-summary.txt`.
-For a pre-hardware smoke run, use `0x1000000000` as an aligned example
-anchor and rerun with the measured anchor for the comparison.
+The original three-pattern locality replay used the older Ramulator 2.0
+interface. The [archived replay](https://github.com/BENfrost-20/ramulator-examples/tree/6659629ae891e955d93833ca87013bf0cc2b63d9/fpga/hbm_reference/spaced_reads/u280_ddr_controller)
+records the original commands and simulator. Use the [pinned 2.1 model](../../../TOOLCHAIN.md#ramulator-21)
+for new runs. The [U280 fixed-address DDR4 replay](../u280_ddr_vcs/README.md)
+is available in 2.1 and covers a separate workload. The hardware commands
+above continue to use the matched DDR4 image.
 
 ## Local smoke run
 

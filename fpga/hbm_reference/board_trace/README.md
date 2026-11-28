@@ -1,5 +1,9 @@
 # U55C AXI trace on HACC
 
+This document records a historical Vivado 2024.2 experiment. Current Alveo
+builds and calibration use [Vivado/Vitis 2022.2](../../TOOLCHAIN.md).
+The [archived workflow](https://github.com/BENfrost-20/ramulator-examples/tree/6659629ae891e955d93833ca87013bf0cc2b63d9/fpga/hbm_reference/board_trace) records the original Vivado/Vitis build.
+
 This experiment records the missing kernel-side AXI timestamps for
 memory_probe_single, n=1, repetition 0, input bytes 03 00 00 00. The recorder
 uses the rising ap_clk edge which samples START as cycle zero. It captures
@@ -16,36 +20,14 @@ remain intact. The phase and placement of the new image can still differ from
 the baseline. The host requires a trace signature and rejects an incomplete,
 duplicated, overflowing or inconsistent snapshot.
 
-## Build on Ferrandi 1
+## Historical build on Ferrandi 1
 
-From the repository root on Ferrandi 1, run in a tmux session.
+The [original build instructions](https://github.com/BENfrost-20/ramulator-examples/tree/6659629ae891e955d93833ca87013bf0cc2b63d9/fpga/hbm_reference/board_trace#build-on-ferrandi-1)
+document packaging, linking, routed timing and clock checks. The acquisition bundle
+included the xclbin, host source, oracle, input RTL hashes, connectivity reports,
+VCS reference trace and checksums.
 
-    repo="$PWD"
-    bash fpga/hbm_reference/board_trace/build_trace.sh "$repo"
-
-For a standalone source bundle, substitute the path to the extracted
-build_trace.sh. Use that same path for the resume command below.
-
-The script uses the existing Bambu-generated RTL, Vivado/Vitis 2024.2 and the
-same Vitis platform, 100 MHz kernel request and HBM[0] connectivity used by the
-previous U55C image. It stages and packages an XO, links a new xclbin, runs the
-routed setup/hold and routing checks, and verifies the new xclbin's interface
-UUID and reported clocks against the baseline. It prints HACC_TRACE_BUNDLE
-with an absolute path on success. No FPGA is programmed on Ferrandi.
-
-If the link succeeded and checkpoint discovery failed, identify the final
-routed checkpoint in the saved Vitis work tree and resume the checks and
-archive export using the build directory printed on the first line:
-
-    bash fpga/hbm_reference/board_trace/build_trace.sh --finish "$build_dir" "$repo" "$routed_checkpoint"
-
-The bundle contains the linked xclbin, host source and oracle, input RTL hashes,
-connectivity, implementation reports, reference VCS trace and checksums.
-Transfer it through the Mac using the Ferrandi network first, then upload it
-to shared HACC storage using the HACC network. Keep the old xclbin and its
-result directory for comparison.
-
-## Run on HACC
+## Historical acquisition on HACC
 
 Extract the traced bundle into a new directory in the shared HACC home.
 Set artifact to the absolute path of the archive uploaded from Ferrandi.

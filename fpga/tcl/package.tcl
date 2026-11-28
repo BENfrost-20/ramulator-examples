@@ -1,7 +1,7 @@
-# Vivado 2024.2: PREPARED PART PERIOD_NS [THREADS]. No device programming.
+# Vivado 2022.2: PREPARED PART PERIOD_NS [THREADS]. No device programming.
 lassign $argv prepared part period threads
-if {[llength $argv] ni {3 4} || ![string match 2024.2* [version -short]]} {
- error {Requires Vivado 2024.2 and PREPARED PART PERIOD_NS [THREADS]}
+if {[llength $argv] ni {3 4} || [version -short] ne "2022.2"} {
+ error {Requires Vivado 2022.2 and PREPARED PART PERIOD_NS [THREADS]}
 }
 if {$threads eq {}} {set threads 8}
 if {![string is integer -strict $threads] || $threads < 1 || $threads > 8} {
