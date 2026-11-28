@@ -41,3 +41,6 @@ obj_dir/
 
 # Local handoff notes and working files.
 /.local/
+
+# Local chat handoff
+/HANDOFF.md

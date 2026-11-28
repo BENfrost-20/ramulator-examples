@@ -419,6 +419,36 @@ four refresh offsets per pattern. The corresponding HACC run is pending.
 
 ## Spaced reads in VCS with the AMD HBM model
 
+Run the replay on Ferrandi from the repository root.
+
+    work=$(mktemp -d "$HOME/thesis/u55c-vcs.XXXXXX")
+    bash fpga/hbm_reference/spaced_reads/vcs/run.sh --output "$work/run"
+
+The default is 1,000 reads, with 292 additional 100 MHz kernel cycles
+after the 16-cycle testbench setup. The replay uses the existing
+SmartConnect and Vivado simulation exports and the same RTL as the
+hardware acquisition. The existing xclbin identifies the hardware
+reference. The VCS replay only compiles and elaborates a simulation
+executable.
+
+The AMD model is compiled from a private copy at 70 °C. Its reference
+configuration enables refresh temperature compensation. AMD documents a
+3.9 µs interval through 85 °C and 1.95 µs in the hotter range. The
+temperature of the physical HBM during the acquisition is unknown.
+Use `--temperature-c` for controlled changes to the model temperature.
+[AMD refresh timing](https://docs.amd.com/r/en-US/pg276-axi-hbm/Raw-Throughput-Evaluation) ·
+[Refresh compensation option](https://docs.amd.com/r/en-US/pg276-axi-hbm/Reorder-Refresh-and-Power-Savings-Options-Tab)
+
+`build.json` records preparation, compilation and elaboration wall
+times, plus RTL and model hashes. `simulation.json` records simulation
+wall and CPU time. The CSV records one AXI timing row per read and
+`comparison.tsv` records the hardware and simulation quantiles.
+
+[The completed 70 °C replay](evidence/u55c-hbm2-vcs-ferrandi-20261127/README.md)
+contains the raw trace, timing comparison and latency curves.
+
+### Historical run with the exported 86 °C model
+
 The same spaced-read RTL completed the 100-read smoke run and the
 1,000-read measurement in VCS X-2025.06-SP2 with the AMD HBM model and
 the previously validated SmartConnect bridge. The smoke run took
@@ -443,13 +473,3 @@ Ramulator run have a slow window roughly every 390 kernel cycles
 (3.9 µs). Two simulated VCS windows therefore fit within one hardware
 period. Both simulations have RVALID and R on the same cycle for every
 request.
-
-The reference XCI enables temperature compensation of the refresh
-interval via `USER_MC0_REF_TEMP_COMP` and the bench leaves
-`DRAM_0_STAT_TEMP` unobserved. AMD documents a base 3.9 µs period and a
-1.95 µs period with temperature compensation in the higher temperature
-range. The VCS cadence is consistent with the shorter regime. The AMD
-model's refresh configuration and simulated temperature need a
-controlled check to establish the cause.
-[AMD refresh timing](https://docs.amd.com/r/en-US/pg276-axi-hbm/Raw-Throughput-Evaluation) ·
-[Refresh compensation option](https://docs.amd.com/r/en-US/pg276-axi-hbm/Reorder-Refresh-and-Power-Savings-Options-Tab)

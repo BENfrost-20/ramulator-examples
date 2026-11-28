@@ -1,0 +1,10 @@
+target	stage	elapsed_seconds	scope
+U280 hardware	hardware link (historical)	7171	Vitis v++ elapsed time; kernel XO reused
+U280 hardware	kernel, three acquisitions	0.00592489–0.00592669	100 MHz kernel timestamps; XRT overhead excluded
+VCS + AMD DDR4	Vivado example generation	118	Approximate; computed from the Vivado session and example completion timestamps
+VCS + AMD DDR4	Vivado simulation export	24.31	Existing primitive library cache
+VCS + AMD DDR4	VCS compile	5.455	Wall clock including library setup
+VCS + AMD DDR4	VCS elaboration	11.36	Wall clock
+VCS + AMD DDR4	1,000 reads	1382.58	Wall clock including model initialization
+Verilator + Ramulator 2.1	Verilator build	5.6	Fresh output directory with existing toolchain
+Verilator + Ramulator 2.1	1,000 reads	0.53	Wall clock including model initialization

@@ -1,0 +1,11 @@
+target	stage	elapsed_seconds	scope
+U55C hardware	Vivado package (historical)	100	Elapsed from Vivado timestamps
+U55C hardware	Vitis hardware link (historical)	5379	Vitis v++ elapsed time
+U55C hardware	1,000 reads	0.00590936	100 MHz kernel timestamps; XRT overhead excluded
+VCS + AMD HBM (70 C)	Prepare	0.077187	Reuse existing Vivado export and libraries
+VCS + AMD HBM (70 C)	Vendor compile	23.410912	Wall time
+VCS + AMD HBM (70 C)	Testbench compile	0.515012	Wall time
+VCS + AMD HBM (70 C)	Elaboration	141.736711	Wall time
+VCS + AMD HBM (70 C)	1,000 reads	3210.620416	Wall time including model initialization
+Verilator + Ramulator 2.1	Build	11.64	Existing installed Ramulator 2.1 library
+Verilator + Ramulator 2.1	1,000 reads	11.15	Wall time including model initialization

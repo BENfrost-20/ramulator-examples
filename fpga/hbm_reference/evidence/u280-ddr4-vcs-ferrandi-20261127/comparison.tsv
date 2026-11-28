@@ -1,0 +1,4 @@
+series	reads	p50	p90	p95	p99	max	median_alignment_cycles	maximum_cdf_gap_pp
+U280 hardware	3000	28	30	32	62	72	0	0.00
+VCS + AMD DDR4	1000	11	12	15	45	50	17	7.40
+Verilator + Ramulator 2.1	1000	5	5	5	31	40	23	32.20

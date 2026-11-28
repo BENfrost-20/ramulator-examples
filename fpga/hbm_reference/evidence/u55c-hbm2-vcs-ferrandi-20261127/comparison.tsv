@@ -1,0 +1,5 @@
+series	reads	p50	p90	p95	p99	max	median_shift_cycles	aligned_cdf_gap_pp	slow_read_period_us
+U55C hardware	1000	26	26	47	59	66	0	0.00	3.9
+VCS + AMD HBM (86 C, historical)	1000	38	56	66	75	78	-12	11.10	1.9489
+VCS + AMD HBM (70 C)	1000	38	38	50	70	78	-12	10.70	3.9
+Verilator + Ramulator 2.1 (1800 MT/s)	1000	5	6	23	38	41	21	2.50	3.8996

@@ -1,5 +1,5 @@
 
-  integer output_fd, samples=1000;
+  integer output_fd, samples=1000, warmup=0;
   string csv_path;
   integer ar_count=0, r_count=0, hbm_ar=0, hbm_r=0;
   bit measure=0, started=0, valid_seen=0;
@@ -48,8 +48,10 @@
   end
 
   initial begin
-    if (!$value$plusargs("samples=%d",samples) || !(samples==100 || samples==1000))
-      $fatal(1,"Pass +samples=100 or +samples=1000");
+    if (!$value$plusargs("samples=%d",samples) || samples<1 || samples>1000)
+      $fatal(1,"Pass +samples=1..1000");
+    if ($value$plusargs("warmup=%d",warmup) && (warmup<0 || warmup>=390))
+      $fatal(1,"Pass +warmup=0..389");
     if (!$value$plusargs("csv=%s",csv_path)) $fatal(1,"Pass +csv=OUTPUT.csv");
     output_fd=$fopen(csv_path,"w");
     if (!output_fd) $fatal(1,"Cannot open CSV");
@@ -62,7 +64,8 @@
     write_control(8'h20,KERNEL_DATA[31:0]);
     write_control(8'h24,KERNEL_DATA[63:32]);
     write32(HBM_DATA,WORD_IN);
-    repeat (16) @(negedge kernel_clk);
+    repeat (16 + warmup) @(negedge kernel_clk);
+    $display("HBM_TEMPERATURE sample=start raw=%0d simulated_ps=%0d",hbm_temp,$time);
     measure=1;
     write_control(8'h00,1);
     wait (r_count==samples);
@@ -77,7 +80,8 @@
       if (status !== 6 || got !== generation+1) $fatal(1,"Invalid completion status");
     end
     $fclose(output_fd);
-    $display("SPACED_READS_PASS samples=%0d simulated_ps=%0t",samples,$time);
+    $display("HBM_TEMPERATURE sample=end raw=%0d simulated_ps=%0d",hbm_temp,$time);
+    $display("SPACED_READS_PASS samples=%0d simulated_ps=%0d",samples,$time);
     $finish;
   end
 
