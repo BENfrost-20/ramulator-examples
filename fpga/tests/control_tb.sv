@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module control_tb;
+module control_tb #(parameter BENCHMARK=0);
 reg clk=0;always #5 clk=~clk;reg resetn=0;
 reg [7:0] s_axi_control_awaddr=0;
 reg s_axi_control_awvalid=0;
@@ -20,7 +20,9 @@ wire s_axi_control_rvalid;
 reg s_axi_control_rready=0;
 wire start_core,busy,core_done,drain_done;reg done_core=0,drained=1,memory_error=0;
 wire [31:0] n;wire [127:0] bases;wire [63:0] core_cycles,drain_cycles;
-fpga_control #(.BANKS(2)) dut(.*);
+wire [159:0] benchmark_args;
+reg [31:0] benchmark_result=0;
+fpga_control #(.BANKS(2), .BENCHMARK(BENCHMARK)) dut(.*);
 integer edge_number=0,start_edge=0,done_edge=0,drain_edge=0;
 always @(posedge clk) begin
  edge_number=edge_number+1;
@@ -56,7 +58,15 @@ initial begin
  rd(0,value);if(value!==0)$fatal(1,"Reset status");
  wr(16,32'h12345678);wr(16,32'hab00,2,1);rd(16,value);if(value!==32'h1234ab78)$fatal(1,"Strobes");
  wr(32,32'h01020304);wr(36,32'h12,15,1);rd(36,value);if(value!==32'h12)$fatal(1,"64-bit base");
+ if(BENCHMARK)begin
+  rd(8'h58,value);if(value!==32'h4d424e31)$fatal(1,"Benchmark signature");
+  wr(8'h40,4096);wr(8'h44,257);wr(8'h48,31);wr(8'h4c,12345);wr(8'h50,6);
+  wr(8'h48,8'h7f,1);rd(8'h48,value);
+  if(value!==127 || benchmark_args!=={32'd6,32'd12345,32'd127,32'd257,32'd4096})
+   $fatal(1,"Benchmark argument mapping or strobe");
+ end else wr(8'h40,0,15,0,2);
  for(rep=0;rep<3;rep=rep+1)begin
+  if(BENCHMARK) benchmark_result=32'h12345678;
   drained=0;
   fork
    wr(0,1);
@@ -73,6 +83,10 @@ initial begin
   if(busy)$fatal(1,"Busy after drain");
   snap=core_cycles;repeat(3)@(negedge clk);if(core_cycles!==snap)$fatal(1,"Snapshot not stable");
   rd(4,value);if(value!==rep+1)$fatal(1,"Generation/stale done");
+  if(BENCHMARK)begin
+   benchmark_result=0;
+   rd(8'h54,value);if(value!==32'h12345678)$fatal(1,"Result not latched at done");
+  end
  end
  // Writes while busy reject; errors retained through completion.
  drained=0;

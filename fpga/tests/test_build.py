@@ -12,7 +12,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from fpga.build import connectivity, kernel_ports
-from fpga.prepare import bounded_log2, verify, render_wrapper
+from fpga.prepare import benchmark_transfer_size, bounded_log2, verify, render_wrapper
 from fpga.tests.test_deployment import fixture
 
 XML = '''<root><kernel name="fpga_kernel" hwControlProtocol="user_managed">
@@ -85,6 +85,23 @@ class BuildContracts(unittest.TestCase):
         self.assertIn('for(j = 0; j < 32;', fixed)
         with self.assertRaises(ValueError):
             bounded_log2(LIB.replace('temp_value = value - 1;', 'temp_value = value;'))
+
+    def test_benchmark_uses_only_the_inspected_transfer_size_width(self):
+        library = LIB.replace("  generate\n    assign size_next = log2",
+                              "  generate\n  `ifdef _SIM_HAVE_CLOG2\n"
+                              "    assign size_next = $clog2(Mout_data_ram_size >> 3);\n"
+                              "  `else\n    assign size_next = log2")
+        library = library.replace("  endgenerate", "  `endif\n  endgenerate")
+        rtl = "MinimalAXI4Adapter #(.BITSIZE_Mout_data_ram_size(6)) adapter_0 ();"
+        result = benchmark_transfer_size(library, rtl)
+        self.assertIn("transfer_bytes = Mout_data_ram_size[5:3]", result)
+        self.assertNotIn("size_next = log2", result)
+        self.assertIn("BYTE_OFFSET_BITS = BYTES_PER_WORD > 1 ? log2(BYTES_PER_WORD)", result)
+        for unsupported in (rtl.replace("(6)", "(7)"), rtl + rtl):
+            with self.assertRaisesRegex(ValueError, "one MinimalAXI4Adapter"):
+                benchmark_transfer_size(library, unsupported)
+        with self.assertRaisesRegex(ValueError, "runtime size calculation changed"):
+            benchmark_transfer_size(LIB, rtl)
 
     def test_wide_probe_retains_full_addresses(self):
         text, info = fixture()

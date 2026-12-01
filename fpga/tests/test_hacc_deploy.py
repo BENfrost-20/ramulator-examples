@@ -28,7 +28,7 @@ class HaccDeploymentTests(unittest.TestCase):
         wrapper = render_wrapper(info, ports, masters)
         self.assertIn(".data(64'h40000000)", wrapper)
         self.assertIn("raw_m_axi_0_araddr-64'h0000000040000000", wrapper)
-        with self.assertRaisesRegex(ValueError, 'matching single-probe pointer and AXI widths'):
+        with self.assertRaisesRegex(ValueError, 'matching single-port pointer and AXI widths'):
             verify(text.replace('[63:0] m_axi_0_awaddr', '[31:0] m_axi_0_awaddr'), info)
 
     def test_memory_mapping_keeps_aliased_ports_together(self):
@@ -87,6 +87,17 @@ class HaccDeploymentTests(unittest.TestCase):
             args = SimpleNamespace(target='hw', memory=['m_axi_0=HBM[1]'])
             linked = prepared / 'new-link'
 
+            def fake_profile_link(argv, cwd, log):
+                if '--dump-section' in argv:
+                    debug_layout = Path(argv[-1].split(':', 2)[2])
+                    debug_layout.write_text(json.dumps({'debug_ip_layout': {'m_debug_ip_data': [
+                        {'m_name': 'fpga_kernel_1/m_axi_0-HBM[1]', 'm_type': 'AXI_MM_MONITOR'},
+                    ]}}))
+                    return 1
+                index = argv.index('--profile.data')
+                self.assertEqual(argv[index + 1], 'fpga_kernel:fpga_kernel_1:m_axi_0:counters')
+                return fake_link(argv, cwd, log)
+
             def fake_link(argv, cwd, log):
                 self.assertEqual(digest(argv[-1]), digest(xo))
                 self.assertEqual(argv[-1].parent, cwd)
@@ -117,6 +128,21 @@ class HaccDeploymentTests(unittest.TestCase):
                 self.assertIn('oracle/' + source, bundle.getnames())
                 self.assertIn(b'#include "oracle/', bundle.extractfile('case.hpp').read())
                 self.assertIn(b'fpga_kernel.xclbin', bundle.extractfile('SHA256SUMS').read())
+
+            profile_link = prepared / 'profile-link'
+            args.profile_counters = True
+            with patch('fpga.run.run', side_effect=fake_profile_link), \
+                 patch('fpga.run.require_tool'), patch('fpga.run.require_link_vivado'):
+                link(prepared, profile_link, info, args, Path('fixture.xpfm'), platform,
+                     ['HBM[0]', 'HBM[1]'])
+            profile_archive = Path(directory) / 'profile.tar.gz'
+            with patch('fpga.deploy.xclbin_metadata', return_value={'tool_release': '2022.2'}):
+                export_bundle(prepared, profile_link, profile_archive, 'xclbinutil')
+            with tarfile.open(profile_archive) as bundle:
+                exported = json.load(bundle.extractfile('manifest.json'))
+                self.assertEqual(exported['xrt_profile_counters'], ['fpga_kernel_1/m_axi_0-HBM[1]'])
+                self.assertEqual(bundle.extractfile('xrt.ini').read(), b'[Debug]\ndevice_counters=true\n')
+                self.assertIn(b'xrt.ini', bundle.extractfile('SHA256SUMS').read())
 
             (linked / 'fpga_kernel.xclbin').write_bytes(b'changed')
             with self.assertRaisesRegex(ValueError, 'fingerprint mismatch'):

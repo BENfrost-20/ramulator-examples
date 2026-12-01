@@ -10,7 +10,7 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 from fpga.catalog import registry,select,SMALL
-from fpga.prepare import AXI,ABI,layout,ports,verify,render_wrapper,bounded_log2
+from fpga.prepare import AXI,ABI,BENCHMARK_REGISTERS,layout,ports,verify,render_wrapper,bounded_log2
 from fpga.hostgen import write as hostgen
 from fpga.run import board,receipt,registers
 
@@ -27,13 +27,14 @@ def fixture(banked=False):
 
 class DeploymentTests(unittest.TestCase):
     def test_registry_preserves_recipe(self):
-        cases=registry();self.assertEqual(len(cases),143)
+        cases=registry();self.assertEqual(len(cases),144)
         flags=cases['t06_byte_lanes']['flags']
         self.assertIn('-DPATTERN=6',flags);self.assertIn('--compiler=I386_CLANG13',flags)
         self.assertIn('--bus-pipelined',flags)
         self.assertEqual(cases['smoke_axi_1ch']['clock_period_ns'],10)
         self.assertEqual(len(select()),2)
-        self.assertEqual(len(select(all_supported=True)),8)
+        self.assertEqual(len(select(all_supported=True)),9)
+        self.assertIn('memory_benchmark', SMALL)
     def test_imported_upstream_factories_preserve_case_names_and_flags(self):
         import importlib
         registered = registry()
@@ -55,6 +56,40 @@ class DeploymentTests(unittest.TestCase):
         text,info=fixture();p,prefix=verify(text,info);self.assertEqual(prefix,['m_axi_0'])
         for old,new in [('input reset;','input [1:0] reset;'),("1'b0","1'b1"),('output [31:0] m_axi_0_wdata;','output [63:0] m_axi_0_wdata;')]:
             with self.assertRaises(ValueError):verify(text.replace(old,new),info)
+    def test_benchmark_contract_and_portable_host(self):
+        case = registry()['memory_benchmark']
+        probe, _ = fixture()
+        declarations = ports(probe, 'memory_probe')
+        del declarations['n']
+        declarations['data'] = ('input', 64)
+        for name in ('araddr', 'awaddr'):
+            declarations['m_axi_0_' + name] = ('output', 64)
+        declarations.update({name.lower(): ('input', 32)
+                             for name in ('WORDS', 'OPERATIONS', 'STRIDE', 'SEED', 'MODE')})
+        declarations['return_port'] = ('output', 32)
+        body = '\n'.join(f'{direction} [{width-1}:0] {name};'
+                         for name, (direction, width) in declarations.items())
+        text = ('module memory_benchmark(' + ','.join(declarations) + ');\n' + body
+                + "\nalways @(posedge clock) if(reset == 1'b0) begin end\nendmodule")
+        info = layout(case)
+        actual, masters = verify(text, info)
+        for invalid in (text.replace('output [31:0] return_port;', 'output [15:0] return_port;'),
+                        text.replace('input [31:0] seed;', 'input [30:0] seed;')):
+            with self.assertRaisesRegex(ValueError, 'differs from supported contract'):
+                verify(invalid, info)
+        wrapper = render_wrapper(info, actual, masters)
+        self.assertIn('.BENCHMARK(1)', wrapper)
+        self.assertIn('.mode(benchmark_args[128+:32])', wrapper)
+        self.assertIn('.return_port(benchmark_result)', wrapper)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            registers(dict(info, axi_ports=masters), output)
+            files = hostgen(case, info, output)
+            self.assertIn('oracle/fpga/calibration/benchmark/hacc_host.hpp', files)
+            self.assertIn('FPGA_MEMORY_BENCHMARK', (output/'case.hpp').read_text())
+            register_file = (output/'registers.tcl').read_text()
+            self.assertIn(f'address_offset {BENCHMARK_REGISTERS["CHECKSUM"]}', register_file)
+
     def test_hardware_generation_needs_no_ramulator_config(self):
         from types import SimpleNamespace
         from fpga.run import generate

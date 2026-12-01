@@ -55,6 +55,69 @@ configurations and leaves Bambu MDPI transport calibration unmeasured.
 The warm-up labels represent idle time before starting the probe. Equal
 warm-ups can correspond to different absolute refresh phases.
 
+## Hardware evidence for campaign calibration
+
+### Verified inputs and observations
+
+- **DDR4 ECC and geometry.** The Ferrandi-generated `DDR[0]` XCI reports
+  `C0.DDR4_DataWidth=72` on line 44 and `C0.DDR4_Ecc=true` on line 46 on
+  U280 and U250. The files were read from these existing build directories.
+  - U280 at `$HOME/u280-ddr-suite.JketD91s/src/.fpga/hacc-memory-benchmark-u280-ddr.c05n9rTo/prepared/hw/temp/link/vivado/vpl/prj/prj.gen/my_rm/bd/ulp/ip/ulp_memory_subsystem_0/bd_0/ip/ip_11/bd_b35e_ddr4_mem00_0.xci`
+  - U250 at `$HOME/u55c-hacc-ila.gBHhMs1s/src/.fpga/ramcal-night.WfCpydb6/src/.fpga/hacc-memory-benchmark-u250-ddr.ldaUoJ6w/prepared/hw/temp/link/vivado/vpl/prj/prj.gen/my_rm/bd/ulp/ip/ulp_memory_subsystem_0/bd_0/ip/ip_22/bd_b35e_ddr4_mem00_0.xci`
+
+  The U280 [controller reference](../../spaced_reads/u280_ddr_controller/controller-reference.tsv)
+  records the configuration and XCI hash. The [matched Ramulator profile](profiles/ddr4-xci-matched-2400.yaml)
+  models the 64-bit data channel with the geometry and timings in the table above.
+- **Offered bandwidth.** One 4-byte AXI master at 100 MHz has a ceiling of
+  400 MB/s per direction with one beat every cycle. Actual throughput depends
+  on request overlap, stalls and the workload. This regime is suitable for
+  low-load latency and controlled row hit, miss and read/write turnaround
+  experiments. It does not establish controller saturation. Use a qualified
+  address map for row attribution and collect outstanding-depth and stall
+  evidence. [Workloads and build targets](../../../calibration/benchmark/README.md) ·
+  [Capture interfaces](../../../calibration/benchmark/ila/README.md)
+- **Measurement boundaries.** `core_cycles` and `drain_cycles` measure
+  launch-to-core-completion and launch-to-AXI-quiescence at the kernel.
+  Tap A observes kernel AXI at 100 MHz. Tap C observes the controller's AXI
+  ingress at 450 MHz for these HBM links, or at the DDR4 UI clock. The HBM C
+  bus is 32 bytes wide, and the DDR4 C bus is 64 bytes wide. Local C latency
+  includes controller service through the AXI response. `L_A - L_C`
+  estimates aggregate transport for complete paired transactions. The
+  independent A→C and C→A estimates additionally require a qualified common
+  timebase. The [capture and analysis guide](../../../calibration/benchmark/ila/README.md#analyze-the-captures)
+  specifies the assumptions for repeated addresses and concurrent `read4`.
+  [Counter RTL](../../../rtl/control.sv) ·
+  [Tap widths](../../../calibration/benchmark/ila/probes.py)
+- **Refresh and PHY effects.** In the [U280 DDR4 replay](../u280-ddr4-vcs-ferrandi-20261127/README.md#ddr4-configuration-audit),
+  slow-read windows recur at about 7.8 µs in hardware and VCS. The pin replay
+  identifies address-dependent auto-precharge and periodic PHY reads. In the
+  [U55C HBM replay](../u55c-hbm2-vcs-ferrandi-20261127/README.md), the 70 °C
+  model reproduces the observed 3.90 µs recurrence. The hardware temperature
+  was unavailable. These observations constrain the replay configuration for
+  the recorded probe. The [base U55C seven-mode sweep](../../../calibration/results/u55c-hbm2-suite-20261129/README.md)
+  lacks independent refresh-phase traces.
+
+### Measurements still needed on hardware
+
+- **Partial writes.** The host oracle checks untouched bytes, and A/C strobes
+  show enabled lanes at the AXI boundaries. ECC may require a read-modify-write
+  downstream of C for `byte-write` and for a 32-bit `word-write` that covers
+  part of a 64-bit payload word. The recorded timings do not identify such
+  controller commands or quantify their cost. Measure matched address patterns
+  and write masks with controller-command evidence before fitting an extra
+  write penalty. [Write workload](../../../calibration/benchmark/memory_benchmark.c) ·
+  [Host checks](../../../calibration/benchmark/hacc_host.hpp)
+- **Transport versus memory.** Qualify both capture windows and address
+  translation. Use complete isolated `repeat` launches and count responses.
+  Use per-tap metrics for overlapping `read4`. Measure base/ILA dispersion
+  separately from directional calibration and retain achieved clock periods.
+  Establish refresh dependence with phase-aware repetitions before treating
+  refresh and transport as separate fitted terms. [Campaign](../../../calibration/CAMPAIGN.md)
+- **Throughput and scheduling.** Record actual outstanding depth, bursts,
+  controller address mappings and read/write overlap before fitting queue
+  sizes, row policy or turnaround penalties. The narrow single-master workload
+  supplies no saturation result for a wider or multi-master interface.
+
 ## Figures
 
 | Target | Distribution | Raw quantiles | Warm-up sensitivity |

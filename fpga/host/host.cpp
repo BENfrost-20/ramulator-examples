@@ -30,6 +30,9 @@ struct InFlightGuard {
  }
 };
 
+#ifdef FPGA_MEMORY_BENCHMARK
+#include "oracle/fpga/calibration/benchmark/hacc_host.hpp"
+#else
 int main(int argc,char** argv) {
  try {
   if(argc<3 || argc>7) throw std::runtime_error("Usage: host XCLBIN DEVICE [N [REPETITIONS [TIMEOUT_SECONDS [RESULT.jsonl]]]]");
@@ -131,3 +134,4 @@ int main(int argc,char** argv) {
   return 0;
  } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }
+#endif

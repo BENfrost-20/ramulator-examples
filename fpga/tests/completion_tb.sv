@@ -20,7 +20,7 @@ wire s_axi_control_rvalid;
 reg s_axi_control_rready=0;
 wire start_core,busy,core_done,drain_done;reg done_core=0;wire drained,memory_error;
 wire [31:0] n;wire [127:0] bases;wire [63:0] core_cycles,drain_cycles;
-fpga_control #(.BANKS(2)) dut(.*);
+fpga_control #(.BANKS(2)) dut(.benchmark_args(), .benchmark_result(32'b0), .*);
 reg arvalid=0,arready=0,rvalid=0,rready=0,rlast_bit=0;
 reg awvalid=0,awready=0,wvalid=0,wready=0,wlast_bit=0,bvalid=0,bready=0;
 reg response_error=0;

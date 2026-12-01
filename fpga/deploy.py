@@ -67,6 +67,32 @@ def export_bundle(prepared, linked, archive, executable):
         if metadata['tool_release'] != AMD_RELEASE:
             raise ValueError(f'HACC bundle requires an xclbin linked with Vitis {AMD_RELEASE}')
 
+        reports = build.get('implementation_reports_sha256')
+        if generation['case'] == 'memory_benchmark' and not reports:
+            raise ValueError('The memory benchmark bundle requires checked routed implementation reports')
+        if reports:
+            names = {'route-status.rpt', 'implementation-timing.rpt', 'implementation-drc.rpt',
+                     'xclbin-info.txt'}
+            if set(reports) != names:
+                raise ValueError('Unexpected routed implementation report set')
+            (payload / 'timing').mkdir()
+            for name, expected in reports.items():
+                target = payload / 'timing' / name
+                shutil.copyfile(linked / 'timing' / name, target)
+                checked_digest(target, expected)
+
+        debug = build.get('ila_files_sha256')
+        if debug:
+            filenames = {'fpga_kernel.ltx', 'ila/capture.tcl', 'ila/probes.py',
+                         'ila/tap-a.json', 'ila/tap-c.json'}
+            if set(debug) != filenames:
+                raise ValueError('Unexpected A/C ILA bundle file set')
+            (payload / 'ila').mkdir()
+            for name, expected in debug.items():
+                target = payload / name
+                shutil.copyfile(linked / name, target)
+                checked_digest(target, expected)
+
         host_files = info.get('host_sha256')
         if host_files is None:
             # Older prepared directories used absolute includes. Export their
@@ -115,8 +141,30 @@ def export_bundle(prepared, linked, archive, executable):
             'xrt_version_in_platform_receipt': platform['xrt_version'],
             'xclbin': metadata,
             'timing_status': build.get('implementation_timing'),
+            **({'ila_files_sha256': debug} if debug else {}),
             'wall_seconds': build.get('wall_seconds', {}),
         }
+        if profile_counters := build.get('xrt_profile_counters'):
+            manifest['xrt_profile_counters'] = profile_counters
+            (payload / 'xrt.ini').write_text('[Debug]\ndevice_counters=true\n')
+        if kernel_trace := build.get('xrt_profile_trace_a'):
+            layout = payload / 'debug-ip-layout.json'
+            shutil.copyfile(linked / layout.name, layout)
+            checked_digest(layout, kernel_trace['debug_ip_layout_sha256'])
+            manifest['xrt_profile_trace_a'] = kernel_trace
+            (payload / 'xrt.ini').write_text('[Debug]\ndevice_counters=true\ndevice_trace=fine\n')
+        if trace := build.get('xrt_profile_trace_ac'):
+            for name, folder, key in (
+                    ('debug-ip-layout.json', linked, 'debug_ip_layout_sha256'),
+                    ('xrt-trace-topology.tsv', linked / 'timing', 'topology_sha256')):
+                target = payload / name
+                shutil.copyfile(folder / name, target)
+                checked_digest(target, trace[key])
+            trace_source = ROOT / 'fpga/calibration/benchmark/xrt_trace'
+            for name in ('paired.py', 'capture.sh'):
+                shutil.copyfile(trace_source / name, payload / name)
+            manifest['xrt_profile_trace_ac'] = trace
+            (payload / 'xrt.ini').write_text('[Debug]\ndevice_counters=true\ndevice_trace=fine\n')
         (payload / 'manifest.json').write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n')
         files = sorted(p for p in payload.rglob('*') if p.is_file())
         sums = payload / 'SHA256SUMS'

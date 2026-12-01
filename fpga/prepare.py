@@ -43,7 +43,14 @@ def digest(path):
     return checksum.hexdigest()
 
 
+BENCHMARK_REGISTERS = {'WORDS': 0x40, 'OPERATIONS': 0x44, 'STRIDE': 0x48,
+                       'SEED': 0x4c, 'MODE': 0x50, 'CHECKSUM': 0x54, 'SIGNATURE': 0x58}
+
+
 def layout(case):
+    if case['suite'] == 'calibration_benchmark':
+        return {'top': 'memory_benchmark', 'pointers': {'data': ABI['probe_logical_base']},
+                'banks': 1, 'logical_base': ABI['probe_logical_base'], 'n': 0, 'buffers': {}}
     if case['suite']=='calibration':
         return {'top':'memory_probe','pointers':{'data':ABI['probe_logical_base']},'n':513,
                 'banks':case['banks'],'logical_base':ABI['probe_logical_base'], 'buffers':{'data':[0,2052,'inout']}}
@@ -85,10 +92,13 @@ def verify(text, info):
         width=p.get(name,('',0))[1]
         if width not in (32,64):
             raise ValueError('Only 32/64-bit pointer inputs supported')
-        if width==64 and not (info['top']=='memory_probe' and info['banks']==1):
-            raise ValueError('64-bit pointers require the single-probe adapter')
+        if width==64 and not (info['top'] in ('memory_probe', 'memory_benchmark') and info['banks']==1):
+            raise ValueError('64-bit pointers require a supported single-port adapter')
         expected[name]=('input',width)
     if info['top'] in ('memory_probe','vector_add'): expected['n']=('input',32)
+    if info['top'] == 'memory_benchmark':
+        expected.update({name.lower(): ('input', 32) for name in list(BENCHMARK_REGISTERS)[:5]})
+        expected['return_port'] = ('output', 32)
     prefixes=sorted(n[:-7] for n in p if n.endswith('_araddr'))
     if not prefixes: raise ValueError('No supported AXI master; native/minimal bridge not implemented')
     for prefix in prefixes:
@@ -105,18 +115,18 @@ def verify(text, info):
         p.get(prefix+'_'+suffix,('',0))[1]==64
         for prefix in prefixes for suffix in ('araddr','awaddr'))
     if wide and not (
-        info['top']=='memory_probe' and info['banks']==1
+        info['top'] in ('memory_probe', 'memory_benchmark') and info['banks']==1
         and prefixes==['m_axi_0'] and p.get('data')==('input',64)
         and all(p.get('m_axi_0_'+suffix)==('output',64)
                 for suffix in ('araddr','awaddr'))):
-        raise ValueError('64-bit addresses require matching single-probe pointer and AXI widths')
+        raise ValueError('64-bit addresses require matching single-port pointer and AXI widths')
     if p!=expected:
         diff={n:(p.get(n),expected.get(n)) for n in p.keys()|expected.keys() if p.get(n)!=expected.get(n)}
         raise ValueError('Generated interface differs from supported contract; no architecture substitution: '+str(diff))
     if info['banks']==2 and prefixes!=['m_axi_0','m_axi_1']:
         raise ValueError('Banked probe requires the inspected two-port Bambu bus')
-    if info['banks']==1 and info['top']=='memory_probe' and prefixes!=['m_axi_0']:
-        raise ValueError('Single probe requires one inspected Bambu bus')
+    if info['banks']==1 and info['top'] in ('memory_probe', 'memory_benchmark') and prefixes!=['m_axi_0']:
+        raise ValueError('Single-port kernel requires one inspected Bambu bus')
     return p,prefixes
 
 
@@ -153,6 +163,36 @@ def bounded_log2(text):
     return text[:start]+body+text[end:]
 
 
+def benchmark_transfer_size(library, rtl):
+    """Decode the whole six-bit Bambu size input without a runtime log2."""
+    instances = re.findall(r'\bMinimalAXI4Adapter\s*#\s*\((.*?)\)\s*\w+\s*\(', rtl, re.S)
+    if len(instances) != 1 or not re.search(
+            r'\.BITSIZE_Mout_data_ram_size\s*\(\s*6\s*\)', instances[0]):
+        raise ValueError('Benchmark requires one MinimalAXI4Adapter with a six-bit size input')
+
+    library = bounded_log2(library)
+    start = library.index('module MinimalAXI4Adapter(')
+    end = library.index('endmodule', start)
+    body = library[start:end]
+    original = """  generate
+  `ifdef _SIM_HAVE_CLOG2
+    assign size_next = $clog2(Mout_data_ram_size >> 3);
+  `else
+    assign size_next = log2(Mout_data_ram_size >> 3);
+  `endif
+  endgenerate"""
+    if body.count(original) != 1:
+        raise ValueError('Benchmark adapter runtime size calculation changed; inspect RTL')
+    # The original shifts the size in bits by three before taking ceil(log2).
+    # Match every possible input, including zero and non-power-of-two sizes.
+    replacement = """  wire [2:0] transfer_bytes = Mout_data_ram_size[5:3];
+  assign size_next = (transfer_bytes > 3'd4) ? 3'd3 :
+                     (transfer_bytes > 3'd2) ? 3'd2 :
+                     (transfer_bytes > 3'd1) ? 3'd1 : 3'd0;"""
+    body = body.replace(original, replacement, 1)
+    return library[:start] + body + library[end:]
+
+
 def prepare(case, source, out, fix=False):
     info=layout(case);source=Path(source);out=Path(out)
     if out.exists(): raise ValueError('Refusing to overwrite prepared integration: '+str(out))
@@ -180,10 +220,15 @@ def prepare(case, source, out, fix=False):
         shutil.copyfile(path,out/'rtl'/path.name)
     changes=[]
     if fix:
-        old=lib.read_text();new=bounded_log2(old)
+        old = lib.read_text()
+        if info['top'] == 'memory_benchmark':
+            new = benchmark_transfer_size(old, text)
+            changes.append('six-bit Bambu transfer-size decoder; same AXI size encoding and latency')
+        else:
+            new = bounded_log2(old)
+            changes.append('bounded MinimalAXI4Adapter transfer-size ceil(log2); original untouched; synthesis check required')
         (out/'rtl'/lib.name).write_text(new)
         (out/'adapter.diff').write_text(''.join(difflib.unified_diff(old.splitlines(True),new.splitlines(True),fromfile='original/'+lib.name,tofile='rtl/'+lib.name)))
-        changes.append('bounded MinimalAXI4Adapter transfer-size ceil(log2); original untouched; synthesis check required')
     wrapper=render_wrapper(info,p,prefixes)
     (out/'rtl/fpga_kernel.sv').write_text(wrapper)
     for file in ('control.sv','drain.sv'): shutil.copyfile(ROOT/'fpga/rtl'/file,out/'rtl'/file)
@@ -193,7 +238,7 @@ def prepare(case, source, out, fix=False):
                 original_flags=case['flags'], hardware_status='prepared; not synthesized or packaged')
     (out/'manifest.json').write_text(json.dumps(info,indent=2)+'\n')
     (out/'sources.tcl').write_text('set rtl_files [list '+ ' '.join('{'+str(x.resolve())+'}' for x in sorted((out/'rtl').iterdir()))+']\n')
-    make_abi_header(out)
+    make_abi_header(out, benchmark=info['top'] == 'memory_benchmark')
     return info
 
 
@@ -213,10 +258,21 @@ def render_wrapper(info,p,prefixes):
     control=['.clk(ap_clk)','.resetn(ap_rst_n)']+[f'.s_axi_control_{n}(s_axi_control_{n})' for n,_,_ in CONTROL]
     control += ['.bases(bases)','.n(n)','.start_core(start_core)','.done_core(done_core)', '.drained(&drained)','.memory_error(|errors)',
                 '.busy()','.core_done()','.drain_done()','.core_cycles()','.drain_cycles()']
-    lines+= [f"fpga_control #(.BANKS({len(prefixes)})) control("+', '.join(control)+');']
+    benchmark = info['top'] == 'memory_benchmark'
+    if benchmark:
+        lines += ['wire [159:0] benchmark_args; wire [31:0] benchmark_result;']
+        control += ['.benchmark_args(benchmark_args)', '.benchmark_result(benchmark_result)']
+    else:
+        control += [".benchmark_args()", ".benchmark_result(32'b0)"]
+    benchmark_parameter = ', .BENCHMARK(1)' if benchmark else ''
+    lines+= [f"fpga_control #(.BANKS({len(prefixes)}){benchmark_parameter}) control("+', '.join(control)+');']
     connects=['.clock(ap_clk)','.reset(ap_rst_n)','.start_port(start_core)','.done_port(done_core)','.idle_port()']
     connects += [f".{name}({p[name][1]}'h{value:x})" for name,value in info['pointers'].items()]
     if 'n' in p: connects.append('.n(n)')
+    if benchmark:
+        connects += [f'.{name.lower()}(benchmark_args[{32*i}+:32])'
+                     for i, name in enumerate(list(BENCHMARK_REGISTERS)[:5])]
+        connects += ['.return_port(benchmark_result)']
     for i,prefix in enumerate(prefixes):
         bank=i  # independent base register per AXI interface; shared-BO aliasing is configured by host
         logical=info['logical_base']//info['banks']
@@ -243,8 +299,12 @@ def render_wrapper(info,p,prefixes):
     return '\n'.join(lines)
 
 
-def make_abi_header(out):
+def make_abi_header(out, *, benchmark=False):
     lines=['#pragma once','#include <cstdint>','namespace abi {']
     lines += [f'constexpr unsigned {k} = {v};' for group in ('registers','status') for k,v in ABI[group].items()]
+    if benchmark:
+        lines += [f'constexpr unsigned {name} = {offset};'
+                  for name, offset in BENCHMARK_REGISTERS.items()]
+        lines += ["constexpr unsigned BENCHMARK_ID = 0x4d424e31;"]
     lines+=['constexpr unsigned GUARD = '+str(ABI['guard_bytes'])+';','}']
     (Path(out)/'abi.hpp').write_text('\n'.join(lines)+'\n')

@@ -1,0 +1,31 @@
+{
+  "board": "xcu250",
+  "part": "xcu250-figd2104-2L-e",
+  "tool_release": "2022.2",
+  "platform_sha256": "7ece7bb344e67fb1fbb0a837daba2817de4935e187eeae0e43b82d776c6f9317",
+  "shell_vbnv": "xilinx_u250_gen3x16_xdma_shell_4_1",
+  "xrt_version": "2.16.204 (HACC legacy U250)",
+  "kernel_mhz": 100,
+  "kernel_clock_id": 4,
+  "interface_clocks_mhz": {
+    "data": 100
+  },
+  "memory_clocks_mhz": {
+    "ddr4": 1200
+  },
+  "resources": {
+    "DDR[0]": {
+      "capacity_bytes": 17179869184
+    },
+    "DDR[1]": {
+      "capacity_bytes": 17179869184
+    },
+    "DDR[2]": {
+      "capacity_bytes": 17179869184
+    },
+    "DDR[3]": {
+      "capacity_bytes": 17179869184
+    }
+  },
+  "evidence": "Ferrandi Vitis 2022.2 platforminfo and fixed-clock DDR[0] spaced-read bundle with application UUID a8880c23-11a2-a42b-5fb7-6899d385acee, exercised on HACC legacy-02."
+}

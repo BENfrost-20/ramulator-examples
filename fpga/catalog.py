@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = ('smoke', 'micro', 'openmp', 'gapbs', 'polybench', 'machsuite')
 SMALL = ('memory_probe_single', 'memory_probe_banked', 'smoke_axi_1ch',
-         't01_clock', 't02_single_read', 't03_read_after_write', 't04_stream', 't06_byte_lanes')
+         't01_clock', 't02_single_read', 't03_read_after_write', 't04_stream', 't06_byte_lanes', 'memory_benchmark')
 
 
 def registry():
@@ -40,6 +40,14 @@ def registry():
                                    '--generate-interface=INFER', '--memory-allocation-policy=NO_BRAM',
                                    '--channels-type=MEM_ACC_11', '--channels-number=1', '--base-address=1073741824',
                                    *(['-DBANKED'] if banks == 2 else []), '@/fpga/calibration/memory_probe.c'])
+    directory = 'fpga/calibration/benchmark/'
+    result['memory_benchmark'] = dict(
+        name='memory_benchmark', suite='calibration_benchmark', banks=1, clock_period_ns=10,
+        members=[directory + 'memory_benchmark.c', directory + 'memory_benchmark.h'],
+        flags=['--compiler=I386_CLANG13', '-m64', '-O2', '--top-fname=memory_benchmark',
+               '--generate-interface=INFER', '--memory-allocation-policy=NO_BRAM',
+               '--channels-type=MEM_ACC_11', '--channels-number=1',
+               '--base-address=1073741824', '@/' + directory + 'memory_benchmark.c'])
     return result
 
 

@@ -1,0 +1,16 @@
+{
+  "board": "xcu280",
+  "part": "xcu280-fsvh2892-2L-e",
+  "tool_release": "2022.2",
+  "platform_sha256": "33ffbb50935e524e4feafd0cb3b8c39429a7f911b0c42dff065e2f3097fe2bc6",
+  "shell_vbnv": "xilinx_u280_gen3x16_xdma_base_1",
+  "xrt_version": "2.16.204 (HACC legacy U280)",
+  "kernel_mhz": 100,
+  "interface_clocks_mhz": {"data": 100},
+  "memory_clocks_mhz": {"ddr4": 1200},
+  "resources": {
+    "DDR[0]": {"capacity_bytes": 17179869184},
+    "DDR[1]": {"capacity_bytes": 17179869184}
+  },
+  "evidence": "Matched Vitis 2022.2 DDR[0] link df738f9e-8c4e-727a-0289-f2d17df5ac63 and HACC legacy-01 DDR4 captures."
+}

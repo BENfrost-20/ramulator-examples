@@ -6,6 +6,8 @@ from fpga.prepare import ROOT, digest
 
 
 ORACLE_SOURCES = {
+    'calibration_benchmark': tuple('fpga/calibration/benchmark/' + name for name in
+                                   ('memory_benchmark.h', 'oracle.h', 'hacc_host.hpp')),
     'calibration': ('fpga/calibration/memory_probe.c',),
     'micro': ('micro/pattern.c', 'micro/check.c'),
     'smoke': ('smoke/vector_add_axi.c', 'smoke/test_vector_add.xml'),
@@ -28,6 +30,11 @@ def write(case, info, out, *, require_source_hashes=False):
                 require_source_hashes and name.endswith('.c') and name not in expected):
             raise ValueError('Oracle source differs from hardware generation: ' + name)
         hashes[relative.as_posix()] = actual
+    if suite == 'calibration_benchmark':
+        (out/'case.hpp').write_text('#pragma once\n#define FPGA_MEMORY_BENCHMARK 1\n')
+        (out/'host-flags.json').write_text('[]\n')
+        hashes.update({name: digest(out / name) for name in ('case.hpp', 'host-flags.json')})
+        return hashes
     header=['#pragma once','#include "buffers.hpp"',
             f'constexpr const char* case_name={json.dumps(case["name"])};',
             f'constexpr unsigned case_n={info["n"]},case_banks={info["banks"]},slab_bytes=65536;']
