@@ -1,0 +1,20 @@
+{
+  "u280-ddr-ila": {
+    "archive": "hacc-memory-benchmark-u280-ddr-ila-ac.NhH6UBOA.tar.gz",
+    "archive_sha256": "ee71f3e4e0724f8ab65ac2469c520a374df4ba5ffe99cfa212c3d35d86cf0214",
+    "xclbin_uuid": "65336b72-27e4-124a-a002-ddced5b974c2",
+    "xo_sha256": "7e4e398aeac2ffd76268201b06d4e14656dd5974f836d680131095d38f1a39ed"
+  },
+  "u280-hbm-ila": {
+    "archive": "hacc-memory-benchmark-u280-hbm-ila-ac.39pGcIbW.tar.gz",
+    "archive_sha256": "483d8805043571753603e0f7226fee4e0ce82a114fee75f55814630833c9d2b7",
+    "xclbin_uuid": "2eb99969-7e4b-f115-6ca3-e7539a808f07",
+    "xo_sha256": "4e21eda68c34f79f66240fd6bbcd99831df478a773f1f44ee99c9c7b2406b8fd"
+  },
+  "u55c-hbm-ila": {
+    "archive": "hacc-memory-benchmark-u55c-ila-ac.xTLxY64w.tar.gz",
+    "archive_sha256": "71a750f48d1257bc63833daa5286d7a6d51519d53d52d27176406cb404f44081",
+    "xclbin_uuid": "e92b753a-01de-6049-d3a6-b06be5a4e429",
+    "xo_sha256": "f693cb7cc1553b537dcba30a52a73b97137608d842694fe1318da92c3df9bc1e"
+  }
+}

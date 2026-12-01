@@ -1,0 +1,25 @@
+{
+  "board": "xcu280",
+  "part": "xcu280-fsvh2892-2L-e",
+  "tool_release": "2022.2",
+  "platform_sha256": "33ffbb50935e524e4feafd0cb3b8c39429a7f911b0c42dff065e2f3097fe2bc6",
+  "shell_vbnv": "xilinx_u280_gen3x16_xdma_base_1",
+  "xrt_version": "2.16.204 (HACC legacy U280)",
+  "kernel_mhz": 100,
+  "interface_clocks_mhz": {
+    "data": 100,
+    "hbm_axi": 450
+  },
+  "memory_clocks_mhz": {
+    "hbm_axi": 450
+  },
+  "resources": {
+    "HBM[0]": {
+      "capacity_bytes": 268435456
+    },
+    "HBM[1]": {
+      "capacity_bytes": 268435456
+    }
+  },
+  "evidence": "Matched Vitis 2022.2 HBM[0] spaced-read link and HACC captures on legacy-01 and legacy-02. Application interface fb2b2c5a-19ed-6359-3fea-95f51fbc8eb9."
+}

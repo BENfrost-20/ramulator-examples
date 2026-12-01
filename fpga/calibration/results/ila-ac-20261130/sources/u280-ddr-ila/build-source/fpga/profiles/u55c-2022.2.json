@@ -1,0 +1,16 @@
+{
+  "board": "xcu55c",
+  "part": "xcu55c-fsvh2892-2L-e",
+  "tool_release": "2022.2",
+  "platform_sha256": "3bd94fe7919d4365baf24f7add386fd9eb957835c0f1e08aaff9b44ab90ed31d",
+  "shell_vbnv": "xilinx_u55c_gen3x16_xdma_base_3",
+  "xrt_version": "2.19.194 (HACC, 2025.1)",
+  "kernel_mhz": 100,
+  "interface_clocks_mhz": {"data": 100, "hbm_axi": 450},
+  "memory_clocks_mhz": {"hbm_axi": 450},
+  "resources": {
+    "HBM[0]": {"capacity_bytes": 536870912},
+    "HBM[1]": {"capacity_bytes": 536870912}
+  },
+  "evidence": "Matched Vivado/Vitis 2022.2 spaced-read U55C link, application UUID b63a0797-7c78-6338-4184-2e117da1f288, and HACC shell/interface b7ac1abe-1e3e-1cb6-86d5-a81232452676"
+}

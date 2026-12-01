@@ -1,0 +1,16 @@
+{
+  "xcu280": {
+    "vendor": "amd",
+    "part": "xcu280-fsvh2892-2L-e",
+    "tools": "2022.2",
+    "memory_kind": "DDR",
+    "resources": [
+      "DDR[0]",
+      "DDR[1]"
+    ],
+    "platform_env": "FPGA_PLATFORM_XCU280",
+    "candidate_platform": "/opt/xilinx/platforms/xilinx_u280_gen3x16_xdma_1_202211_1/xilinx_u280_gen3x16_xdma_1_202211_1.xpfm",
+    "model_ip": "xilinx.com:ip:ddr4:2.2",
+    "platform_verified": true
+  }
+}

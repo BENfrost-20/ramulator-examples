@@ -1,0 +1,50 @@
+{
+  "board": "xcu55c",
+  "case": "memory_benchmark",
+  "format_version": 1,
+  "host_git_revision": "fcdfb26b88764aaf527422e4c04c31ab42180a1a",
+  "ila_files_sha256": {
+    "fpga_kernel.ltx": "cd9a6675c5ac5091d7fb2b6837f5ebe14931e5ff60608df8d672793a7eb1defd",
+    "ila/capture.tcl": "00109067d3012dc031004a0ef7d31c1f74418f48060ba1db7a9e292fad49020a",
+    "ila/probes.py": "615f37cc6edc8b9fe23da46a333a8765b2c6dbce8cf6294e8eff7ce57f7201fc",
+    "ila/tap-a.json": "4071c28729d2becd5bbdfebf08d6c6af8954c240089a416d4fc36f5ddd8fbc80",
+    "ila/tap-c.json": "805b0c20415d7675ea1a0bb4a9554e0c086588b00aff358fbca2e29d4552cb89"
+  },
+  "kernel_clock_mhz": 100,
+  "memory": {
+    "m_axi_0": "HBM[0]"
+  },
+  "part": "xcu55c-fsvh2892-2L-e",
+  "platform_receipt_shell": "xilinx_u55c_gen3x16_xdma_base_3",
+  "platform_sha256": "3bd94fe7919d4365baf24f7add386fd9eb957835c0f1e08aaff9b44ab90ed31d",
+  "prepared_manifest_sha256": "57e8e771f8cc9176dd3877cd5d2707c2d973f6d08a9804cd3b332fe1088c7930",
+  "prepared_rtl_sha256": {
+    "control.sv": "8ddd8db5cee65cc9248305e6c3a4041b45bcf1218fdfd0eae9e15e3b87d1a9fa",
+    "drain.sv": "a4b9bb2d9d54d161abb212d69c7d1e5a029d160e7fae07ed320710f1ffffc775",
+    "fpga_kernel.sv": "04e0d8098b84407e19288771b1d71c4d0bc41ed23ace75ce152b7c1fedf17160",
+    "memory_benchmark.v": "7b801f894e8dbf883ee0cc547b75d979a70c4d3f8c5f869f7da88d24e8755f9a",
+    "panda_libtech.v": "d5d5cea78cca78241a12d1f387f065eb4008063ad61049855551dd1b85cf2aeb"
+  },
+  "rtl_git_revision": "fcdfb26b88764aaf527422e4c04c31ab42180a1a",
+  "rtl_source_sha256": {
+    "fpga/calibration/benchmark/memory_benchmark.c": "2bafcd79d1bdde317f04874a08a5811b179b58bf685db97fe9e6cd5978b496b2",
+    "fpga/calibration/benchmark/memory_benchmark.h": "3709b9deaf61607809133029f23250da0f7871d8a9f8f604052fb8725b4025b2"
+  },
+  "target": "hw",
+  "timing_status": "Routed Vivado 2022.2 setup, hold and route checks passed.",
+  "tool_release": "2022.2",
+  "wall_seconds": {
+    "generate": 9.64,
+    "link": 5504.901,
+    "package": 172.963,
+    "prepare": 0.028
+  },
+  "xclbin": {
+    "interface_uuid": "b7ac1abe-1e3e-1cb6-86d5-a81232452676",
+    "platform_vbnv": "xilinx_u55c_gen3x16_xdma_3_202210_1",
+    "tool_release": "2022.2",
+    "xclbin_uuid": "e92b753a-01de-6049-d3a6-b06be5a4e429"
+  },
+  "xo_sha256": "f693cb7cc1553b537dcba30a52a73b97137608d842694fe1318da92c3df9bc1e",
+  "xrt_version_in_platform_receipt": "2.19.194 (HACC, 2025.1)"
+}
