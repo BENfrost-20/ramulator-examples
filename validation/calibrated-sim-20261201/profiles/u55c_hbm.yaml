@@ -1,0 +1,23 @@
+# HBM2 reference preset. AMD's internal address map is unavailable.
+Frontend:
+  impl: GEM5
+MemorySystem:
+  impl: GenericDRAM
+  clock_ratio: 10
+  DRAM:
+    impl: HBM2
+    org:
+      preset: HBM2_4Gb
+      channel: 1
+    timing:
+      preset: HBM2_2Gbps
+  Controller:
+    impl: Generic
+    Scheduler:
+      impl: FRFCFS
+    RefreshManager:
+      impl: AllBank
+    RowPolicy:
+      impl: OpenRowPolicy
+  AddrMapper:
+    impl: RoBaRaCoCh

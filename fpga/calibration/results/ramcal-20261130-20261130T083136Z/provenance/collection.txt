@@ -1,0 +1,5 @@
+Campaign: ramcal-20261130
+Source: hacc-build-01.inf.ethz.ch
+Collected (UTC): 2026-11-30T08:32:01Z
+Local checkout HEAD at collection: fcdfb26b88764aaf527422e4c04c31ab42180a1a
+Archive: archives/ramcal-20261130-20261130T083136Z.tar.gz

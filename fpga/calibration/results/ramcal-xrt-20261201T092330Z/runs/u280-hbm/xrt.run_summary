@@ -1,0 +1,23 @@
+{
+    "schema_version": {
+        "major": "1",
+        "minor": "4",
+        "patch": "0"
+    },
+    "generation": {
+        "this_file": "\/home\/lpelorosso\/hacc-ramcal\/ramcal-xrt-20261201T092330Z\/runs\/u280-hbm.vgRltApl\/xrt.run_summary",
+        "source": "vp",
+        "PID": "51604",
+        "timestamp": "1796117199254",
+        "target": "TT_HW",
+        "flags": [
+            ""
+        ]
+    },
+    "files": [
+        {
+            "name": "summary.csv",
+            "type": "PROFILE_SUMMARY"
+        }
+    ]
+}

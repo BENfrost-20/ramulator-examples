@@ -1,0 +1,50 @@
+{
+  "board": "xcu280",
+  "case": "memory_benchmark",
+  "format_version": 1,
+  "host_git_revision": "fcdfb26b88764aaf527422e4c04c31ab42180a1a",
+  "ila_files_sha256": {
+    "fpga_kernel.ltx": "b80ab8d342a4fc82cfb10cbde812f462d782c153fd5bbbd027e9d1cf3c1cbf1b",
+    "ila/capture.tcl": "00109067d3012dc031004a0ef7d31c1f74418f48060ba1db7a9e292fad49020a",
+    "ila/probes.py": "63019fec8b84d844e371fdf829a5886c5efc4483b75c16cc38484dd29a88f3cf",
+    "ila/tap-a.json": "2578a2df65fca7f264bfa64dd3d84db9b6976c865a78844b80d6db3d975932ca",
+    "ila/tap-c.json": "2436f6d2c79ab9d9c04df2522421934e299a3bf940ee566acd04c47d12879b03"
+  },
+  "kernel_clock_mhz": 100,
+  "memory": {
+    "m_axi_0": "DDR[0]"
+  },
+  "part": "xcu280-fsvh2892-2L-e",
+  "platform_receipt_shell": "xilinx_u280_gen3x16_xdma_base_1",
+  "platform_sha256": "33ffbb50935e524e4feafd0cb3b8c39429a7f911b0c42dff065e2f3097fe2bc6",
+  "prepared_manifest_sha256": "96cfbf3fad9c55b3394381b748e05d5c5a8aad8942dc3a131bc05020cc0d7ce9",
+  "prepared_rtl_sha256": {
+    "control.sv": "8ddd8db5cee65cc9248305e6c3a4041b45bcf1218fdfd0eae9e15e3b87d1a9fa",
+    "drain.sv": "a4b9bb2d9d54d161abb212d69c7d1e5a029d160e7fae07ed320710f1ffffc775",
+    "fpga_kernel.sv": "04e0d8098b84407e19288771b1d71c4d0bc41ed23ace75ce152b7c1fedf17160",
+    "memory_benchmark.v": "fd204c89a610f6340e3bbc2d410fbd163c80ab8dbf0674ec0f70cb23745e6271",
+    "panda_libtech.v": "ef90b04efb3b5b95faad58dffd3903c9c642d82b47dd6bcba14e13b57d6e6631"
+  },
+  "rtl_git_revision": "fcdfb26b88764aaf527422e4c04c31ab42180a1a",
+  "rtl_source_sha256": {
+    "fpga/calibration/benchmark/memory_benchmark.c": "2bafcd79d1bdde317f04874a08a5811b179b58bf685db97fe9e6cd5978b496b2",
+    "fpga/calibration/benchmark/memory_benchmark.h": "3709b9deaf61607809133029f23250da0f7871d8a9f8f604052fb8725b4025b2"
+  },
+  "target": "hw",
+  "timing_status": "Routed Vivado 2022.2 setup, hold and route checks passed.",
+  "tool_release": "2022.2",
+  "wall_seconds": {
+    "generate": 8.666,
+    "link": 7404.53,
+    "package": 130.573,
+    "prepare": 0.018
+  },
+  "xclbin": {
+    "interface_uuid": "fb2b2c5a-19ed-6359-3fea-95f51fbc8eb9",
+    "platform_vbnv": "xilinx_u280_gen3x16_xdma_1_202211_1",
+    "tool_release": "2022.2",
+    "xclbin_uuid": "65336b72-27e4-124a-a002-ddced5b974c2"
+  },
+  "xo_sha256": "7e4e398aeac2ffd76268201b06d4e14656dd5974f836d680131095d38f1a39ed",
+  "xrt_version_in_platform_receipt": "2.16.204 (HACC legacy U280)"
+}

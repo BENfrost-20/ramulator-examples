@@ -1,0 +1,51 @@
+{
+  "case": "memory_benchmark",
+  "board": "xcu55c",
+  "period_ns": 10.0,
+  "argv": [
+    "/data2/home/pelorosso/thesis/PandA-bambu-ferrandi/install/bin/bambu",
+    "--device-name=xcu55c-2Lfsvh2892",
+    "--clock-period=10.0",
+    "--compiler=I386_CLANG13",
+    "-m64",
+    "-O2",
+    "--top-fname=memory_benchmark",
+    "--generate-interface=INFER",
+    "--memory-allocation-policy=NO_BRAM",
+    "--channels-type=MEM_ACC_11",
+    "--channels-number=1",
+    "--base-address=1073741824",
+    "/data2/home/pelorosso/u55c-hacc-suite.5LhIGylD/src/.fpga/hacc-memory-benchmark.HVwXCH9i/generated/memory_benchmark/snapshot/inputs/fpga/calibration/benchmark/memory_benchmark.c",
+    "--output-directory=/data2/home/pelorosso/u55c-hacc-suite.5LhIGylD/src/.fpga/hacc-memory-benchmark.HVwXCH9i/generated/memory_benchmark/hls"
+  ],
+  "compiler": "I386_CLANG13",
+  "bambu": {
+    "exit_code": 0,
+    "output": "\n********************************************************************************\n                    ____                  _\n                   | __ )  __ _ _ __ ___ | |_   _   _\n                   |  _ \\ / _` | '_ ` _ \\| '_ \\| | | |\n                   | |_) | (_| | | | | | | |_) | |_| |\n                   |____/ \\__,_|_| |_| |_|_.__/ \\__,_|\n\n********************************************************************************\n                         High-Level Synthesis Tool\n\n                         Politecnico di Milano - DEIB\n                          System Architectures Group\n********************************************************************************\n                Copyright (C) 2004-2026 Politecnico di Milano\n Version: PandA 2026.11 - Revision 622610fd517e38cd1fb7a47f1dfc3314314a1778-HEAD\n\n"
+  },
+  "provenance": {
+    "repository": "ferrandi/PandA-bambu",
+    "revision": "622610fd517e38cd1fb7a47f1dfc3314314a1778",
+    "binary": "/data2/home/pelorosso/thesis/PandA-bambu-ferrandi/install/bin/bambu",
+    "binary_sha256": "e6d7ad51ed8b271054efc4123c12f1a421ce463faa1ff1a0b5b8c6ee6d0cf331",
+    "version": "\n********************************************************************************\n                    ____                  _\n                   | __ )  __ _ _ __ ___ | |_   _   _\n                   |  _ \\ / _` | '_ ` _ \\| '_ \\| | | |\n                   | |_) | (_| | | | | | | |_) | |_| |\n                   |____/ \\__,_|_| |_| |_|_.__/ \\__,_|\n\n********************************************************************************\n                         High-Level Synthesis Tool\n\n                         Politecnico di Milano - DEIB\n                          System Architectures Group\n********************************************************************************\n                Copyright (C) 2004-2026 Politecnico di Milano\n Version: PandA 2026.11 - Revision 622610fd517e38cd1fb7a47f1dfc3314314a1778-HEAD\n\n",
+    "banner_revision": "622610fd517e38cd1fb7a47f1dfc3314314a1778",
+    "evidence": "hash-checked build/install receipt",
+    "receipt_sha256": "7d4be20552c40edb175c77f61ed3ed0d0e8d5538457aed871bdb77334daa63b4",
+    "ramulator_capability": false
+  },
+  "source_sha256": {
+    "fpga/calibration/benchmark/memory_benchmark.c": "2bafcd79d1bdde317f04874a08a5811b179b58bf685db97fe9e6cd5978b496b2",
+    "fpga/calibration/benchmark/memory_benchmark.h": "3709b9deaf61607809133029f23250da0f7871d8a9f8f604052fb8725b4025b2"
+  },
+  "git_base": {
+    "exit_code": 0,
+    "output": "fcdfb26b88764aaf527422e4c04c31ab42180a1a\n"
+  },
+  "rtl_sha256": {
+    "memory_benchmark.v": "7b801f894e8dbf883ee0cc547b75d979a70c4d3f8c5f869f7da88d24e8755f9a",
+    "panda_libtech.v": "a09da8fdb58cc674583253a79d2df968c3049c1fcf977170456cbd3fa8b26bda"
+  },
+  "rtl_dir": "/data2/home/pelorosso/u55c-hacc-suite.5LhIGylD/src/.fpga/hacc-memory-benchmark.HVwXCH9i/generated/memory_benchmark/hls",
+  "wall_seconds": 9.64
+}

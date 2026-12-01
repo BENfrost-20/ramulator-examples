@@ -1,0 +1,28 @@
+System Configuration
+  OS Name              : Linux
+  Release              : 6.8.0-149-generic
+  Machine              : x86_64
+  CPU Cores            : 32
+  Memory               : 63896 MB
+  Distribution         : Ubuntu 22.04.5 LTS
+  GLIBC                : 2.35
+  Model                : PowerEdge R7515
+  BIOS Vendor          : Dell Inc.
+  BIOS Version         : 2.7.3
+
+XRT
+  Version              : 2.19.194
+  Branch               : 2025.1
+  Hash                 : 7d8151e6ee73c6ec2e99501a58c9c2eca6cc68ce
+  Hash Date            : 2025-05-18 04:56:28
+  xocl                 : 2.19.194, 7d8151e6ee73c6ec2e99501a58c9c2eca6cc68ce
+  xclmgmt              : 2.19.194, 7d8151e6ee73c6ec2e99501a58c9c2eca6cc68ce
+  Firmware Version     : N/A
+
+Device(s) Present
+|BDF             |Shell                            |Logic UUID                            |Device ID       |Device Ready*  |
+|----------------|---------------------------------|--------------------------------------|----------------|---------------|
+|[0000:c4:00.1]  |xilinx_u55c_gen3x16_xdma_base_3  |97088961-FEAE-DA91-52A2-1D9DFD63CCEF  |user(inst=128)  |Yes            |
+
+
+* Devices that are not ready will have reduced functionality when using XRT tools

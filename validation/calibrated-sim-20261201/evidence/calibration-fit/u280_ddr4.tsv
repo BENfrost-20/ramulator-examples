@@ -1,0 +1,2 @@
+id	core_cycles	drain_cycles	checksum	reads	writes	status
+repeat	111	112	573938877	4	0	pass

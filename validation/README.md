@@ -7,6 +7,13 @@ Use the [recorded single-port comparison](../fpga/hbm_reference/PROBE.md) to
 reproduce the measured U55C probe. Use the generator here to explore a
 different configured AMD memory model or a range of calibration sizes.
 
+## HACC calibration results
+
+See the [hardware results index](../fpga/calibration/results/README.md) for
+the capture archives and the [December 2026 calibrated simulation](calibrated-sim-20261201/VALIDATION_REPORT.md)
+for the three validated memory paths, AXI bridge parameters, Ramulator 2.1
+YAML, launch records and comparisons in cycles.
+
 ## Native Ramulator calibration with receipts
 
 The experimental calibration runner uses the Ferrandi integration pinned in

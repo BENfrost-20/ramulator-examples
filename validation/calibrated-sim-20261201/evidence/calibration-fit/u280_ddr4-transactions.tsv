@@ -1,0 +1,5 @@
+id	kind	index	a_addr	c_addr	a_wstrb	c_wstrb	a_req	a_w	a_resp	c_req	c_w	c_resp	L_A_cycles	L_C_cycles	L_A_ns	L_C_ns	A_minus_C_ns	forward_assumed_ns	return_assumed_ns
+repeat	read	1	0x100000c1e4	0xc1e4	0	0	40	40	64	151	151	161	24	10	240	33.32	206.68	103.132	103.548
+repeat	read	2	0x100000c1e4	0xc1e4	0	0	66	66	90	229	229	239	24	10	240	33.32	206.68	103.028	103.652
+repeat	read	3	0x100000c1e4	0xc1e4	0	0	92	92	116	307	307	317	24	10	240	33.32	206.68	102.924	103.756
+repeat	read	4	0x100000c1e4	0xc1e4	0	0	118	118	142	385	385	395	24	10	240	33.32	206.68	102.82	103.86

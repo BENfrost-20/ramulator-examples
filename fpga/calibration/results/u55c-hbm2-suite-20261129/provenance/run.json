@@ -1,0 +1,35 @@
+{
+  "measurement_date": "2026-11-29",
+  "hacc_booking": 99820,
+  "hacc_node": "hacc-u55c-01",
+  "user_bdf": "0000:c4:00.1",
+  "kernel_clock_mhz": 100,
+  "source_base_revision": "fcdfb26b88764aaf527422e4c04c31ab42180a1a",
+  "source_patches_in_order": [
+    {
+      "file": "patches/u55c-hacc-suite.patch",
+      "sha256": "0338a3e486dabe62505d2355a6724bb30ae059dea7b9479fe04fa4ad6f38f749"
+    },
+    {
+      "file": "patches/u55c-axi-size-timing.patch",
+      "sha256": "986b071c1eaef22959b0f2db0ffdd829112bd4fe25ff6e8830af9c0a78b1f89d"
+    }
+  ],
+  "vivado": "Vivado v.2022.2 (lin64) Build 3671981 Fri Oct 14 04:59:54 MDT 2022",
+  "vitis": "v++ (2022.2) on 2022-10-13-17:52:11, SW build 3671529",
+  "xrt": {
+    "version": "2.19.194",
+    "release": "2025.1"
+  },
+  "host_compiler": "g++ -std=c++17 -O2",
+  "host_compiler_version": null,
+  "archive": {
+    "name": "hacc-memory-benchmark.GpiLzCNJ.tar.gz",
+    "sha256": "8ffaecf595309c531821038a3cd6f07f68a76952b62b2b91ce18afc421924a98"
+  },
+  "xclbin": {
+    "uuid": "0f90edbd-97ae-fd95-01c6-3124255bcffb",
+    "interface_uuid": "b7ac1abe1e3e1cb686d5a81232452676",
+    "platform_vbnv": "xilinx_u55c_gen3x16_xdma_3_202210_1"
+  }
+}

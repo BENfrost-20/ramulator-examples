@@ -1,0 +1,46 @@
+{
+  "board": "xcu280",
+  "case": "memory_benchmark",
+  "format_version": 1,
+  "host_git_revision": "fcdfb26b88764aaf527422e4c04c31ab42180a1a",
+  "kernel_clock_mhz": 100,
+  "memory": {
+    "m_axi_0": "HBM[0]"
+  },
+  "part": "xcu280-fsvh2892-2L-e",
+  "platform_receipt_shell": "xilinx_u280_gen3x16_xdma_base_1",
+  "platform_sha256": "33ffbb50935e524e4feafd0cb3b8c39429a7f911b0c42dff065e2f3097fe2bc6",
+  "prepared_manifest_sha256": "0d09bb77f2f5256e40a7dcbaddb84616b1364440557c0af4450aa5ebeac3f9c1",
+  "prepared_rtl_sha256": {
+    "control.sv": "8ddd8db5cee65cc9248305e6c3a4041b45bcf1218fdfd0eae9e15e3b87d1a9fa",
+    "drain.sv": "a4b9bb2d9d54d161abb212d69c7d1e5a029d160e7fae07ed320710f1ffffc775",
+    "fpga_kernel.sv": "04e0d8098b84407e19288771b1d71c4d0bc41ed23ace75ce152b7c1fedf17160",
+    "memory_benchmark.v": "fd204c89a610f6340e3bbc2d410fbd163c80ab8dbf0674ec0f70cb23745e6271",
+    "panda_libtech.v": "ef90b04efb3b5b95faad58dffd3903c9c642d82b47dd6bcba14e13b57d6e6631"
+  },
+  "rtl_git_revision": "fcdfb26b88764aaf527422e4c04c31ab42180a1a",
+  "rtl_source_sha256": {
+    "fpga/calibration/benchmark/memory_benchmark.c": "2bafcd79d1bdde317f04874a08a5811b179b58bf685db97fe9e6cd5978b496b2",
+    "fpga/calibration/benchmark/memory_benchmark.h": "3709b9deaf61607809133029f23250da0f7871d8a9f8f604052fb8725b4025b2"
+  },
+  "target": "hw",
+  "timing_status": "Routed Vivado 2022.2 setup, hold and route checks passed.",
+  "tool_release": "2022.2",
+  "wall_seconds": {
+    "generate": 8.666,
+    "link": 12385.693,
+    "package": 128.947,
+    "prepare": 0.03
+  },
+  "xclbin": {
+    "interface_uuid": "fb2b2c5a-19ed-6359-3fea-95f51fbc8eb9",
+    "platform_vbnv": "xilinx_u280_gen3x16_xdma_1_202211_1",
+    "tool_release": "2022.2",
+    "xclbin_uuid": "a2dedd64-e787-64ce-7745-5f492bea5377"
+  },
+  "xo_sha256": "4e21eda68c34f79f66240fd6bbcd99831df478a773f1f44ee99c9c7b2406b8fd",
+  "xrt_profile_counters": [
+    "fpga_kernel_1/m_axi_0-HBM[0]"
+  ],
+  "xrt_version_in_platform_receipt": "2.16.204 (HACC legacy U280)"
+}

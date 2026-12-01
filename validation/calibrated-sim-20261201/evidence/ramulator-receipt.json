@@ -1,0 +1,7 @@
+{
+  "repository": "ferrandi/ramulator2",
+  "version": "2.1",
+  "revision": "3fec8f1cbddf75f4005426fd206342096612d100",
+  "library_sha256": "2b4673d90dcf2cae4ae2ab1850cf372b0a08ffeb52a99d7a6686e9d92a2e89cc",
+  "build_evidence": "Unmodified git archive of the exact Ferrandi pin. Apple Clang 21, CMake Release, -fms-extensions -DFMT_CONSTEVAL=."
+}

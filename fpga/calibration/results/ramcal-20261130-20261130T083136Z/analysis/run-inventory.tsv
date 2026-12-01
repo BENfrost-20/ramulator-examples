@@ -1,0 +1,7 @@
+target	run_start_utc	node	bdf	booking	board	memory	data_clock_mhz	xclbin_uuid	xo_sha256	wns_ns	whs_ns	smoke_pass	sweep_pass	complete_ac_captures
+u280-ddr-base	Mon Nov 30 08:25:00 UTC 2026	hacc-legacy-01.inf.ethz.ch	0000:af:00.1	unspecified	xcu280	DDR[0]	100	b1fddd5a-303f-86df-5f57-3c97fe1e4385	4e21eda68c34f79f66240fd6bbcd99831df478a773f1f44ee99c9c7b2406b8fd	0.011	0.006	7	219	0
+u280-ddr-ila	Mon Nov 30 08:25:16 UTC 2026	hacc-legacy-01.inf.ethz.ch	0000:af:00.1	unspecified	xcu280	DDR[0]	100	65336b72-27e4-124a-a002-ddced5b974c2	7e4e398aeac2ffd76268201b06d4e14656dd5974f836d680131095d38f1a39ed	0.016	0.006	7	219	0
+u280-hbm-base	Mon Nov 30 08:24:34 UTC 2026	hacc-legacy-01.inf.ethz.ch	0000:af:00.1	unspecified	xcu280	HBM[0]	100	d9b22900-a75a-6696-0804-5f4a8a509107	4e21eda68c34f79f66240fd6bbcd99831df478a773f1f44ee99c9c7b2406b8fd	0.016	0.006	7	219	0
+u280-hbm-ila	Mon Nov 30 08:24:47 UTC 2026	hacc-legacy-01.inf.ethz.ch	0000:af:00.1	unspecified	xcu280	HBM[0]	100	2eb99969-7e4b-f115-6ca3-e7539a808f07	4e21eda68c34f79f66240fd6bbcd99831df478a773f1f44ee99c9c7b2406b8fd	0.016	0.006	7	219	0
+u55c-hbm-base	Mon Nov 30 08:25:56 UTC 2026	hacc-u55c-01.inf.ethz.ch	0000:c4:00.1	unspecified	xcu55c	HBM[0]	100	0f90edbd-97ae-fd95-01c6-3124255bcffb	603fe65f3cc77bf33a16f0d44bd98525bd59ef174f89198d9bcdd53b48327b82	0.003	0.009	7	219	0
+u55c-hbm-ila	Mon Nov 30 08:26:14 UTC 2026	hacc-u55c-01.inf.ethz.ch	0000:c4:00.1	unspecified	xcu55c	HBM[0]	100	e92b753a-01de-6049-d3a6-b06be5a4e429	f693cb7cc1553b537dcba30a52a73b97137608d842694fe1318da92c3df9bc1e	0.003	0.009	7	219	0

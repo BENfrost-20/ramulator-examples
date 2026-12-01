@@ -1,0 +1,32 @@
+{
+  "u280_hbm": {
+    "controller_period_9th_ps": 20000,
+    "read_transport_ns": 120,
+    "write_transport_ns": 116,
+    "read_pipeline_c_cycles": 46,
+    "posted_b_c_cycles": 13,
+    "a_w_gap_cycles": 3,
+    "c_aw_w_gap_cycles": 22,
+    "controller_data_bytes": 32
+  },
+  "u280_ddr4": {
+    "controller_period_9th_ps": 29988,
+    "read_transport_ns": 203.5,
+    "write_transport_ns": 213,
+    "read_pipeline_c_cycles": 17,
+    "posted_b_c_cycles": 1,
+    "a_w_gap_cycles": 0,
+    "c_aw_w_gap_cycles": 1,
+    "controller_data_bytes": 64
+  },
+  "u55c_hbm": {
+    "controller_period_9th_ps": 20000,
+    "read_transport_ns": 120,
+    "write_transport_ns": 116,
+    "read_pipeline_c_cycles": 46,
+    "posted_b_c_cycles": 13,
+    "a_w_gap_cycles": 3,
+    "c_aw_w_gap_cycles": 23,
+    "controller_data_bytes": 32
+  }
+}

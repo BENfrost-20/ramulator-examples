@@ -1,0 +1,137 @@
+--- a/fpga/prepare.py
++++ b/fpga/prepare.py
+@@ -163,6 +163,36 @@
+     return text[:start]+body+text[end:]
+ 
+ 
++def benchmark_transfer_size(library, rtl):
++    """Decode the whole six-bit Bambu size input without a runtime log2."""
++    instances = re.findall(r'\bMinimalAXI4Adapter\s*#\s*\((.*?)\)\s*\w+\s*\(', rtl, re.S)
++    if len(instances) != 1 or not re.search(
++            r'\.BITSIZE_Mout_data_ram_size\s*\(\s*6\s*\)', instances[0]):
++        raise ValueError('Benchmark requires one MinimalAXI4Adapter with a six-bit size input')
++
++    library = bounded_log2(library)
++    start = library.index('module MinimalAXI4Adapter(')
++    end = library.index('endmodule', start)
++    body = library[start:end]
++    original = """  generate
++  `ifdef _SIM_HAVE_CLOG2
++    assign size_next = $clog2(Mout_data_ram_size >> 3);
++  `else
++    assign size_next = log2(Mout_data_ram_size >> 3);
++  `endif
++  endgenerate"""
++    if body.count(original) != 1:
++        raise ValueError('Benchmark adapter runtime size calculation changed; inspect RTL')
++    # The original shifts the size in bits by three before taking ceil(log2).
++    # Match every possible input, including zero and non-power-of-two sizes.
++    replacement = """  wire [2:0] transfer_bytes = Mout_data_ram_size[5:3];
++  assign size_next = (transfer_bytes > 3'd4) ? 3'd3 :
++                     (transfer_bytes > 3'd2) ? 3'd2 :
++                     (transfer_bytes > 3'd1) ? 3'd1 : 3'd0;"""
++    body = body.replace(original, replacement, 1)
++    return library[:start] + body + library[end:]
++
++
+ def prepare(case, source, out, fix=False):
+     info=layout(case);source=Path(source);out=Path(out)
+     if out.exists(): raise ValueError('Refusing to overwrite prepared integration: '+str(out))
+@@ -190,10 +220,15 @@
+         shutil.copyfile(path,out/'rtl'/path.name)
+     changes=[]
+     if fix:
+-        old=lib.read_text();new=bounded_log2(old)
++        old = lib.read_text()
++        if info['top'] == 'memory_benchmark':
++            new = benchmark_transfer_size(old, text)
++            changes.append('six-bit Bambu transfer-size decoder; same AXI size encoding and latency')
++        else:
++            new = bounded_log2(old)
++            changes.append('bounded MinimalAXI4Adapter transfer-size ceil(log2); original untouched; synthesis check required')
+         (out/'rtl'/lib.name).write_text(new)
+         (out/'adapter.diff').write_text(''.join(difflib.unified_diff(old.splitlines(True),new.splitlines(True),fromfile='original/'+lib.name,tofile='rtl/'+lib.name)))
+-        changes.append('bounded MinimalAXI4Adapter transfer-size ceil(log2); original untouched; synthesis check required')
+     wrapper=render_wrapper(info,p,prefixes)
+     (out/'rtl/fpga_kernel.sv').write_text(wrapper)
+     for file in ('control.sv','drain.sv'): shutil.copyfile(ROOT/'fpga/rtl'/file,out/'rtl'/file)
+--- a/fpga/tests/test_build.py
++++ b/fpga/tests/test_build.py
+@@ -12,7 +12,7 @@
+ ROOT = Path(__file__).resolve().parents[2]
+ sys.path.insert(0, str(ROOT))
+ from fpga.build import connectivity, kernel_ports
+-from fpga.prepare import bounded_log2, verify, render_wrapper
++from fpga.prepare import benchmark_transfer_size, bounded_log2, verify, render_wrapper
+ from fpga.tests.test_deployment import fixture
+ 
+ XML = '''<root><kernel name="fpga_kernel" hwControlProtocol="user_managed">
+@@ -85,6 +85,23 @@
+         self.assertIn('for(j = 0; j < 32;', fixed)
+         with self.assertRaises(ValueError):
+             bounded_log2(LIB.replace('temp_value = value - 1;', 'temp_value = value;'))
++
++    def test_benchmark_uses_only_the_inspected_transfer_size_width(self):
++        library = LIB.replace("  generate\n    assign size_next = log2",
++                              "  generate\n  `ifdef _SIM_HAVE_CLOG2\n"
++                              "    assign size_next = $clog2(Mout_data_ram_size >> 3);\n"
++                              "  `else\n    assign size_next = log2")
++        library = library.replace("  endgenerate", "  `endif\n  endgenerate")
++        rtl = "MinimalAXI4Adapter #(.BITSIZE_Mout_data_ram_size(6)) adapter_0 ();"
++        result = benchmark_transfer_size(library, rtl)
++        self.assertIn("transfer_bytes = Mout_data_ram_size[5:3]", result)
++        self.assertNotIn("size_next = log2", result)
++        self.assertIn("BYTE_OFFSET_BITS = BYTES_PER_WORD > 1 ? log2(BYTES_PER_WORD)", result)
++        for unsupported in (rtl.replace("(6)", "(7)"), rtl + rtl):
++            with self.assertRaisesRegex(ValueError, "one MinimalAXI4Adapter"):
++                benchmark_transfer_size(library, unsupported)
++        with self.assertRaisesRegex(ValueError, "runtime size calculation changed"):
++            benchmark_transfer_size(LIB, rtl)
+ 
+     def test_wide_probe_retains_full_addresses(self):
+         text, info = fixture()
+--- a/fpga/calibration/benchmark/build-hacc.sh
++++ b/fpga/calibration/benchmark/build-hacc.sh
+@@ -29,15 +29,28 @@
+ echo "Benchmark work directory: $run"
+ exec > >(tee "$run/campaign-build.log") 2>&1
+ runner="$root/fpga/run.sh"
+-"$runner" generate --board xcu55c --tests memory_benchmark --output "$run/generated"
+-generation="$run/generated/memory_benchmark/generation.json"
+-rtl_dir=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["rtl_dir"])' "$generation")
+-"$runner" prepare --board xcu55c --tests memory_benchmark --rtl-dir "$rtl_dir" \
+-    --generation "$generation" --fix-adapter-log2 --output "$run/prepared"
+-"$runner" package --prepared "$run/prepared"
+-"$runner" link --prepared "$run/prepared" --target hw --memory 'm_axi_0=HBM[0]'
++prepared=${FPGA_BENCHMARK_PREPARED:-}
++if [[ -z "$prepared" ]]; then
++    generation=${FPGA_BENCHMARK_GENERATION:-}
++    if [[ -z "$generation" ]]; then
++        "$runner" generate --board xcu55c --tests memory_benchmark --output "$run/generated"
++        generation="$run/generated/memory_benchmark/generation.json"
++    fi
++    rtl_dir=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["rtl_dir"])' "$generation")
++    prepared="$run/prepared"
++    "$runner" prepare --board xcu55c --tests memory_benchmark --rtl-dir "$rtl_dir" \
++        --generation "$generation" --fix-adapter-log2 --output "$prepared"
++    "$runner" package --prepared "$prepared"
++fi
++if [[ ${FPGA_BENCHMARK_PACKAGE_ONLY:-0} == 1 ]]; then
++    echo "Benchmark prepared directory: $prepared"
++    echo "Out-of-context timing report: $prepared/ooc-timing.rpt"
++    grep -A3 -m1 "WNS(ns)" "$prepared/ooc-timing.rpt"
++    exit 0
++fi
++"$runner" link --prepared "$prepared" --target hw --memory 'm_axi_0=HBM[0]'
+ 
+-link="$run/prepared/hw"
++link="$prepared/hw"
+ mkdir "$link/timing"
+ "$FPGA_XCLBINUTIL" --info --input "$link/fpga_kernel.xclbin" > "$link/timing/xclbin-info.txt"
+ checkpoint="$link/temp/link/vivado/vpl/prj/prj.runs/impl_1/level0_wrapper_routed.dcp"
+@@ -77,4 +90,4 @@
+ updated.write_text(json.dumps(build, indent=2) + "\n")
+ updated.replace(receipt)
+ PY
+-"$runner" bundle --prepared "$run/prepared" --output "$archive_dir/${run##*/}.tar.gz"
++"$runner" bundle --prepared "$prepared" --output "$archive_dir/${run##*/}.tar.gz"

@@ -1,0 +1,118 @@
+{
+  "bambu_hls_revision": "622610fd517e38cd1fb7a47f1dfc3314314a1778",
+  "bench_sha256": "2a0293c153db5a26534f6bda581eb7f81d81eee6d3bbea27add796c238a8464b",
+  "bridge_model_sha256": "224223b863686eb8912a017befb2a272608cc2d4fe751334d88ab0a7743c7059",
+  "bridge_sha256": "6a65f1e63c3f07c38aa2804098bc0ba8866b4d6e8267faebc04e5d9cabdaee6b",
+  "execution_batches": [
+    [
+      "u280_hbm",
+      "u280_ddr4"
+    ],
+    [
+      "u55c_hbm"
+    ]
+  ],
+  "hacc_input_sha256": {
+    "ila-ramcal-99877/u280-ddr-ila/byte-write/case.json": "6d69fc76eca9d5bfa450a544370dfd6977b84882482541a18d7beba66062bf72",
+    "ila-ramcal-99877/u280-ddr-ila/byte-write/host.csv": "0d159c3f72510e821ad929a36880cd28deb8bf073f4e3ccfe7d108fad1f76ad0",
+    "ila-ramcal-99877/u280-ddr-ila/chase/case.json": "e5ba8967cf0555776cde99157bcd7f1e6797d2d5ecfae19d8d1495d78b0bbd34",
+    "ila-ramcal-99877/u280-ddr-ila/chase/host.csv": "94f52bbde538cdf209e47315d4499087f6f8a2d8529e0d02a24eef732f07dc4c",
+    "ila-ramcal-99877/u280-ddr-ila/mixed/case.json": "32903394368ae0ed2790c30f3b7bff23f9be0b1555e58f6b7c09c5fd56b6053e",
+    "ila-ramcal-99877/u280-ddr-ila/mixed/host.csv": "31c902f3e45ce2949a80116e792596781beb6201446df479b5fdaa268d8c69e3",
+    "ila-ramcal-99877/u280-ddr-ila/read4-standard/case.json": "15e4a23f61f357322d9f4e6ade0198091b78a6f68a400f6a08b06e751c4bbc05",
+    "ila-ramcal-99877/u280-ddr-ila/read4-standard/host.csv": "2603ec4cda8021e0586c3acdd3a4e6f5726bbf723e4f103427dc2c666f2f4518",
+    "ila-ramcal-99877/u280-ddr-ila/read4-stride0/case.json": "33470ffef384ec717b2aa939b4a9bb1c9e1c1d801d427e365b4933fbc99d4a1d",
+    "ila-ramcal-99877/u280-ddr-ila/read4-stride0/host.csv": "710585926b42380564e342dd5a4c1053def945a9e8c8ccd6254151ca09e607b8",
+    "ila-ramcal-99877/u280-ddr-ila/repeat/case.json": "4a1779cce3806a16139a1b5b99b00ccde2267f4c30f2fe25820123b903ab30cd",
+    "ila-ramcal-99877/u280-ddr-ila/repeat/host.csv": "a51313d46fb2b38b9b807b34bd134f13633c7f8ac5f3020de4ffe2d3572be8fb",
+    "ila-ramcal-99877/u280-ddr-ila/stride-small/case.json": "38fb346d750a45b3a0d4fa48ba666261631c160ef5df820b098f044446a3c5d8",
+    "ila-ramcal-99877/u280-ddr-ila/stride-small/host.csv": "1ceeedb31f0876fb92056767928212dc9f5a08cd23752ec86013b0146f2c4899",
+    "ila-ramcal-99877/u280-ddr-ila/stride-wide/case.json": "b0c1b6c57f2a37172fc9f724bbb22061eff502ae2e1f7340be24e599a2199dfc",
+    "ila-ramcal-99877/u280-ddr-ila/stride-wide/host.csv": "c5798963d7d6af8997dd39822eaf5e44916360ea84da010ec89b8501350d1d2c",
+    "ila-ramcal-99877/u280-ddr-ila/word-write/case.json": "5c662b0423da743943e142eefbb47ff5e8b1d46f1df9f41c74b6d6d4b5923b84",
+    "ila-ramcal-99877/u280-ddr-ila/word-write/host.csv": "4a3e3b8ceadea388a5e84327d64f9f7eaf6844ac28746ac86b10bfd4d370dae7",
+    "ila-ramcal-99877/u280-hbm-ila/byte-write/case.json": "92a48a36ea0ad0743cbb0a2dbcbaad73f4ef238c933db848767a1efccb04a241",
+    "ila-ramcal-99877/u280-hbm-ila/byte-write/host.csv": "f3828a0335b650df8e8bd4895813a5dbb25296b7f532600928bef492b8d21b94",
+    "ila-ramcal-99877/u280-hbm-ila/chase/case.json": "aa042156c2e790880b0406409604263e6139f347adcb9a9c8fdaa4600a468949",
+    "ila-ramcal-99877/u280-hbm-ila/chase/host.csv": "a3c35dc035ce71d2b790020df7861f91568d54b87d0d1ccdc2dcec665c80d426",
+    "ila-ramcal-99877/u280-hbm-ila/mixed/case.json": "bf90d4066183819df3b073ca895a25b264e0f8b4e62f34daafc04ed6c458fc4c",
+    "ila-ramcal-99877/u280-hbm-ila/mixed/host.csv": "2af466a852301b55bf7178f6c2630e35b7b6f827ab8af20b01d6a6787e33ae92",
+    "ila-ramcal-99877/u280-hbm-ila/read4-standard/case.json": "9728801727b2f00df8faea7ca1bd6eddeb101a34c9387293ef9b3a90d0f065b3",
+    "ila-ramcal-99877/u280-hbm-ila/read4-standard/host.csv": "8fb1a3a2085994e997d96e161d1bfb12373637dca1782a3f477b3d6ea8aa8197",
+    "ila-ramcal-99877/u280-hbm-ila/read4-stride0/case.json": "50b7202a6be683d4f43a72216f34b17b1947bab923b9717688bb6166782d9e09",
+    "ila-ramcal-99877/u280-hbm-ila/read4-stride0/host.csv": "5f372d4f5fe54b9c4e832e7eb6e58e408e3ef7a5f15dfa31aba3ba085903d133",
+    "ila-ramcal-99877/u280-hbm-ila/repeat/case.json": "a5ecb0a37ea53795e89b3481e0afff5c3416b7de99cbe1cbcaf53c569a5dd334",
+    "ila-ramcal-99877/u280-hbm-ila/repeat/host.csv": "37ae896959085ade126aedaa3ea3f67e7faafdd81a9c248358fc2da7f83bce48",
+    "ila-ramcal-99877/u280-hbm-ila/stride-small/case.json": "9afa69405724c804f04997f54630f865476caaacada795df1a29019869ac6bb9",
+    "ila-ramcal-99877/u280-hbm-ila/stride-small/host.csv": "37de64b1b8d5570c3ac86569e38efb987891834803f11590261a83c98b32a90f",
+    "ila-ramcal-99877/u280-hbm-ila/stride-wide/case.json": "338f09044edfc074866eba0abb496e3c8d5c6c649c2d10e533285b5d6c3fb515",
+    "ila-ramcal-99877/u280-hbm-ila/stride-wide/host.csv": "01b6288511376db69ee97249daef9bb400743904e2e5f90e1a140fa6a522b669",
+    "ila-ramcal-99877/u280-hbm-ila/word-write/case.json": "b352357e14ac8e4d46c810a15086e6bcc168875c3d22975e7d4fa4544fff5042",
+    "ila-ramcal-99877/u280-hbm-ila/word-write/host.csv": "b0d5cb55111f591f3827077567f550233866f89b7ff533d19e419c65d2aa1070",
+    "ila-ramcal-99877/u55c-hbm-ila/byte-write/case.json": "b0ca859a2dade0d3be8b74c1d8bfa762c4202e652546673de020c6e6059496ac",
+    "ila-ramcal-99877/u55c-hbm-ila/byte-write/host.csv": "f3828a0335b650df8e8bd4895813a5dbb25296b7f532600928bef492b8d21b94",
+    "ila-ramcal-99877/u55c-hbm-ila/chase/case.json": "19255d7b5ab465addbb6909d82ae580b085113d6e6157166b87d521edd9b86b5",
+    "ila-ramcal-99877/u55c-hbm-ila/chase/host.csv": "10dd5a7e7123782d71a34498d42ffce282beaa8cbaa01dba1d79ec130a88355a",
+    "ila-ramcal-99877/u55c-hbm-ila/mixed/case.json": "a3e35e9742b7ccc34c0943f123c1df51fcbd9d14203495706a773f7c1ae518d7",
+    "ila-ramcal-99877/u55c-hbm-ila/mixed/host.csv": "2c6b986f7276588a5a8943678ec9d8c9a06e8fbc90c6aac01bcd577600ceda8f",
+    "ila-ramcal-99877/u55c-hbm-ila/read4-standard/case.json": "caf04266ff8da5b9e74a53891c3eaa37e7285837c56b495cb46b8f003365a8b1",
+    "ila-ramcal-99877/u55c-hbm-ila/read4-standard/host.csv": "f992fb6625ba75b314797909ae1caff14dae96174a3874539f065a7d134b3d7d",
+    "ila-ramcal-99877/u55c-hbm-ila/read4-stride0/case.json": "322dcd611791f55cefff460a269aba142d67ae57bd0cc8b650c987430b17c727",
+    "ila-ramcal-99877/u55c-hbm-ila/read4-stride0/host.csv": "3ba8de434525bc631a80cc25d40a568ec4617274cb58eae8e8f01ed2df2a88da",
+    "ila-ramcal-99877/u55c-hbm-ila/repeat/case.json": "691e146a9aa8db2250295d74095f789a90cc8bae24e4c2e1c1d67a892f9a261b",
+    "ila-ramcal-99877/u55c-hbm-ila/repeat/host.csv": "37ae896959085ade126aedaa3ea3f67e7faafdd81a9c248358fc2da7f83bce48",
+    "ila-ramcal-99877/u55c-hbm-ila/stride-small/case.json": "fadc704118e336245fc83daf3acae17cf1d277030bf9bad8751ff359255031fb",
+    "ila-ramcal-99877/u55c-hbm-ila/stride-small/host.csv": "37de64b1b8d5570c3ac86569e38efb987891834803f11590261a83c98b32a90f",
+    "ila-ramcal-99877/u55c-hbm-ila/stride-wide/case.json": "13a053aad47e36092b4faeb4a272919064801a222033f18ae3aeba1f495230d7",
+    "ila-ramcal-99877/u55c-hbm-ila/stride-wide/host.csv": "01b6288511376db69ee97249daef9bb400743904e2e5f90e1a140fa6a522b669",
+    "ila-ramcal-99877/u55c-hbm-ila/word-write/case.json": "bd3032839eda9e4b04b59aa010400ec88844751000a0e7ac552f90d22d812114",
+    "ila-ramcal-99877/u55c-hbm-ila/word-write/host.csv": "b0d5cb55111f591f3827077567f550233866f89b7ff533d19e419c65d2aa1070",
+    "ramcal-20261130-20261130T083136Z/runs/u280-ddr-base/sweep.csv": "79cdd5691988da11adc33a1f6dd0c1a12295d199a9247a7fd011f352ad244824",
+    "ramcal-20261130-20261130T083136Z/runs/u280-ddr-ila/sweep.csv": "4da3e722c1c6311965dc31c762c98ef004bc3150a8adf81e0d177ceace68fb0a",
+    "ramcal-20261130-20261130T083136Z/runs/u280-hbm-base/sweep.csv": "93b894013bc42677eebbecaed62660496f88c54ac858dd9d286ba0df1deafcf7",
+    "ramcal-20261130-20261130T083136Z/runs/u280-hbm-ila/sweep.csv": "e26d122766ab5fcf2357aeb5960bbe5074b3d841cb6e65cb7f5576b01ccfba7f",
+    "ramcal-20261130-20261130T083136Z/runs/u55c-hbm-base/sweep.csv": "12c1f7591081c2589897ca189b9e2a5f59497974f2390a6d7c1ac789669111b7",
+    "ramcal-20261130-20261130T083136Z/runs/u55c-hbm-ila/sweep.csv": "7a4462856302e6ff0fe38e8bdd12d2c667418951a53123a8ea7ae49896afb381"
+  },
+  "ila_transactions_sha256": "eeae6abfbe7ec2ea39c48e04405cf8bfe9111a51c8375444917d84706ca127d7",
+  "notes": "Recovered U55C on its own after normalizing the hbm_bank CSV header. Results were verified against all input rows before merging.",
+  "profile_sha256": {
+    "baseline-ddr4.yaml": "372685ce6e3b7ad56446717729fd7b789e2b041d777110f288646d099e114914",
+    "baseline-hbm.yaml": "eb5a1589448b0bad63d89f2bd469b8134a7448904c1bb6411349c02dfabfce50",
+    "u280_ddr4.yaml": "34533040b3696c5ef9ea839421bc7b329f4267bbc5ef12a86f5530f033990e38",
+    "u280_hbm.yaml": "ba8590d2510aecc6a96963efc5aee4dc7a09f1891a36c70990bab167d13edb91",
+    "u55c_hbm.yaml": "ba8590d2510aecc6a96963efc5aee4dc7a09f1891a36c70990bab167d13edb91"
+  },
+  "ramulator": {
+    "build_evidence": "Unmodified git archive of the exact Ferrandi pin. Apple Clang 21, CMake Release, -fms-extensions -DFMT_CONSTEVAL=.",
+    "library_sha256": "2b4673d90dcf2cae4ae2ab1850cf372b0a08ffeb52a99d7a6686e9d92a2e89cc",
+    "repository": "ferrandi/ramulator2",
+    "revision": "3fec8f1cbddf75f4005426fd206342096612d100",
+    "version": "2.1"
+  },
+  "ramulator_timing_sha256": "6d0a471e50df68f1a014520972e1de93751ec9a36e2d4f704193a8450bb0a45f",
+  "target_rtl": {
+    "u280_ddr4": {
+      "control.sv": "8ddd8db5cee65cc9248305e6c3a4041b45bcf1218fdfd0eae9e15e3b87d1a9fa",
+      "drain.sv": "a4b9bb2d9d54d161abb212d69c7d1e5a029d160e7fae07ed320710f1ffffc775",
+      "fpga_kernel.sv": "04e0d8098b84407e19288771b1d71c4d0bc41ed23ace75ce152b7c1fedf17160",
+      "memory_benchmark.v": "fd204c89a610f6340e3bbc2d410fbd163c80ab8dbf0674ec0f70cb23745e6271",
+      "panda_libtech.v": "ef90b04efb3b5b95faad58dffd3903c9c642d82b47dd6bcba14e13b57d6e6631"
+    },
+    "u280_hbm": {
+      "control.sv": "8ddd8db5cee65cc9248305e6c3a4041b45bcf1218fdfd0eae9e15e3b87d1a9fa",
+      "drain.sv": "a4b9bb2d9d54d161abb212d69c7d1e5a029d160e7fae07ed320710f1ffffc775",
+      "fpga_kernel.sv": "04e0d8098b84407e19288771b1d71c4d0bc41ed23ace75ce152b7c1fedf17160",
+      "memory_benchmark.v": "fd204c89a610f6340e3bbc2d410fbd163c80ab8dbf0674ec0f70cb23745e6271",
+      "panda_libtech.v": "ef90b04efb3b5b95faad58dffd3903c9c642d82b47dd6bcba14e13b57d6e6631"
+    },
+    "u55c_hbm": {
+      "control.sv": "8ddd8db5cee65cc9248305e6c3a4041b45bcf1218fdfd0eae9e15e3b87d1a9fa",
+      "drain.sv": "a4b9bb2d9d54d161abb212d69c7d1e5a029d160e7fae07ed320710f1ffffc775",
+      "fpga_kernel.sv": "04e0d8098b84407e19288771b1d71c4d0bc41ed23ace75ce152b7c1fedf17160",
+      "memory_benchmark.v": "7b801f894e8dbf883ee0cc547b75d979a70c4d3f8c5f869f7da88d24e8755f9a",
+      "panda_libtech.v": "d5d5cea78cca78241a12d1f387f065eb4008063ad61049855551dd1b85cf2aeb"
+    }
+  },
+  "verilator": " rev UNKNOWN.REV"
+}

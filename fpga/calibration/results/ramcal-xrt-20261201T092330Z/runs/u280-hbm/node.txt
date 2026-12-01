@@ -1,0 +1,8 @@
+Tue Dec  1 09:26:39 UTC 2026
+hacc-legacy-01.inf.ethz.ch
+Linux hacc-legacy-01.inf.ethz.ch 5.15.0-204-generic #214-Ubuntu SMP Fri Nov 6 00:52:52 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+Booking: 99958
+Target: u280-hbm
+BDF: 0000:af:00.1
+XCLBIN UUID: a2dedd64-e787-64ce-7745-5f492bea5377
+0a57fc9c945a125cdaf238c8f70c5b969aebc5a3a74fd2a4361b7a7494b143a1  /home/lpelorosso/hacc-ramcal/ramcal-xrt-20261201T092330Z/hacc-memory-benchmark-u280-hbm-xrt-counters.8FIZMpiB.tar.gz

@@ -1,0 +1,8 @@
+Tue Dec  1 09:30:01 UTC 2026
+hacc-u55c-01.inf.ethz.ch
+Linux hacc-u55c-01.inf.ethz.ch 6.8.0-149-generic #149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC  x86_64 x86_64 x86_64 GNU/Linux
+Booking: 99958
+Target: u55c-hbm
+BDF: 0000:c4:00.1
+XCLBIN UUID: b5fed5a8-6d41-d515-d981-221ce50f0c3d
+dad861aa8f77594145669424b396d0dae52d1a3dcf4305c1e8066f4e1a045c7b  /home/lpelorosso/hacc-ramcal/ramcal-xrt-20261201T092330Z/hacc-memory-benchmark-u55c-xrt-counters.CYWRAFVP.tar.gz

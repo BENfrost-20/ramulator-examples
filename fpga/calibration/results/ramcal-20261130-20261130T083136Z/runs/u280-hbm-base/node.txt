@@ -1,0 +1,7 @@
+Mon Nov 30 08:24:34 UTC 2026
+hacc-legacy-01.inf.ethz.ch
+Linux hacc-legacy-01.inf.ethz.ch 5.15.0-204-generic #214-Ubuntu SMP Fri Nov 6 00:52:52 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+Booking: unspecified
+Bundle: hacc-memory-benchmark-u280-hbm.29hJpCc2.tar.gz
+BDF: 0000:af:00.1
+db694890b699c3b1f54771cae78e812d49e179ed44cb57dbf3a080bf9ae2bcc2  /home/lpelorosso/hacc-ramcal/ramcal-20261130/bundles/hacc-memory-benchmark-u280-hbm.29hJpCc2.tar.gz

@@ -1,0 +1,26 @@
+{
+  "measurement_date": "2026-11-29",
+  "hacc_booking": 99817,
+  "hacc_node": "hacc-legacy-01",
+  "user_bdf": "0000:af:00.1",
+  "kernel_clock_mhz": 100,
+  "source_base_revision": "365c5c6b3e99fa9c25fee0bf280ae6df480be38c",
+  "source_patches_in_order": [],
+  "vivado": "Vivado v.2022.2 (lin64) Build 3671981 Fri Oct 14 04:59:54 MDT 2022",
+  "vitis": "v++ (2022.2) on 2022-10-13-17:52:11, SW build 3671529",
+  "xrt": {
+    "version": "2.16.204",
+    "release": "2023.2"
+  },
+  "host_compiler": "g++ -std=c++17 -O2",
+  "host_compiler_version": null,
+  "archive": {
+    "name": "spaced-u280-ddr-2022.2-hacc.tar.gz",
+    "sha256": "83585291c4fdcc147d1d1f46de6df6a370d36815fd9600ce63e9067283440a8b"
+  },
+  "xclbin": {
+    "uuid": "df738f9e-8c4e-727a-0289-f2d17df5ac63",
+    "interface_uuid": "fb2b2c5a19ed63593fea95f51fbc8eb9",
+    "platform_vbnv": "xilinx_u280_gen3x16_xdma_1_202211_1"
+  }
+}

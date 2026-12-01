@@ -1,0 +1,43 @@
+{
+  "board": "xcu55c",
+  "case": "memory_benchmark",
+  "format_version": 1,
+  "host_git_revision": "fcdfb26b88764aaf527422e4c04c31ab42180a1a",
+  "kernel_clock_mhz": 100,
+  "memory": {
+    "m_axi_0": "HBM[0]"
+  },
+  "part": "xcu55c-fsvh2892-2L-e",
+  "platform_receipt_shell": "xilinx_u55c_gen3x16_xdma_base_3",
+  "platform_sha256": "3bd94fe7919d4365baf24f7add386fd9eb957835c0f1e08aaff9b44ab90ed31d",
+  "prepared_manifest_sha256": "eb4009d27a471275e6f87ad92e4554a21a696e49a84e811e66f6ec9be4ac5b33",
+  "prepared_rtl_sha256": {
+    "control.sv": "8ddd8db5cee65cc9248305e6c3a4041b45bcf1218fdfd0eae9e15e3b87d1a9fa",
+    "drain.sv": "a4b9bb2d9d54d161abb212d69c7d1e5a029d160e7fae07ed320710f1ffffc775",
+    "fpga_kernel.sv": "04e0d8098b84407e19288771b1d71c4d0bc41ed23ace75ce152b7c1fedf17160",
+    "memory_benchmark.v": "7b801f894e8dbf883ee0cc547b75d979a70c4d3f8c5f869f7da88d24e8755f9a",
+    "panda_libtech.v": "d5d5cea78cca78241a12d1f387f065eb4008063ad61049855551dd1b85cf2aeb"
+  },
+  "rtl_git_revision": "fcdfb26b88764aaf527422e4c04c31ab42180a1a",
+  "rtl_source_sha256": {
+    "fpga/calibration/benchmark/memory_benchmark.c": "2bafcd79d1bdde317f04874a08a5811b179b58bf685db97fe9e6cd5978b496b2",
+    "fpga/calibration/benchmark/memory_benchmark.h": "3709b9deaf61607809133029f23250da0f7871d8a9f8f604052fb8725b4025b2"
+  },
+  "target": "hw",
+  "timing_status": "Routed Vivado 2022.2 setup, hold and route checks passed.",
+  "tool_release": "2022.2",
+  "wall_seconds": {
+    "generate": 9.64,
+    "link": 5791.569,
+    "package": 130.489,
+    "prepare": 0.018
+  },
+  "xclbin": {
+    "interface_uuid": "b7ac1abe-1e3e-1cb6-86d5-a81232452676",
+    "platform_vbnv": "xilinx_u55c_gen3x16_xdma_3_202210_1",
+    "tool_release": "2022.2",
+    "xclbin_uuid": "0f90edbd-97ae-fd95-01c6-3124255bcffb"
+  },
+  "xo_sha256": "603fe65f3cc77bf33a16f0d44bd98525bd59ef174f89198d9bcdd53b48327b82",
+  "xrt_version_in_platform_receipt": "2.19.194 (HACC, 2025.1)"
+}

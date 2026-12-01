@@ -1,0 +1,7 @@
+Mon Nov 30 08:25:56 UTC 2026
+hacc-u55c-01.inf.ethz.ch
+Linux hacc-u55c-01.inf.ethz.ch 6.8.0-149-generic #149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC  x86_64 x86_64 x86_64 GNU/Linux
+Booking: unspecified
+Bundle: hacc-memory-benchmark.GpiLzCNJ.tar.gz
+BDF: 0000:c4:00.1
+8ffaecf595309c531821038a3cd6f07f68a76952b62b2b91ce18afc421924a98  /home/lpelorosso/hacc-ramcal/ramcal-20261130/bundles/hacc-memory-benchmark.GpiLzCNJ.tar.gz

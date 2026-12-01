@@ -1,0 +1,943 @@
+diff --git a/fpga/calibration/benchmark/README.md b/fpga/calibration/benchmark/README.md
+index f91d1ed..1a95f38 100644
+--- a/fpga/calibration/benchmark/README.md
++++ b/fpga/calibration/benchmark/README.md
+@@ -37,26 +37,49 @@ The final command uses one MiB per guarded test buffer, plus guards. Output
+ counts describe C-level operations and are suitable as oracle inputs. The host
+ test requires a little-endian machine for the byte-lane check.
+ 
+-## Integration with the probe
+-
+-Synthesize `memory_benchmark.c` as the HLS top with `memory_benchmark.h` in
+-its source directory. Expose the scalar arguments through the generated control
+-interface. Use [Vivado/Vitis 2022.2](../../TOOLCHAIN.md) and the U55C memory binding.
+-Use the hardware host to preload the guarded input, arm the
+-recorder, launch one mode, drain, export the trace and read back the guarded
+-buffer. The native test executable has no XRT dependency. Accelerator launch,
+-aligned windows, pacing and timestamps belong to the hardware integration.
+-
+-Begin with the repeated-read and word-write modes for isolated low-load
+-measurements. Verify the emitted AXI shape, including the realized number of
+-outstanding requests. Then exercise the other modes at longer operation
+-counts. Compare A and C traces using the actual address, transfer size, beat
+-count, mask and response. A 32-bit C store may become part of a wider beat at
+-C. Qualify `byte-write` by checking WSTRB and readback. Treat `read4` as an
+-independent-address workload and report concurrency from the captured
+-occupancy. Burst lengths and outstanding depth depend on the generated AXI
+-master and the linked adapters.
+-
+-Use [the pinned Ferrandi Ramulator 2.1](../../TOOLCHAIN.md#ramulator-21) for
+-memory-model co-simulation. Verify the installed library before the run. Board
+-timing remains a separate qualification.
++## Build one U55C image on Ferrandi
++
++Use the verified Ferrandi Bambu installation and its build receipt. The launcher
++takes an absolute archive directory. It generates the RTL, packages a single
++AXI master for HBM[0], links the Vivado/Vitis 2022.2 hardware image and checks
++routed setup, hold, routing, the HACC interface UUID and the 100/450 MHz clocks.
++It exports a checksummed bundle with the host and routed reports after those
++checks pass.
++
++```bash
++export FPGA_BAMBU_SOURCE="$HOME/thesis/PandA-bambu-ferrandi"
++export FPGA_TOOLCHAIN_RECEIPT="$HOME/thesis/ramulator-examples/.fpga/site/toolchain-receipt.json"
++bash fpga/calibration/benchmark/build-hacc.sh "$HOME/thesis/ramulator-examples/.fpga/deploy"
++```
++
++Run inside tmux. The launcher prints its work directory and writes separate
++generation, package, link and timing logs there. The final `HACC bundle:` line
++identifies the archive to transfer using the [HACC guide](../../HACC.md).
++
++## Run the campaign on HACC
++
++Extract into a fresh directory on shared storage. Verify `SHA256SUMS`, source
++XRT and build the included host with `python3 build.py`. On the reserved U55C,
++compare `xrt-smi examine` with the bundle manifest. The expected shell is
++`xilinx_u55c_gen3x16_xdma_base_3` and the application interface UUID is
++`b7ac1abe-1e3e-1cb6-86d5-a81232452676`.
++
++```bash
++read -r -p 'BDF of the reserved U55C: ' bdf
++env -u XCL_EMULATION_MODE ./host fpga_kernel.xclbin "$bdf" smoke 1 smoke.csv
++env -u XCL_EMULATION_MODE ./host fpga_kernel.xclbin "$bdf" sweep 3 sweep.csv
++```
++
++The smoke run launches seven cases. The sweep begins with those cases and
++covers three buffer sizes and up to four stride settings, for 73 scenarios per
++repetition. It reloads the initial buffer for each launch and checks the returned
++checksum, AXI response status, complete buffer and both guards after drain.
++Keep the CSVs, bundle manifest, host output and node report with the results.
++A timeout can leave the device active. The host retains its buffer until the
++node has been recovered.
++
++The CSV reports logical C operations and aggregate core and drain cycles.
++Use it to compare workload behavior at the same clock. The point-C ILA and
++paired A/C traces are separate hardware-integration work. Run that capture to
++measure controller-ingress latency, actual AXI occupancy and strobes. Use the
++[pinned Ferrandi Ramulator 2.1](../../TOOLCHAIN.md#ramulator-21) for model runs.
+diff --git a/fpga/calibration/benchmark/test_memory_benchmark.c b/fpga/calibration/benchmark/test_memory_benchmark.c
+index dc81716..e2d242b 100644
+--- a/fpga/calibration/benchmark/test_memory_benchmark.c
++++ b/fpga/calibration/benchmark/test_memory_benchmark.c
+@@ -7,79 +7,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
+-#define GUARD_WORDS 16
+-
+-static const char *const names[MEM_MODE_COUNT] = {
+-    "repeat", "chase", "stride", "word-write", "byte-write", "mixed", "read4"
+-};
+-
+-static uint32_t next_random(uint32_t *state)
+-{
+-    uint32_t x = *state;
+-    x ^= x << 13;
+-    x ^= x >> 17;
+-    x ^= x << 5;
+-    return *state = x;
+-}
+-
+-static void init_buffer(uint32_t *buffer, uint32_t words, uint32_t seed, uint32_t mode)
+-{
+-    for (size_t i = 0; i < (size_t)words + 2 * GUARD_WORDS; ++i)
+-        buffer[i] = next_random(&seed);
+-
+-    if (mode == MEM_CHASE) {
+-        /* An odd step visits every word of the power-of-two ring. */
+-        const uint32_t step = (next_random(&seed) & (words - 1)) | 1u;
+-        for (uint32_t i = 0; i < words; ++i)
+-            buffer[GUARD_WORDS + i] = (i + step) % words;
+-    }
+-}
+-
+-static uint32_t oracle(uint32_t *data, uint32_t words, uint32_t operations,
+-                       uint32_t stride, uint32_t seed, uint32_t mode)
+-{
+-    const uint32_t span = mode == MEM_MIXED ? words / 2 :
+-                          mode == MEM_READ4 ? words / 4 : words;
+-    const uint32_t start = seed % span;
+-    const uint32_t step = mode == MEM_CHASE ? data[0] : stride;
+-    uint32_t checksum = seed;
+-
+-    for (uint32_t i = 0; i < operations; ++i) {
+-        const uint32_t index = (uint32_t)((start + (uint64_t)i * stride) % span);
+-        const uint32_t value = seed ^ (i * UINT32_C(2654435769));
+-        switch (mode) {
+-        case MEM_REPEAT_READ:
+-            checksum += data[start];
+-            break;
+-        case MEM_CHASE:
+-            checksum += (uint32_t)((start + ((uint64_t)i + 1) * step) % words);
+-            break;
+-        case MEM_STRIDE_READ:
+-            checksum += data[index];
+-            break;
+-        case MEM_WORD_WRITE:
+-            data[index] = value;
+-            checksum += value;
+-            break;
+-        case MEM_BYTE_WRITE: {
+-            const uint32_t shift = 8 * (i % 4);
+-            const uint32_t byte = (value >> shift) & 0xffu;
+-            data[index] = (data[index] & ~(UINT32_C(255) << shift)) | (byte << shift);
+-            checksum += byte;
+-            break;
+-        }
+-        case MEM_MIXED:
+-            checksum += data[index];
+-            data[span + index] = value;
+-            break;
+-        case MEM_READ4:
+-            for (uint32_t bank = 0; bank < 4; ++bank)
+-                checksum += data[bank * span + index];
+-            break;
+-        }
+-    }
+-    return checksum;
+-}
++#include "oracle.h"
+ 
+ static int run_case(uint32_t mode, uint32_t words, uint32_t operations,
+                     uint32_t stride, uint32_t seed, int quiet)
+diff --git a/fpga/catalog.py b/fpga/catalog.py
+index 07c5741..502ac64 100644
+--- a/fpga/catalog.py
++++ b/fpga/catalog.py
+@@ -6,7 +6,7 @@ from pathlib import Path
+ ROOT = Path(__file__).resolve().parents[1]
+ SUITES = ('smoke', 'micro', 'openmp', 'gapbs', 'polybench', 'machsuite')
+ SMALL = ('memory_probe_single', 'memory_probe_banked', 'smoke_axi_1ch',
+-         't01_clock', 't02_single_read', 't03_read_after_write', 't04_stream', 't06_byte_lanes')
++         't01_clock', 't02_single_read', 't03_read_after_write', 't04_stream', 't06_byte_lanes', 'memory_benchmark')
+ 
+ 
+ def registry():
+@@ -40,6 +40,14 @@ def registry():
+                                    '--generate-interface=INFER', '--memory-allocation-policy=NO_BRAM',
+                                    '--channels-type=MEM_ACC_11', '--channels-number=1', '--base-address=1073741824',
+                                    *(['-DBANKED'] if banks == 2 else []), '@/fpga/calibration/memory_probe.c'])
++    directory = 'fpga/calibration/benchmark/'
++    result['memory_benchmark'] = dict(
++        name='memory_benchmark', suite='calibration_benchmark', banks=1, clock_period_ns=10,
++        members=[directory + 'memory_benchmark.c', directory + 'memory_benchmark.h'],
++        flags=['--compiler=I386_CLANG13', '-m64', '-O2', '--top-fname=memory_benchmark',
++               '--generate-interface=INFER', '--memory-allocation-policy=NO_BRAM',
++               '--channels-type=MEM_ACC_11', '--channels-number=1',
++               '--base-address=1073741824', '@/' + directory + 'memory_benchmark.c'])
+     return result
+ 
+ 
+diff --git a/fpga/deploy.py b/fpga/deploy.py
+index 921671b..0b036b4 100644
+--- a/fpga/deploy.py
++++ b/fpga/deploy.py
+@@ -67,6 +67,20 @@ def export_bundle(prepared, linked, archive, executable):
+         if metadata['tool_release'] != AMD_RELEASE:
+             raise ValueError(f'HACC bundle requires an xclbin linked with Vitis {AMD_RELEASE}')
+ 
++        reports = build.get('implementation_reports_sha256')
++        if generation['case'] == 'memory_benchmark' and not reports:
++            raise ValueError('The memory benchmark bundle requires checked routed implementation reports')
++        if reports:
++            names = {'route-status.rpt', 'implementation-timing.rpt', 'implementation-drc.rpt',
++                     'xclbin-info.txt'}
++            if set(reports) != names:
++                raise ValueError('Unexpected routed implementation report set')
++            (payload / 'timing').mkdir()
++            for name, expected in reports.items():
++                target = payload / 'timing' / name
++                shutil.copyfile(linked / 'timing' / name, target)
++                checked_digest(target, expected)
++
+         host_files = info.get('host_sha256')
+         if host_files is None:
+             # Older prepared directories used absolute includes. Export their
+diff --git a/fpga/host/host.cpp b/fpga/host/host.cpp
+index f3665cb..4897290 100644
+--- a/fpga/host/host.cpp
++++ b/fpga/host/host.cpp
+@@ -30,6 +30,9 @@ struct InFlightGuard {
+  }
+ };
+ 
++#ifdef FPGA_MEMORY_BENCHMARK
++#include "oracle/fpga/calibration/benchmark/hacc_host.hpp"
++#else
+ int main(int argc,char** argv) {
+  try {
+   if(argc<3 || argc>7) throw std::runtime_error("Usage: host XCLBIN DEVICE [N [REPETITIONS [TIMEOUT_SECONDS [RESULT.jsonl]]]]");
+@@ -131,3 +134,4 @@ int main(int argc,char** argv) {
+   return 0;
+  } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
+ }
++#endif
+diff --git a/fpga/hostgen.py b/fpga/hostgen.py
+index 748c157..2a9b032 100644
+--- a/fpga/hostgen.py
++++ b/fpga/hostgen.py
+@@ -6,6 +6,8 @@ from fpga.prepare import ROOT, digest
+ 
+ 
+ ORACLE_SOURCES = {
++    'calibration_benchmark': tuple('fpga/calibration/benchmark/' + name for name in
++                                   ('memory_benchmark.h', 'oracle.h', 'hacc_host.hpp')),
+     'calibration': ('fpga/calibration/memory_probe.c',),
+     'micro': ('micro/pattern.c', 'micro/check.c'),
+     'smoke': ('smoke/vector_add_axi.c', 'smoke/test_vector_add.xml'),
+@@ -28,6 +30,11 @@ def write(case, info, out, *, require_source_hashes=False):
+                 require_source_hashes and name.endswith('.c') and name not in expected):
+             raise ValueError('Oracle source differs from hardware generation: ' + name)
+         hashes[relative.as_posix()] = actual
++    if suite == 'calibration_benchmark':
++        (out/'case.hpp').write_text('#pragma once\n#define FPGA_MEMORY_BENCHMARK 1\n')
++        (out/'host-flags.json').write_text('[]\n')
++        hashes.update({name: digest(out / name) for name in ('case.hpp', 'host-flags.json')})
++        return hashes
+     header=['#pragma once','#include "buffers.hpp"',
+             f'constexpr const char* case_name={json.dumps(case["name"])};',
+             f'constexpr unsigned case_n={info["n"]},case_banks={info["banks"]},slab_bytes=65536;']
+diff --git a/fpga/prepare.py b/fpga/prepare.py
+index 28834af..2030ca0 100644
+--- a/fpga/prepare.py
++++ b/fpga/prepare.py
+@@ -43,7 +43,14 @@ def digest(path):
+     return checksum.hexdigest()
+ 
+ 
++BENCHMARK_REGISTERS = {'WORDS': 0x40, 'OPERATIONS': 0x44, 'STRIDE': 0x48,
++                       'SEED': 0x4c, 'MODE': 0x50, 'CHECKSUM': 0x54, 'SIGNATURE': 0x58}
++
++
+ def layout(case):
++    if case['suite'] == 'calibration_benchmark':
++        return {'top': 'memory_benchmark', 'pointers': {'data': ABI['probe_logical_base']},
++                'banks': 1, 'logical_base': ABI['probe_logical_base'], 'n': 0, 'buffers': {}}
+     if case['suite']=='calibration':
+         return {'top':'memory_probe','pointers':{'data':ABI['probe_logical_base']},'n':513,
+                 'banks':case['banks'],'logical_base':ABI['probe_logical_base'], 'buffers':{'data':[0,2052,'inout']}}
+@@ -85,10 +92,13 @@ def verify(text, info):
+         width=p.get(name,('',0))[1]
+         if width not in (32,64):
+             raise ValueError('Only 32/64-bit pointer inputs supported')
+-        if width==64 and not (info['top']=='memory_probe' and info['banks']==1):
+-            raise ValueError('64-bit pointers require the single-probe adapter')
++        if width==64 and not (info['top'] in ('memory_probe', 'memory_benchmark') and info['banks']==1):
++            raise ValueError('64-bit pointers require a supported single-port adapter')
+         expected[name]=('input',width)
+     if info['top'] in ('memory_probe','vector_add'): expected['n']=('input',32)
++    if info['top'] == 'memory_benchmark':
++        expected.update({name.lower(): ('input', 32) for name in list(BENCHMARK_REGISTERS)[:5]})
++        expected['return_port'] = ('output', 32)
+     prefixes=sorted(n[:-7] for n in p if n.endswith('_araddr'))
+     if not prefixes: raise ValueError('No supported AXI master; native/minimal bridge not implemented')
+     for prefix in prefixes:
+@@ -105,18 +115,18 @@ def verify(text, info):
+         p.get(prefix+'_'+suffix,('',0))[1]==64
+         for prefix in prefixes for suffix in ('araddr','awaddr'))
+     if wide and not (
+-        info['top']=='memory_probe' and info['banks']==1
++        info['top'] in ('memory_probe', 'memory_benchmark') and info['banks']==1
+         and prefixes==['m_axi_0'] and p.get('data')==('input',64)
+         and all(p.get('m_axi_0_'+suffix)==('output',64)
+                 for suffix in ('araddr','awaddr'))):
+-        raise ValueError('64-bit addresses require matching single-probe pointer and AXI widths')
++        raise ValueError('64-bit addresses require matching single-port pointer and AXI widths')
+     if p!=expected:
+         diff={n:(p.get(n),expected.get(n)) for n in p.keys()|expected.keys() if p.get(n)!=expected.get(n)}
+         raise ValueError('Generated interface differs from supported contract; no architecture substitution: '+str(diff))
+     if info['banks']==2 and prefixes!=['m_axi_0','m_axi_1']:
+         raise ValueError('Banked probe requires the inspected two-port Bambu bus')
+-    if info['banks']==1 and info['top']=='memory_probe' and prefixes!=['m_axi_0']:
+-        raise ValueError('Single probe requires one inspected Bambu bus')
++    if info['banks']==1 and info['top'] in ('memory_probe', 'memory_benchmark') and prefixes!=['m_axi_0']:
++        raise ValueError('Single-port kernel requires one inspected Bambu bus')
+     return p,prefixes
+ 
+ 
+@@ -193,7 +203,7 @@ def prepare(case, source, out, fix=False):
+                 original_flags=case['flags'], hardware_status='prepared; not synthesized or packaged')
+     (out/'manifest.json').write_text(json.dumps(info,indent=2)+'\n')
+     (out/'sources.tcl').write_text('set rtl_files [list '+ ' '.join('{'+str(x.resolve())+'}' for x in sorted((out/'rtl').iterdir()))+']\n')
+-    make_abi_header(out)
++    make_abi_header(out, benchmark=info['top'] == 'memory_benchmark')
+     return info
+ 
+ 
+@@ -213,10 +223,21 @@ def render_wrapper(info,p,prefixes):
+     control=['.clk(ap_clk)','.resetn(ap_rst_n)']+[f'.s_axi_control_{n}(s_axi_control_{n})' for n,_,_ in CONTROL]
+     control += ['.bases(bases)','.n(n)','.start_core(start_core)','.done_core(done_core)', '.drained(&drained)','.memory_error(|errors)',
+                 '.busy()','.core_done()','.drain_done()','.core_cycles()','.drain_cycles()']
+-    lines+= [f"fpga_control #(.BANKS({len(prefixes)})) control("+', '.join(control)+');']
++    benchmark = info['top'] == 'memory_benchmark'
++    if benchmark:
++        lines += ['wire [159:0] benchmark_args; wire [31:0] benchmark_result;']
++        control += ['.benchmark_args(benchmark_args)', '.benchmark_result(benchmark_result)']
++    else:
++        control += [".benchmark_args()", ".benchmark_result(32'b0)"]
++    benchmark_parameter = ', .BENCHMARK(1)' if benchmark else ''
++    lines+= [f"fpga_control #(.BANKS({len(prefixes)}){benchmark_parameter}) control("+', '.join(control)+');']
+     connects=['.clock(ap_clk)','.reset(ap_rst_n)','.start_port(start_core)','.done_port(done_core)','.idle_port()']
+     connects += [f".{name}({p[name][1]}'h{value:x})" for name,value in info['pointers'].items()]
+     if 'n' in p: connects.append('.n(n)')
++    if benchmark:
++        connects += [f'.{name.lower()}(benchmark_args[{32*i}+:32])'
++                     for i, name in enumerate(list(BENCHMARK_REGISTERS)[:5])]
++        connects += ['.return_port(benchmark_result)']
+     for i,prefix in enumerate(prefixes):
+         bank=i  # independent base register per AXI interface; shared-BO aliasing is configured by host
+         logical=info['logical_base']//info['banks']
+@@ -243,8 +264,12 @@ def render_wrapper(info,p,prefixes):
+     return '\n'.join(lines)
+ 
+ 
+-def make_abi_header(out):
++def make_abi_header(out, *, benchmark=False):
+     lines=['#pragma once','#include <cstdint>','namespace abi {']
+     lines += [f'constexpr unsigned {k} = {v};' for group in ('registers','status') for k,v in ABI[group].items()]
++    if benchmark:
++        lines += [f'constexpr unsigned {name} = {offset};'
++                  for name, offset in BENCHMARK_REGISTERS.items()]
++        lines += ["constexpr unsigned BENCHMARK_ID = 0x4d424e31;"]
+     lines+=['constexpr unsigned GUARD = '+str(ABI['guard_bytes'])+';','}']
+     (Path(out)/'abi.hpp').write_text('\n'.join(lines)+'\n')
+diff --git a/fpga/rtl/control.sv b/fpga/rtl/control.sv
+index 365cfdd..3a48cc5 100644
+--- a/fpga/rtl/control.sv
++++ b/fpga/rtl/control.sv
+@@ -1,6 +1,6 @@
+ `timescale 1ns/1ps
+ // User-managed AXI-Lite, independent AW/W, coherent completion snapshots.
+-module fpga_control #(parameter BANKS=1)(
++module fpga_control #(parameter BANKS=1, BENCHMARK=0)(
+  input wire clk, resetn,
+  input wire [7:0] s_axi_control_awaddr, input wire s_axi_control_awvalid, output wire s_axi_control_awready,
+  input wire [31:0] s_axi_control_wdata, input wire [3:0] s_axi_control_wstrb,
+@@ -11,6 +11,7 @@ module fpga_control #(parameter BANKS=1)(
+  output reg s_axi_control_rvalid, input wire s_axi_control_rready,
+  output reg start_core, input wire done_core, input wire drained, input wire memory_error,
+  output reg [31:0] n, output wire [BANKS*64-1:0] bases,
++ output reg [159:0] benchmark_args, input wire [31:0] benchmark_result,
+  output reg busy, output reg core_done, output reg drain_done,
+  output reg [63:0] core_cycles, output reg [63:0] drain_cycles
+ );
+@@ -18,7 +19,7 @@ module fpga_control #(parameter BANKS=1)(
+  genvar g; generate for(g=0;g<BANKS;g=g+1) begin assign bases[g*64+:64]=base[g]; end endgenerate
+  reg aw_pending,w_pending,active,error,done_previous;
+  reg [7:0] awaddr;
+- reg [31:0] wdata,generation;
++ reg [31:0] wdata,generation,result;
+  reg [3:0] wstrb;
+  reg [63:0] elapsed;
+  wire [31:0] mask={{8{wstrb[3]}},{8{wstrb[2]}},{8{wstrb[1]}},{8{wstrb[0]}}};
+@@ -29,6 +30,7 @@ module fpga_control #(parameter BANKS=1)(
+  always @(posedge clk) begin
+   if(!resetn) begin
+    for(i=0;i<BANKS;i=i+1) base[i]<=0;
++   benchmark_args<=0; result<=0;
+    n<=0; start_core<=0; busy<=0; active<=0; error<=0; done_previous<=0;
+    core_done<=0; drain_done<=0; core_cycles<=0; drain_cycles<=0; elapsed<=0; generation<=0;
+    aw_pending<=0;w_pending<=0;awaddr<=0;wdata<=0;wstrb<=0;
+@@ -41,6 +43,7 @@ module fpga_control #(parameter BANKS=1)(
+    if(memory_error && busy) error<=1;
+    if(active && !core_done && done_core && !done_previous) begin
+     core_done<=1;core_cycles<=elapsed+1;
++    if(BENCHMARK) result<=benchmark_result;
+    end
+    // Completion is deliberately separate from core_done. One quiet boundary
+    // after done is required; traffic tracker includes partial W bursts and pending VALID requests.
+@@ -56,12 +59,15 @@ module fpga_control #(parameter BANKS=1)(
+     else if(awaddr==0) begin
+      if(wstrb[0] && wdata[0]) begin
+       busy<=1;start_core<=1;core_done<=0;drain_done<=0;error<=0;
+-      core_cycles<=0;drain_cycles<=0;generation<=generation+1;
++      result<=0;core_cycles<=0;drain_cycles<=0;generation<=generation+1;
+      end
+     end else if(awaddr==8'h10) n<=(n & ~mask)|(wdata & mask);
+     else if(awaddr>=8'h20 && awaddr<8'h20+BANKS*8) begin
+      if(awaddr[2]) base[(awaddr-8'h20)/8][63:32]<=(base[(awaddr-8'h20)/8][63:32]&~mask)|(wdata&mask);
+      else base[(awaddr-8'h20)/8][31:0]<=(base[(awaddr-8'h20)/8][31:0]&~mask)|(wdata&mask);
++    end else if(BENCHMARK && awaddr>=8'h40 && awaddr<=8'h50) begin
++     benchmark_args[(awaddr-8'h40)*8+:32] <=
++        (benchmark_args[(awaddr-8'h40)*8+:32]&~mask)|(wdata&mask);
+     end else s_axi_control_bresp<=2;
+    end
+    if(s_axi_control_rvalid && s_axi_control_rready) s_axi_control_rvalid<=0;
+@@ -79,7 +85,12 @@ module fpga_control #(parameter BANKS=1)(
+       if(s_axi_control_araddr>=8'h20 && s_axi_control_araddr<8'h20+BANKS*8 && s_axi_control_araddr[1:0]==0) begin
+        if(s_axi_control_araddr[2]) s_axi_control_rdata<=base[(s_axi_control_araddr-8'h20)/8][63:32];
+        else s_axi_control_rdata<=base[(s_axi_control_araddr-8'h20)/8][31:0];
+-      end else s_axi_control_rresp<=2;
++      end else if(BENCHMARK && s_axi_control_araddr>=8'h40 && s_axi_control_araddr<=8'h50 &&
++                  s_axi_control_araddr[1:0]==0)
++       s_axi_control_rdata<=benchmark_args[(s_axi_control_araddr-8'h40)*8+:32];
++      else if(BENCHMARK && s_axi_control_araddr==8'h54) s_axi_control_rdata<=result;
++      else if(BENCHMARK && s_axi_control_araddr==8'h58) s_axi_control_rdata<=32'h4d424e31;
++      else s_axi_control_rresp<=2;
+      end
+     endcase
+    end
+diff --git a/fpga/run.py b/fpga/run.py
+index ecaef9d..0cb80cd 100644
+--- a/fpga/run.py
++++ b/fpga/run.py
+@@ -23,7 +23,7 @@ from fpga.catalog import registry, select, SMALL
+ from fpga.deploy import checked_digest, export_bundle
+ from fpga.provenance import verify_bambu
+ from fpga.release import AMD_RELEASE, matches_release, require_link_vivado, require_tool, require_xo_release
+-from fpga.prepare import ABI, digest, layout, make_abi_header, prepare
++from fpga.prepare import ABI, BENCHMARK_REGISTERS, digest, layout, make_abi_header, prepare
+ from fpga.hostgen import write as hostgen
+ from tools.execution import load_board_profiles
+ 
+@@ -166,6 +166,8 @@ def generate(case,args):
+ def registers(info,out):
+     specs=[(name,offset,64 if name in ('CORE_CYCLES','DRAIN_CYCLES') else 32) for name,offset in ABI['registers'].items() if name!='BASE0']
+     specs += [('base'+str(i),32+8*i,64) for i in range(len(info['axi_ports']))]
++    if info['top'] == 'memory_benchmark':
++        specs += [(name, offset, 32) for name, offset in BENCHMARK_REGISTERS.items()]
+     lines=[]
+     for name,offset,size in specs:
+         lines += [f'set reg [ipx::add_register {name} $ab]',f'set_property address_offset {offset} $reg',f'set_property size {size} $reg']
+@@ -177,6 +179,17 @@ def registers(info,out):
+ 
+ def native(case,args):
+     out=Path(args.output).resolve()/case['name'];out.mkdir(parents=True,exist_ok=True)
++    if case['suite'] == 'calibration_benchmark':
++        source = ROOT / 'fpga/calibration/benchmark'
++        argv = [os.environ.get('CC', 'cc'), '-std=c11', '-O2', '-Wno-unknown-pragmas',
++                source/'memory_benchmark.c', source/'test_memory_benchmark.c', '-o', out/'native']
++        run(argv,out,out/'compile.log')
++        run([out/'native','--self-test'],out,out/'native.log')
++        write(out/'native-result.json', {'case':case['name'], 'mode':'native_reference',
++              'functional_status':'pass', 'rtl_simulated':False,
++              'sources':{m:digest(ROOT/m) for m in case['members']}})
++        print((out/'native.log').read_text())
++        return
+     info=layout(case);hostgen(case,info,out)
+     src=out/'native.cpp';src.write_text('''#include "case.hpp"
+ #include <iostream>
+diff --git a/fpga/tests/completion_tb.sv b/fpga/tests/completion_tb.sv
+index b346861..8f05ae5 100644
+--- a/fpga/tests/completion_tb.sv
++++ b/fpga/tests/completion_tb.sv
+@@ -20,7 +20,7 @@ wire s_axi_control_rvalid;
+ reg s_axi_control_rready=0;
+ wire start_core,busy,core_done,drain_done;reg done_core=0;wire drained,memory_error;
+ wire [31:0] n;wire [127:0] bases;wire [63:0] core_cycles,drain_cycles;
+-fpga_control #(.BANKS(2)) dut(.*);
++fpga_control #(.BANKS(2)) dut(.benchmark_args(), .benchmark_result(32'b0), .*);
+ reg arvalid=0,arready=0,rvalid=0,rready=0,rlast_bit=0;
+ reg awvalid=0,awready=0,wvalid=0,wready=0,wlast_bit=0,bvalid=0,bready=0;
+ reg response_error=0;
+diff --git a/fpga/tests/control_tb.sv b/fpga/tests/control_tb.sv
+index f1fd777..405997b 100644
+--- a/fpga/tests/control_tb.sv
++++ b/fpga/tests/control_tb.sv
+@@ -1,5 +1,5 @@
+ `timescale 1ns/1ps
+-module control_tb;
++module control_tb #(parameter BENCHMARK=0);
+ reg clk=0;always #5 clk=~clk;reg resetn=0;
+ reg [7:0] s_axi_control_awaddr=0;
+ reg s_axi_control_awvalid=0;
+@@ -20,7 +20,9 @@ wire s_axi_control_rvalid;
+ reg s_axi_control_rready=0;
+ wire start_core,busy,core_done,drain_done;reg done_core=0,drained=1,memory_error=0;
+ wire [31:0] n;wire [127:0] bases;wire [63:0] core_cycles,drain_cycles;
+-fpga_control #(.BANKS(2)) dut(.*);
++wire [159:0] benchmark_args;
++reg [31:0] benchmark_result=0;
++fpga_control #(.BANKS(2), .BENCHMARK(BENCHMARK)) dut(.*);
+ integer edge_number=0,start_edge=0,done_edge=0,drain_edge=0;
+ always @(posedge clk) begin
+  edge_number=edge_number+1;
+@@ -56,7 +58,15 @@ initial begin
+  rd(0,value);if(value!==0)$fatal(1,"Reset status");
+  wr(16,32'h12345678);wr(16,32'hab00,2,1);rd(16,value);if(value!==32'h1234ab78)$fatal(1,"Strobes");
+  wr(32,32'h01020304);wr(36,32'h12,15,1);rd(36,value);if(value!==32'h12)$fatal(1,"64-bit base");
++ if(BENCHMARK)begin
++  rd(8'h58,value);if(value!==32'h4d424e31)$fatal(1,"Benchmark signature");
++  wr(8'h40,4096);wr(8'h44,257);wr(8'h48,31);wr(8'h4c,12345);wr(8'h50,6);
++  wr(8'h48,8'h7f,1);rd(8'h48,value);
++  if(value!==127 || benchmark_args!=={32'd6,32'd12345,32'd127,32'd257,32'd4096})
++   $fatal(1,"Benchmark argument mapping or strobe");
++ end else wr(8'h40,0,15,0,2);
+  for(rep=0;rep<3;rep=rep+1)begin
++  if(BENCHMARK) benchmark_result=32'h12345678;
+   drained=0;
+   fork
+    wr(0,1);
+@@ -73,6 +83,10 @@ initial begin
+   if(busy)$fatal(1,"Busy after drain");
+   snap=core_cycles;repeat(3)@(negedge clk);if(core_cycles!==snap)$fatal(1,"Snapshot not stable");
+   rd(4,value);if(value!==rep+1)$fatal(1,"Generation/stale done");
++  if(BENCHMARK)begin
++   benchmark_result=0;
++   rd(8'h54,value);if(value!==32'h12345678)$fatal(1,"Result not latched at done");
++  end
+  end
+  // Writes while busy reject; errors retained through completion.
+  drained=0;
+diff --git a/fpga/tests/test_deployment.py b/fpga/tests/test_deployment.py
+index 6c0cba1..8f676ca 100644
+--- a/fpga/tests/test_deployment.py
++++ b/fpga/tests/test_deployment.py
+@@ -10,7 +10,7 @@ from unittest.mock import patch
+ ROOT=Path(__file__).resolve().parents[2]
+ sys.path.insert(0,str(ROOT))
+ from fpga.catalog import registry,select,SMALL
+-from fpga.prepare import AXI,ABI,layout,ports,verify,render_wrapper,bounded_log2
++from fpga.prepare import AXI,ABI,BENCHMARK_REGISTERS,layout,ports,verify,render_wrapper,bounded_log2
+ from fpga.hostgen import write as hostgen
+ from fpga.run import board,receipt,registers
+ 
+@@ -27,13 +27,14 @@ def fixture(banked=False):
+ 
+ class DeploymentTests(unittest.TestCase):
+     def test_registry_preserves_recipe(self):
+-        cases=registry();self.assertEqual(len(cases),143)
++        cases=registry();self.assertEqual(len(cases),144)
+         flags=cases['t06_byte_lanes']['flags']
+         self.assertIn('-DPATTERN=6',flags);self.assertIn('--compiler=I386_CLANG13',flags)
+         self.assertIn('--bus-pipelined',flags)
+         self.assertEqual(cases['smoke_axi_1ch']['clock_period_ns'],10)
+         self.assertEqual(len(select()),2)
+-        self.assertEqual(len(select(all_supported=True)),8)
++        self.assertEqual(len(select(all_supported=True)),9)
++        self.assertIn('memory_benchmark', SMALL)
+     def test_imported_upstream_factories_preserve_case_names_and_flags(self):
+         import importlib
+         registered = registry()
+@@ -55,6 +56,40 @@ class DeploymentTests(unittest.TestCase):
+         text,info=fixture();p,prefix=verify(text,info);self.assertEqual(prefix,['m_axi_0'])
+         for old,new in [('input reset;','input [1:0] reset;'),("1'b0","1'b1"),('output [31:0] m_axi_0_wdata;','output [63:0] m_axi_0_wdata;')]:
+             with self.assertRaises(ValueError):verify(text.replace(old,new),info)
++    def test_benchmark_contract_and_portable_host(self):
++        case = registry()['memory_benchmark']
++        probe, _ = fixture()
++        declarations = ports(probe, 'memory_probe')
++        del declarations['n']
++        declarations['data'] = ('input', 64)
++        for name in ('araddr', 'awaddr'):
++            declarations['m_axi_0_' + name] = ('output', 64)
++        declarations.update({name.lower(): ('input', 32)
++                             for name in ('WORDS', 'OPERATIONS', 'STRIDE', 'SEED', 'MODE')})
++        declarations['return_port'] = ('output', 32)
++        body = '\n'.join(f'{direction} [{width-1}:0] {name};'
++                         for name, (direction, width) in declarations.items())
++        text = ('module memory_benchmark(' + ','.join(declarations) + ');\n' + body
++                + "\nalways @(posedge clock) if(reset == 1'b0) begin end\nendmodule")
++        info = layout(case)
++        actual, masters = verify(text, info)
++        for invalid in (text.replace('output [31:0] return_port;', 'output [15:0] return_port;'),
++                        text.replace('input [31:0] seed;', 'input [30:0] seed;')):
++            with self.assertRaisesRegex(ValueError, 'differs from supported contract'):
++                verify(invalid, info)
++        wrapper = render_wrapper(info, actual, masters)
++        self.assertIn('.BENCHMARK(1)', wrapper)
++        self.assertIn('.mode(benchmark_args[128+:32])', wrapper)
++        self.assertIn('.return_port(benchmark_result)', wrapper)
++        with tempfile.TemporaryDirectory() as directory:
++            output = Path(directory)
++            registers(dict(info, axi_ports=masters), output)
++            files = hostgen(case, info, output)
++            self.assertIn('oracle/fpga/calibration/benchmark/hacc_host.hpp', files)
++            self.assertIn('FPGA_MEMORY_BENCHMARK', (output/'case.hpp').read_text())
++            register_file = (output/'registers.tcl').read_text()
++            self.assertIn(f'address_offset {BENCHMARK_REGISTERS["CHECKSUM"]}', register_file)
++
+     def test_hardware_generation_needs_no_ramulator_config(self):
+         from types import SimpleNamespace
+         from fpga.run import generate
+diff --git a/fpga/tests/test_hacc_deploy.py b/fpga/tests/test_hacc_deploy.py
+index 597136e..c22973b 100644
+--- a/fpga/tests/test_hacc_deploy.py
++++ b/fpga/tests/test_hacc_deploy.py
+@@ -28,7 +28,7 @@ class HaccDeploymentTests(unittest.TestCase):
+         wrapper = render_wrapper(info, ports, masters)
+         self.assertIn(".data(64'h40000000)", wrapper)
+         self.assertIn("raw_m_axi_0_araddr-64'h0000000040000000", wrapper)
+-        with self.assertRaisesRegex(ValueError, 'matching single-probe pointer and AXI widths'):
++        with self.assertRaisesRegex(ValueError, 'matching single-port pointer and AXI widths'):
+             verify(text.replace('[63:0] m_axi_0_awaddr', '[31:0] m_axi_0_awaddr'), info)
+ 
+     def test_memory_mapping_keeps_aliased_ports_together(self):
+diff --git a/fpga/calibration/benchmark/build-hacc.sh b/fpga/calibration/benchmark/build-hacc.sh
+new file mode 100644
+index 0000000..de24cd3
+--- /dev/null
++++ b/fpga/calibration/benchmark/build-hacc.sh
+@@ -0,0 +1,80 @@
++#!/usr/bin/env bash
++# Build and export one U55C image for all runtime benchmark modes.
++set -eo pipefail
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
++export FPGA_REPO_ROOT="$root"
++config=${FPGA_BUILD_ENV:-"$root/fpga/build.env.example.sh"}
++source "$config"
++for setup in "${FPGA_BAMBU_SETTINGS:-}" "${FPGA_VITIS_SETTINGS:-}" "${FPGA_VIVADO_SETTINGS:-}"; do
++    if [[ -n "$setup" ]]; then source "$setup"; fi
++done
++set -u
++export PATH="${FPGA_CLANG_BIN:?Configure clang 13}:$PATH"
++export CLOCK_PERIOD_NS=10
++export FPGA_PLATFORM_RECEIPT="${FPGA_PLATFORM_RECEIPT:-$root/fpga/profiles/u55c-2022.2.json}"
++export FPGA_XCLBINUTIL="${FPGA_XCLBINUTIL:-/opt/xilinx/xrt/bin/xclbinutil}"
++
++archive_dir=${1:?Usage: bash build-hacc.sh ABSOLUTE_ARCHIVE_DIR}
++if (( $# != 1 )) || [[ "$archive_dir" != /* ]]; then
++    echo 'Usage: bash build-hacc.sh ABSOLUTE_ARCHIVE_DIR' >&2
++    exit 2
++fi
++if [[ $("$FPGA_VIVADO" -version) != *'Vivado v2022.2 '* ||
++      $("$FPGA_VPP" --version) != *'v++ v2022.2 '* ]]; then
++    echo 'This benchmark requires Vivado and Vitis 2022.2.' >&2
++    exit 2
++fi
++mkdir -p "$root/.fpga" "$archive_dir"
++run=$(mktemp -d "$root/.fpga/hacc-memory-benchmark.XXXXXXXX")
++echo "Benchmark work directory: $run"
++exec > >(tee "$run/campaign-build.log") 2>&1
++runner="$root/fpga/run.sh"
++"$runner" generate --board xcu55c --tests memory_benchmark --output "$run/generated"
++generation="$run/generated/memory_benchmark/generation.json"
++rtl_dir=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["rtl_dir"])' "$generation")
++"$runner" prepare --board xcu55c --tests memory_benchmark --rtl-dir "$rtl_dir" \
++    --generation "$generation" --fix-adapter-log2 --output "$run/prepared"
++"$runner" package --prepared "$run/prepared"
++"$runner" link --prepared "$run/prepared" --target hw --memory 'm_axi_0=HBM[0]'
++
++link="$run/prepared/hw"
++mkdir "$link/timing"
++"$FPGA_XCLBINUTIL" --info --input "$link/fpga_kernel.xclbin" > "$link/timing/xclbin-info.txt"
++checkpoint="$link/temp/link/vivado/vpl/prj/prj.runs/impl_1/level0_wrapper_routed.dcp"
++test -s "$checkpoint"
++(
++    cd "$link/timing"
++    "$FPGA_VIVADO" -mode batch -nojournal -nolog -source "$root/fpga/tcl/check_implementation.tcl" \
++        -tclargs "$checkpoint" "$PWD" > check.log 2>&1
++)
++python3 - "$link" <<'PY'
++import hashlib
++import json
++from pathlib import Path
++import re
++import sys
++
++directory = Path(sys.argv[1])
++receipt = directory / "build.json"
++report_names = ("route-status.rpt", "implementation-timing.rpt", "implementation-drc.rpt",
++                "xclbin-info.txt")
++reports = {name: (directory / "timing" / name).read_bytes() for name in report_names}
++if any(not data for data in reports.values()):
++    raise SystemExit("Missing routed implementation report contents")
++metadata = reports["xclbin-info.txt"].decode()
++for name, expected in (("DATA_CLK", 100), ("hbm_aclk", 450)):
++    pattern = rf"(?m)^ *Name: *{name} *\n[^\n]*\n[^\n]*\n *Frequency: *{expected} MHz *$"
++    if not re.search(pattern, metadata):
++        raise SystemExit(f"Missing checked xclbin clock: {name} at {expected} MHz")
++if not re.search(r"(?mi)^ *UUID \(IINTF\): *b7ac1abe-?1e3e-?1cb6-?86d5-?a81232452676 *$", metadata):
++    raise SystemExit("U55C application interface UUID differs from the verified HACC shell")
++build = json.loads(receipt.read_text())
++build["implementation_timing"] = "Routed Vivado 2022.2 setup, hold and route checks passed."
++build["implementation_reports_sha256"] = {
++    name: hashlib.sha256(data).hexdigest() for name, data in reports.items()
++}
++updated = receipt.with_suffix(".tmp")
++updated.write_text(json.dumps(build, indent=2) + "\n")
++updated.replace(receipt)
++PY
++"$runner" bundle --prepared "$run/prepared" --output "$archive_dir/${run##*/}.tar.gz"
+diff --git a/fpga/calibration/benchmark/hacc_host.hpp b/fpga/calibration/benchmark/hacc_host.hpp
+new file mode 100644
+index 0000000..4e649ff
+--- /dev/null
++++ b/fpga/calibration/benchmark/hacc_host.hpp
+@@ -0,0 +1,117 @@
++#pragma once
++#include "oracle.h"
++
++struct BenchmarkCase {
++ uint32_t mode, words, operations, stride, seed;
++};
++
++// The first seven cases are the smoke run and front-load useful results.
++static std::vector<BenchmarkCase> benchmark_cases(bool sweep) {
++ std::vector<BenchmarkCase> cases;
++ for(uint32_t mode=0;mode<MEM_MODE_COUNT;++mode)
++  cases.push_back({mode,4096,257,1,12345});
++ if(sweep)
++  for(uint32_t words : {4096u,65536u,262144u})
++   for(uint32_t stride : {0u,1u,31u,1024u})
++    for(uint32_t mode=0;mode<MEM_MODE_COUNT;++mode)
++     if(stride==0 || (mode!=MEM_REPEAT_READ && mode!=MEM_CHASE))
++      cases.push_back({mode,words,16384,stride,12345});
++ return cases;
++}
++
++int main(int argc,char** argv) try {
++ if(argc!=6 || (std::string(argv[3])!="smoke" && std::string(argv[3])!="sweep"))
++  throw std::runtime_error("Usage: host XCLBIN PCI_BDF smoke|sweep REPETITIONS NEW_CSV");
++ std::size_t parsed=0;
++ const unsigned long reps=std::stoul(argv[4],&parsed);
++ if(!reps || reps>10 || parsed!=std::string(argv[4]).size())
++  throw std::runtime_error("Repetitions must be 1 to 10");
++ if(std::filesystem::exists(argv[5])) throw std::runtime_error("Refusing to overwrite CSV");
++ const auto cases=benchmark_cases(std::string(argv[3])=="sweep");
++ xrt::device device{std::string(argv[2])};
++ xrt::xclbin image{std::string(argv[1])};
++ const auto ips=image.get_ips("fpga_kernel:{fpga_kernel_1}");
++ if(ips.size()!=1) throw std::runtime_error("Expected one benchmark compute unit");
++ int bank=-1;
++ for(const auto& arg:ips[0].get_args()) {
++  if(arg.get_name()!="base0") continue;
++  const auto mems=arg.get_mems();
++  if(mems.size()!=1 || !mems[0].get_used())
++   throw std::runtime_error("Expected one topology bank for base0");
++  bank=mems[0].get_index();
++ }
++ if(bank<0) throw std::runtime_error("Missing topology bank for base0");
++
++ const auto uuid=device.load_xclbin(image);
++ xrt::ip ip(device,uuid,"fpga_kernel:{fpga_kernel_1}");
++ if(ip.read_register(abi::SIGNATURE)!=abi::BENCHMARK_ID ||
++    (ip.read_register(abi::COMMAND)&abi::BUSY))
++  throw std::runtime_error("Unexpected or busy benchmark compute unit");
++
++ std::ofstream csv(argv[5]);
++ if(!csv) throw std::runtime_error("Cannot open CSV");
++ csv<<"mode,words,operations,stride_words,seed,repetition,logical_reads,logical_writes,"
++        "core_cycles,drain_cycles,checksum,hbm_bank,buffer_address,status\n";
++ for(const auto& c:cases) {
++  constexpr auto guard_words=abi::GUARD/sizeof(uint32_t);
++  const auto size=c.words+2*guard_words;
++  xrt::bo bo(device,size*sizeof(uint32_t),xrt::bo::flags::normal,bank);
++  InFlightGuard in_flight;
++  const auto address=bo.address()+abi::GUARD;
++  ip.write_register(abi::BASE0,uint32_t(address));
++  ip.write_register(abi::BASE0+4,uint32_t(address>>32));
++  for(unsigned rep=0;rep<reps;++rep) {
++   const auto seed=c.seed+rep;
++   std::vector<uint32_t> input(c.words+2*GUARD_WORDS);
++   init_buffer(input.data(),c.words,seed,c.mode);
++   std::vector<uint32_t> expected(size,0xa5a5a5a5u), observed(size);
++   std::copy_n(input.data()+GUARD_WORDS,c.words,expected.data()+guard_words);
++   bo.write(expected.data(),size*sizeof(uint32_t),0);
++   bo.sync(XCL_BO_SYNC_BO_TO_DEVICE);
++   const auto wanted=oracle(expected.data()+guard_words,c.words,c.operations,c.stride,seed,c.mode);
++   ip.write_register(abi::WORDS,c.words);
++   ip.write_register(abi::OPERATIONS,c.operations);
++   ip.write_register(abi::STRIDE,c.stride);
++   ip.write_register(abi::SEED,seed);
++   ip.write_register(abi::MODE,c.mode);
++   const auto generation=ip.read_register(abi::GENERATION);
++   in_flight.active=true;
++   ip.write_register(abi::COMMAND,1);
++   const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(60);
++   uint32_t status;
++   while(true) {
++    status=ip.read_register(abi::COMMAND);
++    if(ip.read_register(abi::GENERATION)==uint32_t(generation+1) &&
++       (status&abi::DRAINED) && !(status&abi::BUSY)) break;
++    if(std::chrono::steady_clock::now()>=deadline)
++     throw std::runtime_error("Timed out waiting for benchmark drain");
++    std::this_thread::sleep_for(std::chrono::milliseconds(1));
++   }
++   in_flight.active=false;
++   auto counter=[&](unsigned offset) {
++    return uint64_t(ip.read_register(offset)) | (uint64_t(ip.read_register(offset+4))<<32);
++   };
++   const auto core=counter(abi::CORE_CYCLES), drain=counter(abi::DRAIN_CYCLES);
++   const auto checksum=ip.read_register(abi::CHECKSUM);
++   bo.sync(XCL_BO_SYNC_BO_FROM_DEVICE);
++   bo.read(observed.data(),size*sizeof(uint32_t),0);
++   const auto reads=c.mode==MEM_READ4 ? 4ULL*c.operations :
++       (c.mode==MEM_WORD_WRITE || c.mode==MEM_BYTE_WRITE ? 0ULL : c.operations);
++   const auto writes=(c.mode==MEM_WORD_WRITE || c.mode==MEM_BYTE_WRITE ||
++                      c.mode==MEM_MIXED) ? c.operations : 0u;
++   const bool pass=!(status&abi::ERROR) && core && drain>=core &&
++       wanted==checksum && expected==observed;
++   csv<<names[c.mode]<<','<<c.words<<','<<c.operations<<','<<c.stride<<','<<seed<<','
++      <<rep<<','<<reads<<','<<writes<<','<<core<<','<<drain<<','<<checksum<<','<<bank
++      <<','<<address<<','<<(pass?"pass":"fail")<<std::endl;
++   if(!csv) throw std::runtime_error("Cannot write benchmark CSV");
++   if(!pass) throw std::runtime_error(std::string("Benchmark verification failed: ")+names[c.mode]);
++   std::cout<<"PASS "<<names[c.mode]<<" words="<<c.words<<" stride="<<c.stride
++            <<" rep="<<rep<<" core="<<core<<" drain="<<drain<<'\n';
++  }
++ }
++ return 0;
++} catch(const std::exception& error) {
++ std::cerr<<error.what()<<'\n';
++ return 1;
++}
+diff --git a/fpga/calibration/benchmark/oracle.h b/fpga/calibration/benchmark/oracle.h
+new file mode 100644
+index 0000000..1032435
+--- /dev/null
++++ b/fpga/calibration/benchmark/oracle.h
+@@ -0,0 +1,81 @@
++#ifndef MEMORY_BENCHMARK_ORACLE_H
++#define MEMORY_BENCHMARK_ORACLE_H
++
++#include <stddef.h>
++#include "memory_benchmark.h"
++
++#define GUARD_WORDS 16
++
++static const char *const names[MEM_MODE_COUNT] = {
++    "repeat", "chase", "stride", "word-write", "byte-write", "mixed", "read4"
++};
++
++static uint32_t next_random(uint32_t *state)
++{
++    uint32_t x = *state;
++    x ^= x << 13;
++    x ^= x >> 17;
++    x ^= x << 5;
++    return *state = x;
++}
++
++static void init_buffer(uint32_t *buffer, uint32_t words, uint32_t seed, uint32_t mode)
++{
++    for (size_t i = 0; i < (size_t)words + 2 * GUARD_WORDS; ++i)
++        buffer[i] = next_random(&seed);
++
++    if (mode == MEM_CHASE) {
++        /* An odd step visits every word of the power-of-two ring. */
++        const uint32_t step = (next_random(&seed) & (words - 1)) | 1u;
++        for (uint32_t i = 0; i < words; ++i)
++            buffer[GUARD_WORDS + i] = (i + step) % words;
++    }
++}
++
++static uint32_t oracle(uint32_t *data, uint32_t words, uint32_t operations,
++                       uint32_t stride, uint32_t seed, uint32_t mode)
++{
++    const uint32_t span = mode == MEM_MIXED ? words / 2 :
++                          mode == MEM_READ4 ? words / 4 : words;
++    const uint32_t start = seed % span;
++    const uint32_t step = mode == MEM_CHASE ? data[0] : stride;
++    uint32_t checksum = seed;
++
++    for (uint32_t i = 0; i < operations; ++i) {
++        const uint32_t index = (uint32_t)((start + (uint64_t)i * stride) % span);
++        const uint32_t value = seed ^ (i * UINT32_C(2654435769));
++        switch (mode) {
++        case MEM_REPEAT_READ:
++            checksum += data[start];
++            break;
++        case MEM_CHASE:
++            checksum += (uint32_t)((start + ((uint64_t)i + 1) * step) % words);
++            break;
++        case MEM_STRIDE_READ:
++            checksum += data[index];
++            break;
++        case MEM_WORD_WRITE:
++            data[index] = value;
++            checksum += value;
++            break;
++        case MEM_BYTE_WRITE: {
++            const uint32_t shift = 8 * (i % 4);
++            const uint32_t byte = (value >> shift) & 0xffu;
++            data[index] = (data[index] & ~(UINT32_C(255) << shift)) | (byte << shift);
++            checksum += byte;
++            break;
++        }
++        case MEM_MIXED:
++            checksum += data[index];
++            data[span + index] = value;
++            break;
++        case MEM_READ4:
++            for (uint32_t bank = 0; bank < 4; ++bank)
++                checksum += data[bank * span + index];
++            break;
++        }
++    }
++    return checksum;
++}
++
++#endif
+diff --git a/fpga/profiles/u55c-2022.2.json b/fpga/profiles/u55c-2022.2.json
+new file mode 100644
+index 0000000..28b23be
+--- /dev/null
++++ b/fpga/profiles/u55c-2022.2.json
+@@ -0,0 +1,16 @@
++{
++  "board": "xcu55c",
++  "part": "xcu55c-fsvh2892-2L-e",
++  "tool_release": "2022.2",
++  "platform_sha256": "3bd94fe7919d4365baf24f7add386fd9eb957835c0f1e08aaff9b44ab90ed31d",
++  "shell_vbnv": "xilinx_u55c_gen3x16_xdma_base_3",
++  "xrt_version": "2.19.194 (HACC, 2025.1)",
++  "kernel_mhz": 100,
++  "interface_clocks_mhz": {"data": 100, "hbm_axi": 450},
++  "memory_clocks_mhz": {"hbm_axi": 450},
++  "resources": {
++    "HBM[0]": {"capacity_bytes": 536870912},
++    "HBM[1]": {"capacity_bytes": 536870912}
++  },
++  "evidence": "Matched Vivado/Vitis 2022.2 spaced-read U55C link, application UUID b63a0797-7c78-6338-4184-2e117da1f288, and HACC shell/interface b7ac1abe-1e3e-1cb6-86d5-a81232452676"
++}
