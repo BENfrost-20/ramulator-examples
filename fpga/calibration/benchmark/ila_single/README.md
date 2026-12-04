@@ -44,7 +44,8 @@ absolute path of this directory in the branch.
 ```bash
 xvlog -sv "$XILINX_VIVADO/data/ip/xpm/xpm_cdc/hdl/xpm_cdc.sv" \
     "$scripts/events.v" "$scripts/events_tb.sv"
-xelab events_tb -s single_events_sweep
+xvlog "$XILINX_VIVADO/data/verilog/src/glbl.v"
+xelab work.events_tb work.glbl -s single_events_sweep
 xsim single_events_sweep -runall
 ```
 

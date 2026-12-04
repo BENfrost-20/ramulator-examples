@@ -1,6 +1,6 @@
 `timescale 1ps/1ps
 
-module single_ila_phase #(parameter OFFSET = 0)(output reg done = 0);
+module single_ila_phase #(parameter OFFSET = 0)(output reg done);
     reg a_clk = 0, c_clk = 0, resetn = 0;
     reg arvalid = 0, rvalid = 0, ready = 1;
     wire seen_ar, seen_r, invalid;
@@ -38,6 +38,8 @@ module single_ila_phase #(parameter OFFSET = 0)(output reg done = 0);
     end
 
     initial begin
+        done = 0;
+        wait (glbl.GSR === 1'b0);
         repeat (20) @(negedge c_clk);
         resetn = 1;
         for (int i = 0; i < 4; i++) begin
