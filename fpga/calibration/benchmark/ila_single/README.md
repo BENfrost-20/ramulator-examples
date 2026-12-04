@@ -1,0 +1,103 @@
+# U55C HBM[0] single-ILA timing
+
+This prototype measures four isolated reads in the existing `repeat` workload.
+A kernel-clock ILA samples the accepted A address and first A response. Two
+separate registered toggles notify it of accepted AR and R at HBM AXI_00.
+The routed binding check verifies A against the accelerator master and C
+against the HBM ingress. C backpressure, multibeat responses, inconsistent
+read ordering, and fewer than 16 C cycles between successive events on the
+same channel set a sticky invalid flag. The decoder also checks the event
+counts, pairing, A response readiness, trigger location, and the host oracle.
+Debug logic observes AXI without driving any datapath signal. The
+[AMD single-bit CDC macro](https://docs.amd.com/r/2022.2-English/ug1353-versal-architecture-ai-libraries/XPM_CDC_SINGLE)
+requires two or more destination samples per toggle level.
+
+## Ferrandi build
+
+Use a fresh checkout of this branch, the checked U55C 2022.2 platform, and the
+existing packaged `memory_benchmark` XO for U55C at 100 MHz. Set
+`FPGA_BUILD_ENV` to the verified Ferrandi environment and `prepared` to the
+directory containing that XO, its receipts, and its trace-capable host.
+The launcher checks the XO release metadata and archived source hashes.
+
+```bash
+FPGA_BENCHMARK_TARGET=u55c FPGA_BENCHMARK_ILA_SINGLE=1 \
+    FPGA_BENCHMARK_PREPARED="$prepared" \
+    bash fpga/calibration/benchmark/build-hacc.sh "$HOME/single-ila-bundles"
+```
+
+The two synthesis hooks preserve the one ILA inside the kernel and the CDC
+inside HMSS. The implementation hook connects the three notification/status
+probes inside the dynamic region and the routed gate checks the binding,
+100/450 MHz clocks, setup and hold. Inspect `hw/ila-single/preflight.log`,
+`hw/link.log`, the exported `ila-single/routed-cdc.rpt`, and the routed timing
+reports before using the bundle. This is the first build of the combined
+netlist and its single-ILA LTX. Any failed binding or missing exported probe
+blocks bundle creation.
+
+## Phase sweep and debug delay
+
+Use the Vivado 2022.2 simulator and matching XPM model. Run this in a fresh
+working directory with the 2022.2 settings loaded and `scripts` set to the
+absolute path of this directory in the branch.
+
+```bash
+xvlog -sv "$XILINX_VIVADO/data/ip/xpm/xpm_cdc/hdl/xpm_cdc.sv" \
+    "$scripts/events.v" "$scripts/events_tb.sv"
+xelab events_tb -s single_events_sweep
+xsim single_events_sweep -runall
+```
+
+The test sweeps 40 phase offsets and checks AR and R independently at the
+ILA input edge. In the ideal cycle model, registration adds one 450 MHz
+cycle before the toggle changes. The first synchronizer edge adds up to
+one 100 MHz cycle of phase wait. The second stage and the ILA input edge
+add two 100 MHz cycles. The common ILA input pipeline cancels in the
+difference. The ideal delay envelope for each channel is about
+2.222–3.222 accelerator cycles. Those values describe the model.
+
+For each channel, use a measured independently timed marker through the same
+implemented path or derive a routed bound. For the latter, trace the event
+register and toggle, verify the two XPM synchronizer stages and local ILA
+sampling, and include source clock-to-Q, route delay to the first destination
+stage, capture aperture, clock skew and uncertainty. Use the actual clock
+relationship and account for phase across its relevant range. Record whether
+the estimate assumes timely synchronizer resolution and save the timing/CDC
+evidence. Record separate `d_AR` and `d_R` intervals in 100 MHz cycles and an
+`evidence` string pointing to the routed bound or the marker data. A fixed
+clock-phase relationship can preserve a bias over all four reads.
+
+## Capture on a reserved U55C
+
+Extract the bundle, verify `sha256sum -c SHA256SUMS`, source XRT, and build
+the host with `python3 build.py`. Use the BDF and XVC endpoint of the
+reserved board. Start the passing host case in its own terminal.
+
+```bash
+env -u XCL_EMULATION_MODE ./host fpga_kernel.xclbin "$bdf" \
+    trace repeat 65536 4 0 12345 repeat.csv | tee repeat.log
+```
+
+At `RAMCAL_TRACE_READY`, open the capture from the Vivado 2022.2 terminal.
+
+```bash
+vivado -mode batch -nolog -nojournal -source ila-single/capture.tcl \
+    -tclargs "$hw_server_url" "$hw_device_name" fpga_kernel.ltx repeat-single
+```
+
+Type `go` when `RAMCAL_SINGLE_ILA_ARMED` appears. The host reuses its previous
+pause text, which refers to two ILAs. Retain the host PASS and same-launch
+CSV, the raw ILA CSV, bundle manifest, LTX and timing evidence.
+
+```bash
+python3 ila-single/decode.py repeat-single/single.csv repeat.csv
+python3 ila-single/decode.py repeat-single/single.csv repeat.csv --calibration debug-delay.json
+```
+
+The first invocation reports only raw means. With qualified delay bounds
+the second reports interval estimates for `C_AR_seen - A_AR - d_AR` and
+`A_R - C_R_seen + d_R`. It compares their sum to the archived repeat
+median of 12 accelerator cycles in
+[booking 99877](../../results/ila-ac-20261130/analysis/ila-ramcal-99877-report.md).
+The archived observation checks consistency of the round trip. Directional
+qualification comes from the independent debug-delay evidence.

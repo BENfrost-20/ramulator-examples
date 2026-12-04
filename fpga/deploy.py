@@ -85,11 +85,15 @@ def export_bundle(prepared, linked, archive, executable):
         if debug:
             filenames = {'fpga_kernel.ltx', 'ila/capture.tcl', 'ila/probes.py',
                          'ila/tap-a.json', 'ila/tap-c.json'}
+            if build.get('ila_variant') == 'u55c-hbm-single':
+                filenames = {'fpga_kernel.ltx', 'ila-single/capture.tcl', 'ila-single/decode.py',
+                             'ila-single/probes.py', 'ila-single/tap-a.json', 'ila-single/tap-c.json',
+                             'ila-single/routed-cdc.rpt'}
             if set(debug) != filenames:
-                raise ValueError('Unexpected A/C ILA bundle file set')
-            (payload / 'ila').mkdir()
+                raise ValueError('Unexpected ILA bundle file set')
             for name, expected in debug.items():
                 target = payload / name
+                target.parent.mkdir(exist_ok=True)
                 shutil.copyfile(linked / name, target)
                 checked_digest(target, expected)
 
@@ -142,6 +146,7 @@ def export_bundle(prepared, linked, archive, executable):
             'xclbin': metadata,
             'timing_status': build.get('implementation_timing'),
             **({'ila_files_sha256': debug} if debug else {}),
+            **({'ila_variant': build['ila_variant']} if 'ila_variant' in build else {}),
             'wall_seconds': build.get('wall_seconds', {}),
         }
         if profile_counters := build.get('xrt_profile_counters'):

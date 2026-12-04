@@ -284,6 +284,7 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
 
     mapping = memory_mapping(info, resources, args.memory)
     ila_ac = getattr(args, 'ila_ac', False)
+    ila_single = getattr(args, 'ila_single', False)
     profile_counters = getattr(args, 'profile_counters', False)
     profile_trace_ac = getattr(args, 'profile_trace_ac', False)
     profile_trace_a = getattr(args, 'profile_trace_a', False)
@@ -316,7 +317,14 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
                 info['generation']['period_ns'] != 10 or
                 len(mapping) != 1 or not package_receipt):
             raise ValueError('A/C ILA requires a packaged 100 MHz benchmark on U55C HBM[0], U280 HBM[0]/DDR[0] or U250 DDR[0]')
-    if ila_ac or profile_trace_ac:
+    if ila_single:
+        generation = info['generation']
+        if (args.target != 'hw' or ila_ac or profile_counters or profile_trace_ac or profile_trace_a or
+                getattr(args, 'ip_cache', None) or not package_receipt or
+                (generation['board'], generation['case'], generation['period_ns']) !=
+                ('xcu55c', 'memory_benchmark', 10) or mapping != {'m_axi_0': 'HBM[0]'}):
+            raise ValueError('Single ILA requires a packaged 100 MHz U55C HBM[0] benchmark and fresh IP synthesis')
+    if ila_ac or ila_single or profile_trace_ac:
         host_name = 'fpga/calibration/benchmark/hacc_host.hpp'
         expected = digest(ROOT / host_name)
         if info.get('host_sha256', {}).get('oracle/' + host_name) != expected:
@@ -395,6 +403,27 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
                    f'run.impl_1.STEPS.WRITE_BITSTREAM.TCL.PRE={aid / "gate.tcl"}']
         execution['env'] = dict(os.environ, FPGA_BENCHMARK_ILA_LINK=str(dest),
                                 FPGA_BENCHMARK_ILA_BOARD=board_name, FPGA_BENCHMARK_ILA_MEMORY=memory)
+    if ila_single:
+        scripts = ROOT / 'fpga/calibration/benchmark/ila_single'
+        aid = dest / 'ila-single'
+        aid.mkdir()
+        for name in ('capture.tcl', 'decode.py', 'instrument.py', 'events.v', 'preflight.tcl',
+                     'synth.tcl', 'bind.tcl', 'opt.tcl', 'routed.tcl'):
+            shutil.copyfile(scripts / name, aid / name)
+        dual_scripts = scripts.parent / 'ila'
+        for name in ('probes.py', 'gate.tcl'):
+            shutil.copyfile(dual_scripts / name, aid / name)
+        shutil.copyfile(prepared / 'manifest.json', aid / 'prepared-manifest.json')
+        run([tool('vivado'), '-mode', 'batch', '-nojournal', '-nolog',
+             '-source', aid / 'preflight.tcl', '-tclargs', platform_receipt['part']],
+            aid, aid / 'preflight.log')
+        tuning += ['--no_ip_cache']
+        for run_name in ('ulp_fpga_kernel_1_0_synth_1', 'ulp_hmss_0_0_synth_1'):
+            tuning += ['--vivado.prop',
+                       f'run.{run_name}.STEPS.SYNTH_DESIGN.TCL.PRE={aid / "synth.tcl"}']
+        tuning += ['--vivado.prop', f'run.impl_1.STEPS.OPT_DESIGN.TCL.PRE={aid / "opt.tcl"}',
+                   '--vivado.prop', f'run.impl_1.STEPS.WRITE_BITSTREAM.TCL.PRE={aid / "routed.tcl"}']
+        execution['env'] = dict(os.environ, FPGA_BENCHMARK_ILA_LINK=str(dest))
     xclbin = dest / 'fpga_kernel.xclbin'
     clock_id = platform_receipt.get('kernel_clock_id')
     clock = (['--clock.id', f'{clock_id}:fpga_kernel_1.ap_clk'] if clock_id is not None
@@ -452,12 +481,25 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
         for name in ('fpga_kernel.ltx', 'ila/capture.tcl', 'ila/probes.py',
                      'ila/tap-a.json', 'ila/tap-c.json'):
             debug_files[name] = digest(dest / name)
+    if ila_single:
+        from fpga.calibration.benchmark.ila_single.decode import COLUMNS
+
+        ltx = (dest / 'fpga_kernel.ltx').read_text()
+        if 'ramcal_single_ila_i' not in ltx or any(name not in ltx for name in COLUMNS):
+            raise ValueError('Vivado did not export all single-ILA probes')
+        if (dest / 'ila-single/routed-cdc.rpt').stat().st_size == 0:
+            raise ValueError('Missing routed CDC report')
+        for name in ('fpga_kernel.ltx', 'ila-single/capture.tcl', 'ila-single/decode.py',
+                     'ila-single/probes.py', 'ila-single/tap-a.json', 'ila-single/tap-c.json',
+                     'ila-single/routed-cdc.rpt'):
+            debug_files[name] = digest(dest / name)
     write(dest / 'build.json', {
         'target': args.target, 'platform': platform_receipt, 'memory': mapping,
         'manifest_sha256': source_hash, 'abi_sha256': abi_hash,
         'xo_sha256': xo_hash, 'xclbin_sha256': digest(xclbin),
         'wall_seconds': times,
         **({'ila_files_sha256': debug_files} if debug_files else {}),
+        **({'ila_variant': 'u55c-hbm-single'} if ila_single else {}),
         **({'xrt_profile_counters': monitor_names} if profile_counters else {}),
         **({'xrt_profile_trace_ac': trace_profile} if trace_profile else {}),
         **({'xrt_profile_trace_a': kernel_trace} if kernel_trace else {}),
@@ -478,6 +520,7 @@ def main():
     ap.add_argument('--memory', action='append', default=[], metavar='PORT=RESOURCE',
                     help='Remap a prepared port during link; repeat for additional groups')
     ap.add_argument('--ila-ac', action='store_true', help='Build the U55C, U280 or U250 benchmark with A/C ILA probes')
+    ap.add_argument('--ila-single', action='store_true', help='Build the U55C HBM[0] single-ILA benchmark')
     ap.add_argument('--profile-counters', action='store_true',
                     help='Add XRT AXI counters to fpga_kernel_1.m_axi_0 on a hardware link')
     ap.add_argument('--profile-trace-ac', action='store_true',
@@ -502,6 +545,9 @@ def main():
         ap.error('--synth-jobs must be positive')
     if args.ila_ac and (args.command != 'link' or args.target != 'hw' or args.ip_cache):
         ap.error('--ila-ac requires link --target hw and fresh IP synthesis')
+    if args.ila_single and (args.command != 'link' or args.target != 'hw' or args.ip_cache or
+                            args.ila_ac or args.profile_counters or args.profile_trace_ac or args.profile_trace_a):
+        ap.error('--ila-single requires a dedicated link --target hw with fresh IP synthesis')
     if args.profile_counters and (args.command != 'link' or args.target != 'hw' or args.ila_ac):
         ap.error('--profile-counters requires link --target hw without --ila-ac')
     if args.profile_trace_ac and (args.command != 'link' or args.target != 'hw' or

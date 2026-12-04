@@ -74,12 +74,20 @@ if [[ "$trace_a" != 0 && ( "$trace_a" != 1 || ( "$target" != u55c && "$target" !
     echo 'Kernel XRT trace requires a supported A/C ILA variant.' >&2
     exit 2
 fi
-if [[ ( "$profile" == 1 || "$trace_ac" == 1 || "$trace_a" == 1 ) && -z ${FPGA_BENCHMARK_PREPARED:-} ]]; then
+single_ila=${FPGA_BENCHMARK_ILA_SINGLE:-0}
+if [[ "$single_ila" != 0 && ( "$single_ila" != 1 || "$target" != u55c || "$ila" != 0 ||
+      "$profile" != 0 || "$trace_ac" != 0 || "$trace_a" != 0 ||
+      -n ${FPGA_BENCHMARK_IP_CACHE:-} || "${FPGA_BENCHMARK_PACKAGE_ONLY:-0}" == 1 ) ]]; then
+    echo 'Single ILA requires a dedicated U55C HBM[0] link with fresh IP synthesis.' >&2
+    exit 2
+fi
+if [[ ( "$single_ila" == 1 || "$profile" == 1 || "$trace_ac" == 1 || "$trace_a" == 1 ) && -z ${FPGA_BENCHMARK_PREPARED:-} ]]; then
     echo 'Set FPGA_BENCHMARK_PREPARED to a verified, packaged benchmark XO.' >&2
     exit 2
 fi
 mkdir -p "$root/.fpga" "$archive_dir"
 artifact_target="$target"
+if [[ "$single_ila" == 1 ]]; then artifact_target="$target-single-ila"; fi
 if [[ "$ila" == 1 ]]; then artifact_target="$target-ila-ac"; fi
 if [[ "$profile" == 1 ]]; then artifact_target="$target-xrt-counters"; fi
 if [[ "$trace_ac" == 1 ]]; then artifact_target="$target-xrt-trace-ac"; fi
@@ -120,6 +128,10 @@ if (generation.get("case"), generation.get("board"), generation.get("period_ns")
 PYTHON
 link_options=()
 link="$prepared/hw"
+if [[ "$single_ila" == 1 ]]; then
+    link="$run/hw"
+    link_options+=(--ila-single)
+fi
 if [[ "$ila" == 1 ]]; then
     # Use a new link directory for an instrumented image.
     link="$run/hw"
@@ -148,7 +160,7 @@ mkdir "$link/timing"
 checkpoint="$link/temp/link/vivado/vpl/prj/prj.runs/impl_1/level0_wrapper_routed.dcp"
 test -s "$checkpoint"
 clock_check=()
-if [[ "$target" == u250-ddr ]]; then clock_check=(10); fi
+if [[ "$target" == u250-ddr || "$single_ila" == 1 ]]; then clock_check=(10); fi
 if [[ "$trace_ac" == 1 ]]; then
     clock_check=(10 "$root/fpga/calibration/benchmark/xrt_trace/topology.tcl" "$target")
 fi
