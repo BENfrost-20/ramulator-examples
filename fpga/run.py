@@ -285,6 +285,7 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
     mapping = memory_mapping(info, resources, args.memory)
     ila_ac = getattr(args, 'ila_ac', False)
     ila_single = getattr(args, 'ila_single', False)
+    resume_opt = getattr(args, 'resume_single_ila_opt', False)
     profile_counters = getattr(args, 'profile_counters', False)
     profile_trace_ac = getattr(args, 'profile_trace_ac', False)
     profile_trace_a = getattr(args, 'profile_trace_a', False)
@@ -331,15 +332,24 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
             raise ValueError('Prepare the instrumented bundle with the current trace-capable host')
     if ila_ac and getattr(args, 'ip_cache', None):
         raise ValueError('A/C ILA needs fresh OOC synthesis; omit --ip-cache')
-    dest.mkdir(parents=True, exist_ok=False)
     linked_xo = dest / xo.name
-    shutil.copyfile(xo, linked_xo)
+    cfg = dest / 'connectivity.cfg'
+    connectivity = ('[connectivity]\nnk=fpga_kernel:1:fpga_kernel_1\n' +
+                    ''.join(f'sp=fpga_kernel_1.{port}:{resource}\n'
+                            for port, resource in mapping.items()))
+    if resume_opt:
+        if ('Step synth: Completed' not in (dest / 'link.log').read_text() or
+                (dest / 'fpga_kernel.xclbin').exists() or (dest / 'build.json').exists()):
+            raise ValueError('Resume requires completed synthesis in an unfinished single-ILA link')
+        if cfg.read_text() != connectivity:
+            raise ValueError('Existing link connectivity differs from the requested mapping')
+        checked_digest(dest / 'ila-single/prepared-manifest.json', source_hash)
+    else:
+        dest.mkdir(parents=True, exist_ok=False)
+        shutil.copyfile(xo, linked_xo)
+        cfg.write_text(connectivity)
     checked_digest(linked_xo, xo_hash)
     kernel_metadata(linked_xo, info['axi_ports'])
-    cfg = dest / 'connectivity.cfg'
-    cfg.write_text('[connectivity]\nnk=fpga_kernel:1:fpga_kernel_1\n' +
-                   ''.join(f'sp=fpga_kernel_1.{port}:{resource}\n'
-                           for port, resource in mapping.items()))
     if profile_trace_ac:
         with cfg.open('a') as stream:
             stream.write('\n[profile]\ndata=fpga_kernel:fpga_kernel_1:m_axi_0:all\n'
@@ -406,17 +416,23 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
     if ila_single:
         scripts = ROOT / 'fpga/calibration/benchmark/ila_single'
         aid = dest / 'ila-single'
-        aid.mkdir()
-        for name in ('capture.tcl', 'decode.py', 'instrument.py', 'events.v', 'preflight.tcl',
-                     'synth.tcl', 'bind.tcl', 'opt.tcl', 'routed.tcl'):
-            shutil.copyfile(scripts / name, aid / name)
-        dual_scripts = scripts.parent / 'ila'
-        for name in ('probes.py', 'gate.tcl'):
-            shutil.copyfile(dual_scripts / name, aid / name)
-        shutil.copyfile(prepared / 'manifest.json', aid / 'prepared-manifest.json')
-        run([tool('vivado'), '-mode', 'batch', '-nojournal', '-nolog',
-             '-source', aid / 'preflight.tcl', '-tclargs', platform_receipt['part']],
-            aid, aid / 'preflight.log')
+        if resume_opt:
+            for name in ('opt.tcl', 'routed.tcl', 'tap-a.json', 'tap-c.json'):
+                if not (aid / name).stat().st_size:
+                    raise ValueError(f'Missing original single-ILA link input: {name}')
+            shutil.copyfile(scripts / 'bind.tcl', aid / 'bind.tcl')
+        else:
+            aid.mkdir()
+            for name in ('capture.tcl', 'decode.py', 'instrument.py', 'events.v', 'preflight.tcl',
+                         'synth.tcl', 'bind.tcl', 'opt.tcl', 'routed.tcl'):
+                shutil.copyfile(scripts / name, aid / name)
+            dual_scripts = scripts.parent / 'ila'
+            for name in ('probes.py', 'gate.tcl'):
+                shutil.copyfile(dual_scripts / name, aid / name)
+            shutil.copyfile(prepared / 'manifest.json', aid / 'prepared-manifest.json')
+            run([tool('vivado'), '-mode', 'batch', '-nojournal', '-nolog',
+                 '-source', aid / 'preflight.tcl', '-tclargs', platform_receipt['part']],
+                aid, aid / 'preflight.log')
         tuning += ['--no_ip_cache']
         for run_name in ('ulp_fpga_kernel_1_0_synth_1', 'ulp_hmss_0_0_synth_1'):
             tuning += ['--vivado.prop',
@@ -428,11 +444,13 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
     clock_id = platform_receipt.get('kernel_clock_id')
     clock = (['--clock.id', f'{clock_id}:fpga_kernel_1.ap_clk'] if clock_id is not None
              else ['--kernel_frequency', str(1000 / info['generation']['period_ns'])])
-    seconds = run([tool('v++'), '--link', '--target', args.target, '--platform', platform_path,
+    resume_args = ['--from_step', 'vpl.impl.opt_design'] if resume_opt else []
+    link_log = 'link-opt-resume.log' if resume_opt else 'link.log'
+    seconds = run([tool('v++'), '--link', *resume_args, '--target', args.target, '--platform', platform_path,
                    '--config', cfg, *clock,
                    '--save-temps', '--temp_dir', dest / 'temp', '--log_dir', dest / 'logs',
                    '--report_dir', dest / 'reports', *tuning, '-o', xclbin, linked_xo],
-                  dest, dest / 'link.log', **execution)
+                  dest, dest / link_log, **execution)
     if not xclbin.is_file() or not xclbin.stat().st_size:
         raise ValueError('Link returned without a nonempty xclbin')
     monitor_names = []
@@ -468,6 +486,9 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
     times = {'generate': info['generation'].get('wall_seconds'),
              'prepare': info.get('wall_seconds'), 'package': package_receipt.get('wall_seconds'),
              'link': seconds}
+    if resume_opt:
+        times['link'] = None
+        times['link_opt_resume'] = seconds
     if args.target == 'hw_emu':
         times['emconfig'] = run(['emconfigutil', '--platform', platform_path, '--od', dest],
                                  dest, dest / 'emconfig.log')
@@ -521,6 +542,8 @@ def main():
                     help='Remap a prepared port during link; repeat for additional groups')
     ap.add_argument('--ila-ac', action='store_true', help='Build the U55C, U280 or U250 benchmark with A/C ILA probes')
     ap.add_argument('--ila-single', action='store_true', help='Build the U55C HBM[0] single-ILA benchmark')
+    ap.add_argument('--resume-single-ila-opt', action='store_true',
+                    help='Resume an unfinished single-ILA link from opt_design')
     ap.add_argument('--profile-counters', action='store_true',
                     help='Add XRT AXI counters to fpga_kernel_1.m_axi_0 on a hardware link')
     ap.add_argument('--profile-trace-ac', action='store_true',
@@ -548,6 +571,8 @@ def main():
     if args.ila_single and (args.command != 'link' or args.target != 'hw' or args.ip_cache or
                             args.ila_ac or args.profile_counters or args.profile_trace_ac or args.profile_trace_a):
         ap.error('--ila-single requires a dedicated link --target hw with fresh IP synthesis')
+    if args.resume_single_ila_opt and (not args.ila_single or not args.link_dir):
+        ap.error('--resume-single-ila-opt requires --ila-single and the existing --link-dir')
     if args.profile_counters and (args.command != 'link' or args.target != 'hw' or args.ila_ac):
         ap.error('--profile-counters requires link --target hw without --ila-ac')
     if args.profile_trace_ac and (args.command != 'link' or args.target != 'hw' or

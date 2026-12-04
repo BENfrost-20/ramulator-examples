@@ -61,7 +61,14 @@ proc ramcal_single_bind {connect} {
             set stub [ramcal_single_one [get_nets -quiet -of_objects $sink] "temporary ILA probe net"]
             set net [ramcal_single_one [get_nets -quiet -of_objects $source] "controller output net"]
             disconnect_net -net $stub -objects $sink
-            connect_net -hierarchical -basename ramcal_c_$port -net $net -objects $sink
+            # Synthesis preserves this output until we can attach its probe.
+            set dont_touch [get_property DONT_TOUCH $net]
+            if {[string is true -strict $dont_touch]} { reset_property DONT_TOUCH $net }
+            set status [catch {
+                connect_net -hierarchical -basename ramcal_c_$port -net $net -objects $sink
+            } result options]
+            if {[string is true -strict $dont_touch]} { set_property DONT_TOUCH $dont_touch $net }
+            if {$status} { return -options $options $result }
         }
         ramcal_single_assert_net $source $sink
     }

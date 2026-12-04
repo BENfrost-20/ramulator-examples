@@ -92,9 +92,20 @@ if [[ "$ila" == 1 ]]; then artifact_target="$target-ila-ac"; fi
 if [[ "$profile" == 1 ]]; then artifact_target="$target-xrt-counters"; fi
 if [[ "$trace_ac" == 1 ]]; then artifact_target="$target-xrt-trace-ac"; fi
 if [[ "$trace_a" == 1 ]]; then artifact_target="$target-xrt-trace-ila-ac"; fi
-run=$(mktemp -d "$root/.fpga/hacc-memory-benchmark-$artifact_target.XXXXXXXX")
+resume_run=${FPGA_BENCHMARK_RESUME_SINGLE_ILA_RUN:-}
+if [[ -n "$resume_run" ]]; then
+    if [[ "$single_ila" != 1 || "$resume_run" != /* || ! -d "$resume_run/hw" ]]; then
+        echo 'Set the single-ILA resume directory to an existing absolute benchmark work directory.' >&2
+        exit 2
+    fi
+    run=$resume_run
+    campaign_log=campaign-opt-resume.log
+else
+    run=$(mktemp -d "$root/.fpga/hacc-memory-benchmark-$artifact_target.XXXXXXXX")
+    campaign_log=campaign-build.log
+fi
 echo "Benchmark work directory: $run"
-exec > >(tee "$run/campaign-build.log") 2>&1
+exec > >(tee "$run/$campaign_log") 2>&1
 runner="$root/fpga/run.sh"
 prepared=${FPGA_BENCHMARK_PREPARED:-}
 if [[ -z "$prepared" ]]; then
@@ -131,6 +142,7 @@ link="$prepared/hw"
 if [[ "$single_ila" == 1 ]]; then
     link="$run/hw"
     link_options+=(--ila-single)
+    if [[ -n "$resume_run" ]]; then link_options+=(--resume-single-ila-opt); fi
 fi
 if [[ "$ila" == 1 ]]; then
     # Use a new link directory for an instrumented image.
