@@ -53,6 +53,7 @@ def audited_library(prefix, receipt, repo):
         return verify_install(prefix, receipt=receipt)
     library = prefix / "lib/libramulator.dylib"
     runtime = library.with_name("libramulator.2.dylib")
+    receipt = receipt or prefix / "ramulator-receipt.json"
     evidence = json.loads(receipt.read_text())
     pin = pinned_ramulator()
     if (pin["revision"] != PIN or evidence["revision"] != PIN
@@ -162,7 +163,8 @@ def main():
     parser.add_argument("--repo", type=Path, default=HERE.parents[1])
     parser.add_argument("--hacc", type=Path, help="Override the archived acquisition inputs")
     parser.add_argument("--prefix", type=Path, required=True)
-    parser.add_argument("--receipt", type=Path, required=True)
+    parser.add_argument("--receipt", type=Path,
+                        help="Override the installed receipt or the repository's verified Linux fingerprint")
     parser.add_argument("--verilator", default=os.environ.get("FPGA_VERILATOR", "verilator"))
     parser.add_argument("--work", type=Path, required=True, help="Empty or existing build directory")
     parser.add_argument("--output", type=Path, required=True, help="New evidence directory")
