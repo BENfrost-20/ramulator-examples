@@ -27,6 +27,14 @@ def experiments():
         except (OSError, ProcessLookupError):
             continue
         names = {Path(arg).name for arg in args}
+        if names.intersection({"xvc_pcie", "hw_server", "vivado"}):
+            try:
+                environment = proc.joinpath("environ").read_bytes().split(b"\0")
+            except OSError:
+                environment = ()
+            if any(field.startswith(f"RAMCAL_BOOKING_RUN={booking}/".encode()) for field in environment):
+                yield int(proc.name)
+                continue
         if "host" in names and "trace" in args and any(arg.startswith(booking + "/") for arg in args):
             yield int(proc.name)
         elif names.intersection({"vivado", "tee"}) and any(arg.startswith(booking + "/") for arg in args):
@@ -80,15 +88,32 @@ grep -Fq xilinx_u55c_gen3x16_xdma_base_3 "$out/platform.txt"
 uuid=$(python3 -c 'import json; print(json.load(open("manifest.json"))["xclbin"]["interface_uuid"].replace("-", ""))')
 tr -d '-' < "/sys/bus/pci/devices/${bdf%.*}.0/interface_uuids" | grep -Fiwq "$uuid"
 
-for port in 45344 46344; do
-    if [[ -n "$(ss -H -ltn "sport = :$port")" ]]; then
-        printf 'Port already in use on the FPGA node: %s\n' "$port" >&2
-        exit 1
+listeners=$(ss -H -ltn)
+xvc_port=
+hw_port=
+for ((candidate=45344; candidate<=45364; ++candidate)); do
+    server_candidate=$((candidate + 1000))
+    if ! grep -Eq ":(${candidate}|${server_candidate})[[:space:]]" <<< "$listeners"; then
+        xvc_port=$candidate
+        hw_port=$server_candidate
+        break
     fi
 done
+if [[ -z "$xvc_port" ]]; then
+    echo 'No free XVC/hardware-server port pair on the FPGA node.' >&2
+    exit 1
+fi
+printf 'Ports: XVC %s, hw_server %s\n' "$xvc_port" "$hw_port"
+export RAMCAL_BOOKING_RUN="$out"
+command -v setsid >/dev/null
 
 children=()
-cleanup() { if (( ${#children[@]} )); then kill "${children[@]}" 2>/dev/null || true; fi; }
+cleanup() {
+    local pid
+    for pid in "${children[@]}"; do
+        kill -TERM -- "-$pid" 2>/dev/null || true
+    done
+}
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
 
@@ -118,7 +143,7 @@ wait_listener() {
 
 mkfifo "$out/go.fifo"
 exec 9<>"$out/go.fifo"
-env -u XCL_EMULATION_MODE ./host fpga_kernel.xclbin "$bdf" \
+setsid env -u XCL_EMULATION_MODE ./host fpga_kernel.xclbin "$bdf" \
     trace repeat 65536 4 0 12345 "$out/repeat.csv" <&9 > "$out/host.log" 2>&1 &
 host_pid=$!
 children+=("$host_pid")
@@ -134,22 +159,22 @@ done
     ls -l /dev/xfpga/ >&2
     exit 1
 }
-"$viv/xvc_pcie" -d "$xvc_device" -test false -s TCP:127.0.0.1:45344 > "$out/xvc.log" 2>&1 &
+setsid "$viv/xvc_pcie" -d "$xvc_device" -test false -s "TCP:127.0.0.1:$xvc_port" > "$out/xvc.log" 2>&1 &
 xvc_pid=$!
 children+=("$xvc_pid")
-wait_listener "$xvc_pid" 45344 "$out/xvc.log"
+wait_listener "$xvc_pid" "$xvc_port" "$out/xvc.log"
 
-"$viv/hw_server" -p0 -s tcp:127.0.0.1:46344 \
-    -e 'set auto-open-servers xilinx-xvc:127.0.0.1:45344' \
+setsid "$viv/hw_server" -p0 -s "tcp:127.0.0.1:$hw_port" \
+    -e "set auto-open-servers xilinx-xvc:127.0.0.1:$xvc_port" \
     -e 'set always-open-jtag 1' > "$out/hw-server.log" 2>&1 &
 hw_pid=$!
 children+=("$hw_pid")
-wait_listener "$hw_pid" 46344 "$out/hw-server.log"
+wait_listener "$hw_pid" "$hw_port" "$out/hw-server.log"
 
 sed -E 's/2022\.2/2024.2/g; s/^set_property (CONTROL\.[^ ]+) ([^ ]+) (\$core)$/if {![string equal -nocase [get_property \1 \3] \2]} {set_property \1 \2 \3}/' \
     ila-single/capture.tcl > "$out/capture-2024.2.tcl"
-"$viv/vivado" -mode batch -nolog -nojournal -source "$out/capture-2024.2.tcl" \
-    -tclargs 127.0.0.1:46344 debug_bridge_0 "$PWD/fpga_kernel.ltx" "$out/ila" > "$out/vivado.log" 2>&1 &
+setsid "$viv/vivado" -mode batch -nolog -nojournal -source "$out/capture-2024.2.tcl" \
+    -tclargs "127.0.0.1:$hw_port" debug_bridge_0 "$PWD/fpga_kernel.ltx" "$out/ila" > "$out/vivado.log" 2>&1 &
 vivado_pid=$!
 children+=("$vivado_pid")
 wait_marker "$vivado_pid" '^RAMCAL_SINGLE_ILA_ARMED[[:space:]]*$' "$out/vivado.log"
