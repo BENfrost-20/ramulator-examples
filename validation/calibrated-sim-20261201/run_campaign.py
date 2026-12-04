@@ -123,21 +123,24 @@ def matrices(hacc, label, sha_inputs, ila_root=None):
     return rows
 
 
-def bridge(path, cfg, forward_percent):
+def bridge(path, cfg, forward_percent, read_forward_ns=None):
     c_period, read_ns, write_ns, pipeline, posted_b, a_gap, c_gap, c_bytes = (
         cfg[field] for field in BRIDGE_FIELDS
     )
     read, write = round(read_ns * 9000), round(write_ns * 9000)
     # Quantize the split once. The two legs always sum to the configured interval.
-    read_forward, write_forward = read * forward_percent // 100, write * forward_percent // 100
+    read_forward = read * forward_percent // 100 if read_forward_ns is None else read_forward_ns * 9000
+    if not 0 <= read_forward <= read:
+        raise ValueError(f"Read forward delay is outside the configured transport ({read_ns} ns)")
+    write_forward = write * forward_percent // 100
     path.write_text(" ".join(map(str, (c_period, read_forward, read - read_forward,
                                       write_forward, write - write_forward, pipeline, posted_b,
                                       a_gap, c_gap, c_bytes))) + "\n")
 
 
-def simulate(exe, yaml, cfg, output, label, rows, bank_base, split):
+def simulate(exe, yaml, cfg, output, label, rows, bank_base, split, read_forward_ns=None):
     cfg_path, cases = output / f"{label}.bridge", output / f"{label}.cases"
-    bridge(cfg_path, cfg, split)
+    bridge(cfg_path, cfg, split, read_forward_ns)
     cases.write_text("".join(
         "\t".join(map(str, [row["id"], MODES.index(row["mode"]), *[row[k] for k in CASE_FIELDS],
                             int(row["set"] == "ila")])) + "\n" for row in rows
@@ -166,7 +169,11 @@ def main():
     parser.add_argument("--target", choices=TARGETS, action="append",
                         help="Restrict a run to these targets; the default is all three")
     parser.add_argument("--short-only", action="store_true", help="Run the 27 matched ILA cases only")
+    parser.add_argument("--read-forward-ns", type=int,
+                        help="Replay the 50/50 control and a read-only split with this forward delay")
     args = parser.parse_args()
+    if args.read_forward_ns is not None and args.read_forward_ns < 0:
+        parser.error("--read-forward-ns must be nonnegative")
     repo, prefix = args.repo.resolve(), args.prefix.resolve()
     output, work = args.output.resolve(), args.work.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -182,6 +189,7 @@ def main():
         "bambu_hls_revision": "622610fd517e38cd1fb7a47f1dfc3314314a1778",
         "target_rtl": {}, "hacc_input_sha256": {},
         "bridge_sha256": sha(HERE / "bridge.json"),
+        **({"read_forward_ns_override": args.read_forward_ns} if args.read_forward_ns is not None else {}),
         "bench_sha256": sha(HERE / "bench.cpp"),
         "bridge_model_sha256": sha(HERE / "axi_bridge.hpp"),
         "ramulator_timing_sha256": sha(repo / "fpga/host/ramulator_timing.hpp"),
@@ -197,13 +205,16 @@ def main():
             raise ValueError(f"{target}: Bambu prepared RTL differs from the ILA deployment")
         provenance["target_rtl"][target] = expected
         if family not in executables:
+            print(f"Building the Bambu RTL testbench for {target}", flush=True)
             obj = work / family
             flags = ["-std=c++20", f"-I{HERE}", f"-I{prefix / 'include'}",
                      f"-I{repo / 'fpga/host'}"]
             if platform.system() == "Darwin":
                 flags.append("-fms-extensions")
             linker = f"-L{library.parent} -Wl,-rpath,{library.parent} -lramulator"
-            command([args.verilator, "--cc", "--exe", "--build", "-j", "6", "--Mdir", obj,
+            compiler = os.environ.get("FPGA_VERILATOR_CXX")
+            tool_options = ["-MAKEFLAGS", shlex.join([f"CXX={compiler}", f"LINK={compiler}"])] if compiler else []
+            command([args.verilator, "--cc", "--exe", "--build", "-j", "6", *tool_options, "--Mdir", obj,
                      "--top-module", "fpga_kernel", "-Wno-fatal",
                      "-CFLAGS", shlex.join(flags), "-LDFLAGS", linker,
                      *sorted(rtl.iterdir()), HERE / "bench.cpp"], output / f"build-{family}.log", work)
@@ -219,6 +230,12 @@ def main():
         baseline = {**cfg, "read_transport_ns": 0, "write_transport_ns": 0,
                     "read_pipeline_c_cycles": 0, "posted_b_c_cycles": 1,
                     "a_w_gap_cycles": 0, "c_aw_w_gap_cycles": 0}
+        if args.read_forward_ns is not None:
+            for suffix, forward in (("control", None), ("model", args.read_forward_ns)):
+                print(f"{target}/{suffix}: replaying {len(selected)} hardware launches", flush=True)
+                simulate(executables[family], yaml, cfg, output, f"{target}-{suffix}",
+                         selected, bank_base, 50, read_forward_ns=forward)
+            continue
         for suffix, profile, params, cases, split in (
             ("model", yaml, cfg, selected, 50),
             ("baseline", baseline_yaml, baseline, selected, 50),
