@@ -85,10 +85,23 @@ def export_bundle(prepared, linked, archive, executable):
         if debug:
             filenames = {'fpga_kernel.ltx', 'ila/capture.tcl', 'ila/probes.py',
                          'ila/tap-a.json', 'ila/tap-c.json'}
-            if build.get('ila_variant') == 'u55c-hbm-single':
+            variant = build.get('ila_variant')
+            timestamp_targets = ('u55c-hbm', 'u280-hbm', 'u280-ddr', 'u250-ddr')
+            single_suite = variant in {f'{target}-single-suite' for target in timestamp_targets}
+            single_timestamps = single_suite or variant in {
+                f'{target}-single-timestamps' for target in timestamp_targets}
+            if variant == 'u55c-hbm-single' or single_timestamps:
                 filenames = {'fpga_kernel.ltx', 'ila-single/capture.tcl', 'ila-single/decode.py',
                              'ila-single/probes.py', 'ila-single/tap-a.json', 'ila-single/tap-c.json',
                              'ila-single/routed-cdc.rpt'}
+            if single_timestamps:
+                decoder = 'suite_trace.py' if single_suite else 'timestamp_decode.py'
+                runner = 'run-suite-hacc.sh' if single_suite else 'run-repeat-hacc.sh'
+                filenames.update(f'ila-single/{name}' for name in
+                                 (decoder, 'marker-path.tsv', 'marker-min.rpt', 'marker-max.rpt'))
+                for name in ('ila-single/clock-periods.tsv', f'ila-single/{runner}'):
+                    if variant != 'u55c-hbm-single-timestamps' or name in debug:
+                        filenames.add(name)
             if set(debug) != filenames:
                 raise ValueError('Unexpected ILA bundle file set')
             for name, expected in debug.items():

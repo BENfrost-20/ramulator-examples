@@ -1,4 +1,45 @@
-# U55C HBM[0] single-ILA timing
+# Single-ILA memory benchmark
+
+## Suite capture on Alveo
+
+The suite variant is available for U55C HBM[0], U280 HBM[0], U280 DDR[0] and
+U250 DDR[0]. One image per target runs all seven benchmark modes. The ILA
+samples the accelerator bus at 100 MHz and triggers on the kernel start
+pulse. It captures AXI handshakes and payload metadata at tap A and records
+the five accepted AXI channels at tap C with native controller cycle numbers.
+The controller sampler preserves simultaneous events in one record and
+reports FIFO overflow. The period of each tap is recorded after routing.
+
+On Ferrandi, set `prepared` to a verified packaged benchmark for the chosen
+`target`. This image uses Vivado and Vitis 2022.2.
+
+```bash
+FPGA_BENCHMARK_TARGET="$target" FPGA_BENCHMARK_ILA_SINGLE=1 \
+    FPGA_BENCHMARK_ILA_TIMESTAMPS=1 FPGA_BENCHMARK_ILA_SUITE=1 \
+    FPGA_BENCHMARK_PREPARED="$prepared" \
+    bash fpga/calibration/benchmark/build-hacc.sh "$HOME/single-ila-bundles"
+```
+
+In the deployed bundle, use `ila-single/run-suite-hacc.sh`. With `booking`
+set to the valid booking number and `bundle` to the archive path on the
+reserved node, the runner acquires all seven cases by default.
+
+```bash
+runner=$(mktemp) &&
+tar -xOzf "$bundle" ila-single/run-suite-hacc.sh > "$runner" &&
+bash "$runner" "$booking" "$(hostname -s)" "$bundle"
+```
+
+Pass one mode as a fourth argument to acquire it alone. The defaults are
+short cases sized for the 2,048-sample capture buffer. Each mode exports its
+original `ila/single.vcd` and `ila/single.csv`, host counters, and decoded
+events when validation passes. Check `capture-status.tsv` and the per-mode
+logs for missing drain, incomplete handshakes, or FIFO overflow. Preserve the
+raw files and record the timebase when rendering an aligned view. The C
+event list gives native cycles. Comparison across taps requires qualified
+marker alignment and transaction pairing.
+
+## Historical U55C repeat prototype
 
 This prototype measures four isolated reads in the existing `repeat` workload.
 A kernel-clock ILA samples the accepted A address and first A response. Two
@@ -102,3 +143,19 @@ median of 12 accelerator cycles in
 [booking 99877](../../results/ila-ac-20261130/analysis/ila-ramcal-99877-report.md).
 The archived observation checks consistency of the round trip. Directional
 qualification comes from the independent debug-delay evidence.
+
+## Waveform export
+
+From the repository root, export the original Hardware Manager CSV:
+
+```bash
+python3 -m fpga.calibration.benchmark.ila_single.export_vcd \
+    repeat-single/single.csv repeat-hardware.vcd
+```
+
+The VCD origin is buffer sample 0, with the first trigger at sample 16.
+Each sample is 10 ns apart in the VCD, based on the constrained kernel
+clock period. The file records the input SHA-256 and holds each signal
+value until the next sample. The C markers are sampled CDC notifications
+in the kernel clock domain. The native HBM AXI event timestamps, address
+and ID are unavailable in this capture.

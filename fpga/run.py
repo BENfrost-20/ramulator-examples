@@ -285,6 +285,8 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
     mapping = memory_mapping(info, resources, args.memory)
     ila_ac = getattr(args, 'ila_ac', False)
     ila_single = getattr(args, 'ila_single', False)
+    ila_timestamps = getattr(args, 'ila_timestamps', False)
+    ila_suite = getattr(args, 'ila_suite', False)
     resume_opt = getattr(args, 'resume_single_ila_opt', False)
     profile_counters = getattr(args, 'profile_counters', False)
     profile_trace_ac = getattr(args, 'profile_trace_ac', False)
@@ -320,11 +322,16 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
             raise ValueError('A/C ILA requires a packaged 100 MHz benchmark on U55C HBM[0], U280 HBM[0]/DDR[0] or U250 DDR[0]')
     if ila_single:
         generation = info['generation']
+        board_name = generation['board']
+        bank = mapping.get('m_axi_0')
+        banks = {'xcu55c': ('HBM[0]',), 'xcu280': ('HBM[0]', 'DDR[0]'), 'xcu250': ('DDR[0]',)}
         if (args.target != 'hw' or ila_ac or profile_counters or profile_trace_ac or profile_trace_a or
                 getattr(args, 'ip_cache', None) or not package_receipt or
-                (generation['board'], generation['case'], generation['period_ns']) !=
-                ('xcu55c', 'memory_benchmark', 10) or mapping != {'m_axi_0': 'HBM[0]'}):
-            raise ValueError('Single ILA requires a packaged 100 MHz U55C HBM[0] benchmark and fresh IP synthesis')
+                (generation['case'], generation['period_ns']) != ('memory_benchmark', 10) or
+                len(mapping) != 1 or bank not in banks.get(board_name, ()) or
+                (not ila_timestamps and board_name != 'xcu55c')):
+            raise ValueError('Single ILA requires a supported packaged 100 MHz benchmark and fresh IP synthesis')
+        memory = 'hbm' if bank == 'HBM[0]' else 'ddr'
     if ila_ac or ila_single or profile_trace_ac:
         host_name = 'fpga/calibration/benchmark/hacc_host.hpp'
         expected = digest(ROOT / host_name)
@@ -426,6 +433,13 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
             for name in ('capture.tcl', 'decode.py', 'instrument.py', 'events.v', 'preflight.tcl',
                          'synth.tcl', 'bind.tcl', 'opt.tcl', 'routed.tcl'):
                 shutil.copyfile(scripts / name, aid / name)
+            if ila_timestamps:
+                for name in ('marker.tcl', *(
+                        ('suite_events.v', 'suite_trace.py') if ila_suite else
+                        ('timestamps.v', 'timestamp_decode.py'))):
+                    shutil.copyfile(scripts / name, aid / name)
+                launcher = 'run-suite-hacc.sh' if ila_suite else 'run-repeat-hacc.sh'
+                shutil.copyfile(scripts / 'run-repeat-hacc.sh', aid / launcher)
             dual_scripts = scripts.parent / 'ila'
             for name in ('probes.py', 'gate.tcl'):
                 shutil.copyfile(dual_scripts / name, aid / name)
@@ -434,12 +448,15 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
                  '-source', aid / 'preflight.tcl', '-tclargs', platform_receipt['part']],
                 aid, aid / 'preflight.log')
         tuning += ['--no_ip_cache']
-        for run_name in ('ulp_fpga_kernel_1_0_synth_1', 'ulp_hmss_0_0_synth_1'):
+        controller_run = ('ulp_hmss_0_0_synth_1' if memory == 'hbm'
+                          else 'ulp_memory_subsystem_0_synth_1')
+        for run_name in ('ulp_fpga_kernel_1_0_synth_1', controller_run):
             tuning += ['--vivado.prop',
                        f'run.{run_name}.STEPS.SYNTH_DESIGN.TCL.PRE={aid / "synth.tcl"}']
         tuning += ['--vivado.prop', f'run.impl_1.STEPS.OPT_DESIGN.TCL.PRE={aid / "opt.tcl"}',
                    '--vivado.prop', f'run.impl_1.STEPS.WRITE_BITSTREAM.TCL.PRE={aid / "routed.tcl"}']
-        execution['env'] = dict(os.environ, FPGA_BENCHMARK_ILA_LINK=str(dest))
+        execution['env'] = dict(os.environ, FPGA_BENCHMARK_ILA_LINK=str(dest),
+                                FPGA_BENCHMARK_ILA_BOARD=board_name, FPGA_BENCHMARK_ILA_MEMORY=memory)
     xclbin = dest / 'fpga_kernel.xclbin'
     clock_id = platform_receipt.get('kernel_clock_id')
     clock = (['--clock.id', f'{clock_id}:fpga_kernel_1.ap_clk'] if clock_id is not None
@@ -503,7 +520,12 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
                      'ila/tap-a.json', 'ila/tap-c.json'):
             debug_files[name] = digest(dest / name)
     if ila_single:
-        from fpga.calibration.benchmark.ila_single.decode import COLUMNS
+        if ila_suite:
+            from fpga.calibration.benchmark.ila_single.suite_trace import COLUMNS
+        elif ila_timestamps:
+            from fpga.calibration.benchmark.ila_single.timestamp_decode import COLUMNS
+        else:
+            from fpga.calibration.benchmark.ila_single.decode import COLUMNS
 
         ltx = (dest / 'fpga_kernel.ltx').read_text()
         if 'ramcal_single_ila_i' not in ltx or any(name not in ltx for name in COLUMNS):
@@ -514,13 +536,21 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
                      'ila-single/probes.py', 'ila-single/tap-a.json', 'ila-single/tap-c.json',
                      'ila-single/routed-cdc.rpt'):
             debug_files[name] = digest(dest / name)
+        if ila_timestamps:
+            trace_files = (('suite_trace.py', 'run-suite-hacc.sh') if ila_suite else
+                       ('timestamp_decode.py', 'run-repeat-hacc.sh'))
+            for name in (*trace_files, 'marker-path.tsv', 'marker-min.rpt', 'marker-max.rpt',
+                         'clock-periods.tsv'):
+                debug_files[f'ila-single/{name}'] = digest(dest / 'ila-single' / name)
+    variant = 'suite' if ila_suite else 'timestamps'
     write(dest / 'build.json', {
         'target': args.target, 'platform': platform_receipt, 'memory': mapping,
         'manifest_sha256': source_hash, 'abi_sha256': abi_hash,
         'xo_sha256': xo_hash, 'xclbin_sha256': digest(xclbin),
         'wall_seconds': times,
         **({'ila_files_sha256': debug_files} if debug_files else {}),
-        **({'ila_variant': 'u55c-hbm-single'} if ila_single else {}),
+        **({'ila_variant': f'{board_name[2:]}-{memory}-single-{variant}' if ila_timestamps else 'u55c-hbm-single'}
+           if ila_single else {}),
         **({'xrt_profile_counters': monitor_names} if profile_counters else {}),
         **({'xrt_profile_trace_ac': trace_profile} if trace_profile else {}),
         **({'xrt_profile_trace_a': kernel_trace} if kernel_trace else {}),
@@ -541,7 +571,9 @@ def main():
     ap.add_argument('--memory', action='append', default=[], metavar='PORT=RESOURCE',
                     help='Remap a prepared port during link; repeat for additional groups')
     ap.add_argument('--ila-ac', action='store_true', help='Build the U55C, U280 or U250 benchmark with A/C ILA probes')
-    ap.add_argument('--ila-single', action='store_true', help='Build the U55C HBM[0] single-ILA benchmark')
+    ap.add_argument('--ila-single', action='store_true', help='Build the single-ILA memory benchmark')
+    ap.add_argument('--ila-timestamps', action='store_true', help='Add native controller timestamps to a fresh single-ILA link')
+    ap.add_argument('--ila-suite', action='store_true', help='Trace all AXI channels and trigger on benchmark start')
     ap.add_argument('--resume-single-ila-opt', action='store_true',
                     help='Resume an unfinished single-ILA link from opt_design')
     ap.add_argument('--profile-counters', action='store_true',
@@ -573,6 +605,10 @@ def main():
         ap.error('--ila-single requires a dedicated link --target hw with fresh IP synthesis')
     if args.resume_single_ila_opt and (not args.ila_single or not args.link_dir):
         ap.error('--resume-single-ila-opt requires --ila-single and the existing --link-dir')
+    if args.ila_timestamps and (not args.ila_single or args.resume_single_ila_opt):
+        ap.error('--ila-timestamps requires a fresh --ila-single link')
+    if args.ila_suite and not args.ila_timestamps:
+        ap.error('--ila-suite requires --ila-timestamps')
     if args.profile_counters and (args.command != 'link' or args.target != 'hw' or args.ila_ac):
         ap.error('--profile-counters requires link --target hw without --ila-ac')
     if args.profile_trace_ac and (args.command != 'link' or args.target != 'hw' or

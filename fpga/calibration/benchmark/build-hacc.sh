@@ -75,10 +75,21 @@ if [[ "$trace_a" != 0 && ( "$trace_a" != 1 || ( "$target" != u55c && "$target" !
     exit 2
 fi
 single_ila=${FPGA_BENCHMARK_ILA_SINGLE:-0}
-if [[ "$single_ila" != 0 && ( "$single_ila" != 1 || "$target" != u55c || "$ila" != 0 ||
+timestamps=${FPGA_BENCHMARK_ILA_TIMESTAMPS:-0}
+suite=${FPGA_BENCHMARK_ILA_SUITE:-0}
+if [[ "$single_ila" != 0 && ( "$single_ila" != 1 || ( "$timestamps" != 1 && "$target" != u55c ) || "$ila" != 0 ||
       "$profile" != 0 || "$trace_ac" != 0 || "$trace_a" != 0 ||
       -n ${FPGA_BENCHMARK_IP_CACHE:-} || "${FPGA_BENCHMARK_PACKAGE_ONLY:-0}" == 1 ) ]]; then
-    echo 'Single ILA requires a dedicated U55C HBM[0] link with fresh IP synthesis.' >&2
+    echo 'Single ILA requires fresh IP synthesis. Select the timestamp variant on U280 or U250.' >&2
+    exit 2
+fi
+if [[ "$timestamps" != 0 && ( "$timestamps" != 1 || "$single_ila" != 1 ||
+      -n ${FPGA_BENCHMARK_RESUME_SINGLE_ILA_RUN:-} ) ]]; then
+    echo 'Native timestamps require a fresh single-ILA link.' >&2
+    exit 2
+fi
+if [[ "$suite" != 0 && ( "$suite" != 1 || "$timestamps" != 1 ) ]]; then
+    echo 'Suite tracing requires native timestamps.' >&2
     exit 2
 fi
 if [[ ( "$single_ila" == 1 || "$profile" == 1 || "$trace_ac" == 1 || "$trace_a" == 1 ) && -z ${FPGA_BENCHMARK_PREPARED:-} ]]; then
@@ -88,6 +99,8 @@ fi
 mkdir -p "$root/.fpga" "$archive_dir"
 artifact_target="$target"
 if [[ "$single_ila" == 1 ]]; then artifact_target="$target-single-ila"; fi
+if [[ "$timestamps" == 1 ]]; then artifact_target="$target-single-ila-timestamps"; fi
+if [[ "$suite" == 1 ]]; then artifact_target="$target-single-ila-suite"; fi
 if [[ "$ila" == 1 ]]; then artifact_target="$target-ila-ac"; fi
 if [[ "$profile" == 1 ]]; then artifact_target="$target-xrt-counters"; fi
 if [[ "$trace_ac" == 1 ]]; then artifact_target="$target-xrt-trace-ac"; fi
@@ -142,6 +155,8 @@ link="$prepared/hw"
 if [[ "$single_ila" == 1 ]]; then
     link="$run/hw"
     link_options+=(--ila-single)
+    if [[ "$timestamps" == 1 ]]; then link_options+=(--ila-timestamps); fi
+    if [[ "$suite" == 1 ]]; then link_options+=(--ila-suite); fi
     if [[ -n "$resume_run" ]]; then link_options+=(--resume-single-ila-opt); fi
 fi
 if [[ "$ila" == 1 ]]; then

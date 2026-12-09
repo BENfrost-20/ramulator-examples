@@ -35,6 +35,10 @@ def probe_width(tap, board, memory=None):
     return width if tap == "a" else C_FRAME_SAMPLES * (width + 1) + 2
 
 
+def suite_a_fields():
+    return (*fields("a"), ("wdata", 32), ("drain_done", 1))
+
+
 def unique(items, label):
     if len(items) != 1:
         raise ValueError(f"Expected one {label}; found {len(items)}")
@@ -120,8 +124,10 @@ def bindings(tap, body, board="xcu55c", memory=None):
     return clock, connections
 
 
-def instrument(tap, text, board="xcu55c", memory=None):
-    if tap == "c" and is_ddr(board, memory) and "ramcal_debug_clk" not in text:
+def controller_debug_clock(text, board, memory):
+    if not is_ddr(board, memory):
+        return text, "aclk1"
+    if "ramcal_debug_clk" not in text:
         parent = unique(list(re.finditer(r"(?ms)^module bd_b35e\b.*?^endmodule\b", text)),
                         "DDR4 subsystem module")
         kernel_clock = "aclk4" if board == "xcu250" else "aclk"
@@ -136,6 +142,12 @@ def instrument(tap, text, board="xcu55c", memory=None):
         start = header.start(1)
         text = (text[:start] + "ramcal_debug_clk,\n     " + text[start:header.end()] +
                 "\n  input ramcal_debug_clk;" + text[header.end():])
+    return text, "ramcal_debug_clk"
+
+
+def instrument(tap, text, board="xcu55c", memory=None):
+    if tap == "c":
+        text, debug_clock = controller_debug_clock(text, board, memory)
     module = "fpga_kernel" if tap == "a" else (
         r"memory_imp_\w+" if is_ddr(board, memory) else "bd_85ad")
     match = unique(list(re.finditer(r"(?ms)^module\s+" + module + r"\b.*?^endmodule\b",
@@ -147,7 +159,6 @@ def instrument(tap, text, board="xcu55c", memory=None):
     core = f"ramcal_{tap}_ila"
     width = sum(bits for _, bits in fields(tap, board, memory))
     if tap == "c":
-        debug_clock = "ramcal_debug_clk" if is_ddr(board, memory) else "aclk1"
         if bit_width(body, debug_clock) != 1:
             raise ValueError("Expected one kernel debug clock")
         snippet = (
@@ -192,14 +203,17 @@ def validate_probe_width(tap, text, board, memory, ip_width):
     return wrapper_width
 
 
-def patch(tap, link, board, memory, ip_width):
+def synthesis_source(tap, link, board, memory):
     generated = link / "temp/link/vivado/vpl/prj/prj.gen/my_rm/bd/ulp"
     if tap == "a":
-        path = unique(list(generated.glob("ipshared/*/src/fpga_kernel.sv")), "imported kernel wrapper")
-    elif is_ddr(board, memory):
-        path = generated / "ip/ulp_memory_subsystem_0/bd_0/synth/bd_b35e.v"
-    else:
-        path = generated / "ip/ulp_hmss_0_0/bd_0/synth/bd_85ad.v"
+        return unique(list(generated.glob("ipshared/*/src/fpga_kernel.sv")), "imported kernel wrapper")
+    if is_ddr(board, memory):
+        return generated / "ip/ulp_memory_subsystem_0/bd_0/synth/bd_b35e.v"
+    return generated / "ip/ulp_hmss_0_0/bd_0/synth/bd_85ad.v"
+
+
+def patch(tap, link, board, memory, ip_width):
+    path = synthesis_source(tap, link, board, memory)
     original = path.read_text()
     updated = instrument(tap, original, board, memory)
     wrapper_width = validate_probe_width(tap, updated, board, memory, ip_width)

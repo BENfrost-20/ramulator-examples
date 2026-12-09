@@ -18,13 +18,13 @@ REPEAT = {"mode": "repeat", "operations": "4", "logical_reads": "4", "logical_wr
           "words": "65536", "stride_words": "0", "seed": "12345", "repetition": "0", "status": "pass"}
 
 
-def capture(path):
+def capture(path, columns=COLUMNS):
     with path.open(newline="", encoding="utf-8-sig") as stream:
         reader = csv.reader(stream)
         header = next(reader)
         index = [probes.unique([i for i, value in enumerate(header)
                   if re.search(r"(?:^|/)" + name + r"(?:\[\d+(?::\d+)?\])?$", value.strip())],
-                  f"{name} capture column") for name in COLUMNS]
+                  f"{name} capture column") for name in columns]
         cycle = header.index("Sample in Buffer")
         radices = next(reader)
         if radices[0].split(" - ", 1)[0].strip().lower() != "radix":
@@ -97,16 +97,20 @@ def summarize(samples, calibration=None):
     return report
 
 
+def check_host(path):
+    with path.open(newline="") as stream:
+        row = probes.unique(list(csv.DictReader(stream)), "host launch")
+    if any(row.get(name) != expected for name, expected in REPEAT.items()):
+        raise ValueError("Host must PASS the matched four-read repeat launch")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("capture_csv", type=Path)
     parser.add_argument("host_csv", type=Path)
     parser.add_argument("--calibration", type=Path, help="JSON with d_AR, d_R bounds and evidence")
     args = parser.parse_args()
-    with args.host_csv.open(newline="") as stream:
-        row = probes.unique(list(csv.DictReader(stream)), "host launch")
-    if any(row.get(name) != expected for name, expected in REPEAT.items()):
-        raise ValueError("Host must PASS the matched four-read repeat launch")
+    check_host(args.host_csv)
     calibration = json.loads(args.calibration.read_text()) if args.calibration else None
     print(json.dumps(summarize(capture(args.capture_csv), calibration), indent=2, allow_nan=False))
 
