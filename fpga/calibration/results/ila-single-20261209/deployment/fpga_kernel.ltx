@@ -1,0 +1,186 @@
+{
+    "ltx_root": {
+        "version": 4,
+        "minor": 0,
+        "ltx_data": [
+            {
+                "name": "EDA_PROBESET",
+                "active": true,
+                "debug_cores": [
+                    {
+                        "type": "XSDB_V3",
+                        "name": "level0_i/ulp/ulp_cmp/inst/user_debug_hub/inst/xsdbm",
+                        "spec": "labtools_xsdbm_v3",
+                        "reconfigTop": "level0_i/ulp",
+                        "clk_input_freq_hz": "50000000"
+                    },
+                    {
+                        "type": "XSDB_V3",
+                        "name": "level0_i/blp/blp_i/ss_cmp/inst/mgmt_debug_hub/inst/xsdbm",
+                        "spec": "labtools_xsdbm_v3",
+                        "clk_input_freq_hz": "50000000"
+                    },
+                    {
+                        "type": "ILA_V3",
+                        "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_single_ila_i",
+                        "spec": "labtools_ila_v6",
+                        "ipName": "ila",
+                        "reconfigTop": "level0_i/ulp",
+                        "uuid": "B4759C5FB9A55E2FBD8782D3EEB35CF4",
+                        "pins": [
+                            {
+                                "name": "probe0",
+                                "id": 0,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 0,
+                                "nets": [
+                                    {
+                                        "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_single_trigger",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe1",
+                                "id": 1,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 6,
+                                "portIndex": 1,
+                                "nets": [
+                                    {
+                                        "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_single_axi",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_single_axi[6]"
+                                            },
+                                            {
+                                                "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_single_axi[5]"
+                                            },
+                                            {
+                                                "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_single_axi[4]"
+                                            },
+                                            {
+                                                "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_single_axi[3]"
+                                            },
+                                            {
+                                                "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_single_axi[2]"
+                                            },
+                                            {
+                                                "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_single_axi[1]"
+                                            },
+                                            {
+                                                "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_single_axi[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe2",
+                                "id": 2,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 2,
+                                "nets": [
+                                    {
+                                        "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_c_marker",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe3",
+                                "id": 3,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 3,
+                                "nets": [
+                                    {
+                                        "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_c_frame",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe4",
+                                "id": 4,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 4,
+                                "nets": [
+                                    {
+                                        "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_c_data0",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe5",
+                                "id": 5,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 5,
+                                "nets": [
+                                    {
+                                        "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_c_data1",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe6",
+                                "id": 6,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 6,
+                                "nets": [
+                                    {
+                                        "name": "level0_i/ulp/fpga_kernel_1/inst/ramcal_c_invalid",
+                                        "isBus": false
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "type": "XSDBS_V2",
+                        "name": "level0_i/blp/blp_i/ss_hif/inst/pcie/inst/debug_wrapper_U/jtag_axi4l_m_inst",
+                        "spec": "labtools_xsdbslavelib_v2",
+                        "ipName": "jtag_axi",
+                        "uuid": "00B465070694511880F9426ACDD144BA"
+                    },
+                    {
+                        "type": "XSDBS_V2",
+                        "name": "level0_i/blp/blp_i/PLP/ss_cmp/inst/jtag_axi_master",
+                        "spec": "labtools_xsdbslavelib_v2",
+                        "ipName": "jtag_axi",
+                        "uuid": "982025B638455F17A20EDD5CFCD9BFFD"
+                    }
+                ]
+            }
+        ]
+    }
+}

@@ -1,0 +1,179 @@
+$version RAMCAL hardware and simulation event comparison $end
+$timescale 1ps $end
+$comment HACC booking 100798, U55C-03, repeat. Both tracks are aligned at the first accepted A AR, at 20 ns on this display. The symbols are event annotations displayed as one source-clock-cycle pulses. Hardware C event edges are placed at the midpoint of the modeled marker-derived interval. C edge interval traces show the range of the estimated rising edge. Simulation C events come from the AXI bridge transaction trace with a nominal read split of 40 + 80 ns. Source periods: A = 10 ns, C = 20/9 ns. $end
+$scope module hardware $end
+$var wire 1 a A_AR $end
+$var wire 1 b C_AR_est $end
+$var wire 1 c C_R_est $end
+$var wire 1 d A_R $end
+$var wire 1 e C_AR_edge_interval $end
+$var wire 1 f C_R_edge_interval $end
+$upscope $end
+$scope module simulation $end
+$var wire 1 g A_AR $end
+$var wire 1 h C_AR $end
+$var wire 1 i C_R $end
+$var wire 1 j A_R $end
+$upscope $end
+$enddefinitions $end
+#0
+$dumpvars
+0a
+0b
+0c
+0d
+0e
+0f
+0g
+0h
+0i
+0j
+$end
+#20000
+1a
+1g
+#30000
+0a
+0g
+#60000
+1h
+#62222
+0h
+#63520
+1e
+#64364
+1b
+#65208
+0e
+#66586
+0b
+#193333
+1i
+#195556
+0i
+#199076
+1f
+#199920
+1c
+#200764
+0f
+#202142
+0c
+#280000
+1d
+1j
+#290000
+0d
+0j
+#300000
+1a
+1g
+#310000
+0a
+0g
+#340000
+1h
+#342222
+0h
+#343520
+1e
+#344364
+1b
+#345208
+0e
+#346586
+0b
+#460000
+1i
+#462222
+0i
+#540000
+1j
+#550000
+0j
+#560000
+1g
+#570000
+0g
+#600000
+1h
+#602222
+0h
+#719076
+1f
+#719920
+1c
+#720000
+1i
+#720764
+0f
+#722142
+0c
+#722222
+0i
+#800000
+1d
+1j
+#810000
+0d
+0j
+#820000
+1a
+1g
+#830000
+0a
+0g
+#860000
+1h
+#862222
+0h
+#863520
+1e
+#864364
+1b
+#865208
+0e
+#866586
+0b
+#980000
+1i
+#982222
+0i
+#983520
+1f
+#984364
+1c
+#985208
+0f
+#986586
+0c
+#1060000
+1d
+1j
+#1070000
+0d
+0j
+#1080000
+1a
+#1090000
+0a
+#1123520
+1e
+#1124364
+1b
+#1125208
+0e
+#1126586
+0b
+#1243520
+1f
+#1244364
+1c
+#1245208
+0f
+#1246586
+0c
+#1320000
+1d
+#1330000
+0d

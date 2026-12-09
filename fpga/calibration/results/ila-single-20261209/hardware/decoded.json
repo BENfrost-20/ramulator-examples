@@ -1,0 +1,55 @@
+{
+  "period_ns": {
+    "A": 10.0,
+    "C": 2.2222222222222223
+  },
+  "marker_observation_bound_ns": null,
+  "markers": [
+    {
+      "A_launch_sample": 34,
+      "C_first_sync_cycle": 10807
+    },
+    {
+      "A_launch_sample": 289,
+      "C_first_sync_cycle": 11955
+    },
+    {
+      "A_launch_sample": 544,
+      "C_first_sync_cycle": 13102
+    },
+    {
+      "A_launch_sample": 799,
+      "C_first_sync_cycle": 14250
+    }
+  ],
+  "transactions": [
+    {
+      "A_AR_sample": 384,
+      "A_R_sample": 410,
+      "C_AR_cycle": 12401,
+      "C_R_cycle": 12462,
+      "round_trip_transport_ns": 124.44444444444443
+    },
+    {
+      "A_AR_sample": 412,
+      "A_R_sample": 462,
+      "C_AR_cycle": 12527,
+      "C_R_cycle": 12696,
+      "round_trip_transport_ns": 124.4444444444444
+    },
+    {
+      "A_AR_sample": 464,
+      "A_R_sample": 488,
+      "C_AR_cycle": 12761,
+      "C_R_cycle": 12815,
+      "round_trip_transport_ns": 120.0
+    },
+    {
+      "A_AR_sample": 490,
+      "A_R_sample": 514,
+      "C_AR_cycle": 12878,
+      "C_R_cycle": 12932,
+      "round_trip_transport_ns": 120.0
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+mode,words,operations,stride_words,seed,repetition,logical_reads,logical_writes,core_cycles,drain_cycles,checksum,memory_bank,buffer_address,status
+repeat,65536,4,0,12345,0,4,0,139,140,573938877,0,256,pass
