@@ -1,0 +1,2193 @@
+[0/2] Re-checking globbed directories...
+[1/2132] Building C object ext/buddy/CMakeFiles/buddy.dir/src/kernel.c.o
+[2/2132] Performing build step for 'panda_ramulator'
+[0/2] Re-checking globbed directories...
+ninja: no work to do.
+[3/2132] Linking CXX static library ext/buddy/libbuddy.a
+[4/2132] Performing install step for 'panda_ramulator'
+[0/2] Re-checking globbed directories...
+[0/1] Install the project...
+-- Install configuration: "Release"
+[5/2132] Completed 'panda_ramulator'
+[6/2132] Linking CXX shared module clang-13/channelCtorCleanup.so
+[7/2132] Linking CXX shared module clang-13/opt_topfname.so
+[8/2132] Linking CXX shared module clang-13/topfname.so
+[9/2132] Linking CXX shared module clang-13/opt_channelCtorCleanup.so
+[10/2132] Linking CXX shared module clang-13/opt_expandMemOps.so
+lto-wrapper: warning: using serial compilation of 2 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[11/2132] Linking CXX shared module clang-13/expandMemOps.so
+lto-wrapper: warning: using serial compilation of 2 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[12/2132] Linking CXX shared module clang-13/opt_openmpBambu.so
+lto-wrapper: warning: using serial compilation of 2 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[13/2132] Linking CXX shared module clang-13/openmpBambu.so
+lto-wrapper: warning: using serial compilation of 2 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[14/2132] Linking CXX shared module clang-13/ASTAnalyzer.so
+lto-wrapper: warning: using serial compilation of 4 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[15/2132] Linking CXX shared module clang-13/opt_ASTAnalyzer.so
+lto-wrapper: warning: using serial compilation of 4 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[16/2132] Linking CXX shared module clang-13/opt_dumpBambuIrEmpty.so
+lto-wrapper: warning: using serial compilation of 4 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[17/2132] Linking CXX shared module clang-13/dumpBambuIrEmpty.so
+lto-wrapper: warning: using serial compilation of 4 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[18/2132] Linking CXX shared module clang-13/customSROA.so
+lto-wrapper: warning: using serial compilation of 8 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[19/2132] Linking CXX shared module clang-13/opt_customSROA.so
+lto-wrapper: warning: using serial compilation of 8 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[20/2132] Linking CXX shared module clang-13/dumpBambuIrSSACpp.so
+lto-wrapper: warning: using serial compilation of 10 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[21/2132] Linking CXX shared module clang-13/dumpBambuIrSSA.so
+lto-wrapper: warning: using serial compilation of 10 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[22/2132] Linking CXX shared module clang-13/opt_dumpBambuIrSSACpp.so
+lto-wrapper: warning: using serial compilation of 10 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[23/2132] Linking CXX shared module clang-13/opt_dumpBambuIrSSA.so
+lto-wrapper: warning: using serial compilation of 10 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[24/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/interconnection/conn_binding_creator.cpp.o
+[25/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/axi_interface_profile.cpp.o
+[26/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/register/algorithms/unique_binding_register.cpp.o
+[27/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/architecture_creation/TopEntityMemoryMapped.cpp.o
+[28/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/register/reg_binding.cpp.o
+[29/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/register/algorithms/vertex_coloring_register.cpp.o
+[30/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/backend/generate_hdl.cpp.o
+[31/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/architecture_creation/datapath_creation/datapath_creator.cpp.o
+[32/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/architecture_creation/TopEntityOmpTaskGraph.cpp.o
+[33/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/architecture_creation/controller_creation/controller_creator_base_step.cpp.o
+[34/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/interconnection/conn_binding.cpp.o
+[35/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/register/algorithms/weighted_clique_register.cpp.o
+[36/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/architecture_creation/top_entity.cpp.o
+[37/2132] Building CXX object src/CMakeFiles/panda_core.dir/BambuParameter.cpp.o
+[38/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/architecture_creation/controller_creation/fsm_controller.cpp.o
+[39/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/architecture_creation/datapath_creation/classic_datapath.cpp.o
+[40/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/module/AXIDuplexBinding.cpp.o
+[41/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/architecture_creation/top_entity_omp_cs.cpp.o
+[42/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/module/easy_module_binding.cpp.o
+[43/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/module/fu_binding_creator.cpp.o
+[44/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/evaluation/evaluation_mode.cpp.o
+[45/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/interconnection/mux_connection_binding.cpp.o
+[46/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/module/unique_binding.cpp.o
+[47/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/register/algorithms/conflict_based_register.cpp.o
+[48/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/chaining/chaining.cpp.o
+[49/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/register/algorithms/chordal_coloring_register.cpp.o
+[50/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/chaining/chaining_information.cpp.o
+[51/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/module/OmpTaskFuBinding.cpp.o
+[52/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/chaining/sched_based_chaining_computation.cpp.o
+[53/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/evaluation/evaluation.cpp.o
+[54/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/module/omp_fork_fu_binding.cpp.o
+[55/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/storage_value_insertion/storage_value_information.cpp.o
+[56/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/register/reg_binding_creator.cpp.o
+[57/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/storage_value_insertion/storage_value_insertion.cpp.o
+[58/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/function_allocation/function_allocation.cpp.o
+[59/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/hls_device.cpp.o
+[60/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/function_allocation/functions.cpp.o
+[61/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/hls_flow/classical_synthesis_flow.cpp.o
+[62/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/hls_constraints.cpp.o
+[63/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/hls_flow/dominator_allocation.cpp.o
+[64/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/fsm/FSMInfo.cpp.o
+[65/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/hls.cpp.o
+[66/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/module/fu_binding.cpp.o
+[67/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/hls_flow/initialize_hls.cpp.o
+[68/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/hls_flow/synthesis/hls_synthesis_flow.cpp.o
+[69/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/hls_flow/synthesis/virtual_hls.cpp.o
+[70/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/hls_flow/synthesis/standard_hls.cpp.o
+[71/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/function_allocation/fun_dominator_allocation.cpp.o
+[72/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/hls_flow/write_hls_summary.cpp.o
+[73/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/binding/module/cdfc_module_binding.cpp.o
+[74/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/hls_function_step.cpp.o
+[75/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/hls_step.cpp.o
+[76/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/fsm/buildFSM.cpp.o
+[77/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/hls_flow_step_factory.cpp.o
+[78/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/ir_reindex.cpp.o
+[79/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/interface/WB4/WB4Intercon_interface.cpp.o
+[80/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/hls_manager.cpp.o
+[81/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/raw_writer.cpp.o
+[82/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/interface/WB4/WB4_interface.cpp.o
+[83/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/liveness/liveVariables.cpp.o
+[84/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/type_casting.cpp.o
+[85/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/interface/module_interface.cpp.o
+[86/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/liveness/FSMSsaLivenessStep.cpp.o
+[87/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/ir_reindex_remove.cpp.o
+[88/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/module_allocation/add_library.cpp.o
+[89/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/interface/minimal/minimal_interface.cpp.o
+[90/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/memory/memory.cpp.o
+[91/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/scheduling/priority.cpp.o
+[92/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/module_allocation/hls_function_bit_value.cpp.o
+[93/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/scheduling/SchedulingStep.cpp.o
+[94/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/interface/bus_interface.cpp.o
+[95/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/scheduling/sdc_scheduling_base.cpp.o
+[96/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/scheduling/ASLAP.cpp.o
+[97/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/module_allocation/allocation_information.cpp.o
+[98/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/virtual_components/generic_obj.cpp.o
+[99/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/memory/memory_allocation.cpp.o
+[100/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/scheduling/schedule.cpp.o
+[101/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/scheduling/sdc_scheduling2.cpp.o
+[102/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/simulation/c_testbench_generation.cpp.o
+[103/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/simulation/testbench_generation.cpp.o
+[104/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/simulation/test_vector_parser.cpp.o
+[105/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/virtual_components/mux_obj.cpp.o
+[106/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/vcd/CallGraphUnfolding.cpp.o
+[107/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/module_allocation/allocation.cpp.o
+/data2/home/pelorosso/thesis/toolchain-ramulator21-dca0351/PandA-bambu/src/HLS/module_allocation/allocation.cpp: In member function ‘virtual DesignFlowStep_Status allocation::InternalExec()’:
+/data2/home/pelorosso/thesis/toolchain-ramulator21-dca0351/PandA-bambu/src/HLS/module_allocation/allocation.cpp:1423:22: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+ 1423 |          const auto& pts = ir_helper::GetPointToSet(ptr_node);
+      |                      ^~~
+/data2/home/pelorosso/thesis/toolchain-ramulator21-dca0351/PandA-bambu/src/HLS/module_allocation/allocation.cpp:1423:52: note: the temporary was destroyed at the end of the full expression ‘ir_helper::GetPointToSet(std::shared_ptr<const ir_node>((* & ptr_node)))’
+ 1423 |          const auto& pts = ir_helper::GetPointToSet(ptr_node);
+      |                            ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~
+[108/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/vcd/HWPathComputation.cpp.o
+[109/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/vcd/vcd_trace_head.cpp.o
+[110/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/memory/mem_dominator_allocation.cpp.o
+/data2/home/pelorosso/thesis/toolchain-ramulator21-dca0351/PandA-bambu/src/HLS/memory/mem_dominator_allocation.cpp: In member function ‘virtual DesignFlowStep_Status mem_dominator_allocation::InternalExec()’:
+/data2/home/pelorosso/thesis/toolchain-ramulator21-dca0351/PandA-bambu/src/HLS/memory/mem_dominator_allocation.cpp:580:25: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+  580 |             const auto& pts = ir_helper::GetPointToSet(ptr_node);
+      |                         ^~~
+/data2/home/pelorosso/thesis/toolchain-ramulator21-dca0351/PandA-bambu/src/HLS/memory/mem_dominator_allocation.cpp:580:55: note: the temporary was destroyed at the end of the full expression ‘ir_helper::GetPointToSet(std::shared_ptr<const ir_node>((* & ptr_node)))’
+  580 |             const auto& pts = ir_helper::GetPointToSet(ptr_node);
+      |                               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~
+/data2/home/pelorosso/thesis/toolchain-ramulator21-dca0351/PandA-bambu/src/HLS/memory/mem_dominator_allocation.cpp:799:28: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+  799 |                const auto& pts = ir_helper::GetPointToSet(ptr_node);
+      |                            ^~~
+/data2/home/pelorosso/thesis/toolchain-ramulator21-dca0351/PandA-bambu/src/HLS/memory/mem_dominator_allocation.cpp:799:58: note: the temporary was destroyed at the end of the full expression ‘ir_helper::GetPointToSet(std::shared_ptr<const ir_node>((* & ptr_node)))’
+  799 |                const auto& pts = ir_helper::GetPointToSet(ptr_node);
+      |                                  ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~
+[111/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/scheduling/parametric_list_based.cpp.o
+[112/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/vcd/VcdSignalSelection.cpp.o
+[113/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/ir_node_mask.cpp.o
+[114/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/ir_basic_block.cpp.o
+[115/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/simulation/hdl_testbench_generation.cpp.o
+[116/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/ir_node_finder.cpp.o
+[117/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/function_ordered_instructions.cpp.o
+[118/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/ir_manager.cpp.o
+[119/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/ir_node.cpp.o
+[120/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/ir_node_factory.cpp.o
+[121/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/behavioral_helper.cpp.o
+[122/2132] Building CXX object src/CMakeFiles/panda_core.dir/HLS/vcd/vcd_utility.cpp.o
+/data2/home/pelorosso/thesis/toolchain-ramulator21-dca0351/PandA-bambu/src/HLS/vcd/vcd_utility.cpp: In member function ‘virtual DesignFlowStep_Status vcd_utility::Exec()’:
+/data2/home/pelorosso/thesis/toolchain-ramulator21-dca0351/PandA-bambu/src/HLS/vcd/vcd_utility.cpp:477:42: warning: possibly dangling reference to a temporary [-Wdangling-reference]
+  477 |          const std::list<sig_variation>& start_vars =
+      |                                          ^~~~~~~~~~
+/data2/home/pelorosso/thesis/toolchain-ramulator21-dca0351/PandA-bambu/src/HLS/vcd/vcd_utility.cpp:478:35: note: the temporary was destroyed at the end of the full expression ‘get_signal_variations(vcd_trace, controller_scope, boost::lexical_cast(const Source&) [with Target = std::__cxx11::basic_string<char>; Source = char [11]]())’
+  478 |              get_signal_variations(vcd_trace, controller_scope, STR(START_PORT_NAME));
+      |              ~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[123/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/ir_helper.cpp.o
+[124/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/ir_manipulation.cpp.o
+[125/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/CousotConstraintGraph.cpp.o
+[126/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/BinaryOpNode.cpp.o
+[127/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/Meet.cpp.o
+[128/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/ir_node_dup.cpp.o
+[129/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/loops_detection/loop.cpp.o
+[130/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/CropDFSConstraintGraph.cpp.o
+[131/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/var_pp_functor.cpp.o
+[132/2132] Building CXX object src/CMakeFiles/panda_core.dir/IR/ir_nodes_merger.cpp.o
+[133/2132] Building CXX object src/CMakeFiles/panda_core.dir/Parameter.cpp.o
+[134/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/sdc_solver/sdc_solver.cpp.o
+[135/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/OpNode.cpp.o
+[136/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/NodeContainer.cpp.o
+[137/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/ValueRange.cpp.o
+[138/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/Nuutila.cpp.o
+[139/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/SymbValueRange.cpp.o
+[140/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/PhiOpNode.cpp.o
+[141/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/SigmaOpNode.cpp.o
+[142/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/loops_detection/loops.cpp.o
+[143/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/ValueSetRange.cpp.o
+[144/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/TernaryOpNode.cpp.o
+[145/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/UnaryOpNode.cpp.o
+[146/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/LoadOpNode.cpp.o
+[147/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/VarNode.cpp.o
+[148/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/ConstraintGraph.cpp.o
+[149/2132] Building CXX object src/CMakeFiles/panda_core.dir/bambu-cc-Parameter.cpp.o
+[150/2132] Building CXX object src/CMakeFiles/panda_core.dir/algorithms/range_analysis/range_analysis_helper.cpp.o
+[151/2132] Building CXX object src/CMakeFiles/panda_core.dir/behavior/basic_blocks_graph_constructor.cpp.o
+[152/2132] Building CXX object src/CMakeFiles/panda_core.dir/behavior/cdfg_edge_info.cpp.o
+[153/2132] Building CXX object src/CMakeFiles/panda_core.dir/circuit/NP_functionality.cpp.o
+[154/2132] Building CXX object src/CMakeFiles/panda_core.dir/behavior/profiling_information.cpp.o
+[155/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/frontend_flow_step.cpp.o
+[156/2132] Building CXX object src/CMakeFiles/panda_core.dir/behavior/call_graph.cpp.o
+[157/2132] Building CXX object src/CMakeFiles/panda_core.dir/behavior/OrderedInstructions.cpp.o
+[158/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToC/c_backend_information.cpp.o
+[159/2132] Building CXX object src/CMakeFiles/panda_core.dir/circuit/cg_graph.cpp.o
+[160/2132] Building CXX object src/CMakeFiles/panda_core.dir/behavior/operations_graph_constructor.cpp.o
+[161/2132] Building CXX object src/CMakeFiles/panda_core.dir/behavior/application_manager.cpp.o
+[162/2132] Building CXX object src/CMakeFiles/panda_core.dir/behavior/call_graph_manager.cpp.o
+[163/2132] Building CXX object src/CMakeFiles/panda_core.dir/behavior/function_behavior.cpp.o
+[164/2132] Building CXX object src/CMakeFiles/panda_core.dir/behavior/basic_block.cpp.o
+[165/2132] Building CXX object src/CMakeFiles/panda_core.dir/behavior/op_graph.cpp.o
+[166/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToC/c_backend_step_factory.cpp.o
+[167/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/BitLatticeManipulator.cpp.o
+[168/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToC/progModels/c_backend.cpp.o
+[169/2132] Building CXX object src/CMakeFiles/panda_core.dir/circuit/structural_manager.cpp.o
+[170/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToC/source_code_writers/discrepancy_instruction_writer.cpp.o
+[171/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToC/source_code_writers/csim_testbench_c_writer.cpp.o
+[172/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToC/source_code_writers/basic_blocks_profiling_c_writer.cpp.o
+[173/2132] Building CXX object src/CMakeFiles/panda_core.dir/circuit/structural_objects.cpp.o
+[174/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToC/source_code_writers/discrepancy_analysis_c_writer.cpp.o
+[175/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToHDL/language_writer.cpp.o
+[176/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/AXIInterfaceResources.cpp.o
+[177/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToC/source_code_writers/c_writer.cpp.o
+[178/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToC/source_code_writers/edge_c_writer.cpp.o
+[179/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/BitValueIPA.cpp.o
+[180/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToC/source_code_writers/instruction_writer.cpp.o
+[181/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/AXIBurstRewrite.cpp.o
+[182/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToC/source_code_writers/hls_instruction_writer.cpp.o
+[183/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/design_flow_aux_step.cpp.o
+[184/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToHDL/writer/sv_writer.cpp.o
+[185/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToC/source_code_writers/hls_c_writer.cpp.o
+[186/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/design_flow_factory.cpp.o
+[187/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToHDL/HDL_manager.cpp.o
+[188/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/design_flow.cpp.o
+[189/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/design_flow_step_factory.cpp.o
+[190/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/non_deterministic_flows.cpp.o
+[191/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/technology/load_device_technology.cpp.o
+[192/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/technology/load_default_technology.cpp.o
+[193/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/technology/load_technology.cpp.o
+[194/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/technology/technology_flow_step_factory.cpp.o
+[195/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/design_flow_step.cpp.o
+[196/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/technology/load_file_technology.cpp.o
+[197/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToHDL/writer/VHDL_writer.cpp.o
+[198/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToC/source_code_writers/mdpi_wrapper_c_writer.cpp.o
+[199/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/technology/load_builtin_technology.cpp.o
+[200/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/backend/ToHDL/writer/verilog_writer.cpp.o
+[201/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/design_flow_graph.cpp.o
+[202/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/technology/write_technology.cpp.o
+[203/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/technology/technology_flow_step.cpp.o
+[204/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/technology/functional_unit_step.cpp.o
+[205/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/BitValueRange.cpp.o
+[206/2132] Building CXX object src/CMakeFiles/panda_core.dir/design_flows/design_flow_manager.cpp.o
+[207/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/FixVdef.cpp.o
+[208/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/AXIBurstAnalysis.cpp.o
+[209/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/FixStructsPassedByValue.cpp.o
+[210/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/Bit_Value_backward.cpp.o
+[211/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/FunctionCallTypeCleanup.cpp.o
+[212/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/HWCallInjection.cpp.o
+[213/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/Bit_Value.cpp.o
+[214/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/DCE.cpp.o
+[215/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/IR_lowering.cpp.o
+[216/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/FunctionCallOpt.cpp.o
+[217/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/Bit_Value_opt.cpp.o
+[218/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/Bit_Value_forward.cpp.o
+[219/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/CSE.cpp.o
+[220/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/parm_decl_taken_address_fix.cpp.o
+[221/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/IR_lowering_exec.cpp.o
+[222/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/phi_opt.cpp.o
+[223/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/NI_SSA_liveness.cpp.o
+[224/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/block_fix.cpp.o
+[225/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/rebuild_initialization2.cpp.o
+[226/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/basic_blocks_cfg_computation.cpp.o
+[227/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/Range_Analysis.cpp.o
+[228/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/call_node_fix.cpp.o
+[229/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/call_graph_builtin_call.cpp.o
+[230/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/simple_code_motion.cpp.o
+[231/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/call_graph_computation.cpp.o
+[232/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/check_system_type.cpp.o
+[233/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/dataflow_cg_ext.cpp.o
+[234/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/dead_code_eliminationIPA.cpp.o
+[235/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/determine_memory_accesses.cpp.o
+[236/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/extract_patterns.cpp.o
+[237/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/fanout_opt.cpp.o
+[238/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/ir2fun.cpp.o
+[239/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/IR_lowering_constdivmul.cpp.o
+[240/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/mul_decomposition.cpp.o
+[241/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/parm2ssa.cpp.o
+[242/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/use_counting.cpp.o
+[243/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/multi_way_if.cpp.o
+[244/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/operations_cfg_computation.cpp.o
+[245/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/update_schedule.cpp.o
+[246/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/soft_int_cg_ext.cpp.o
+[247/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/var_computation.cpp.o
+[248/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/var_decl_fix.cpp.o
+[249/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_manipulation/OMPLowering.cpp.o
+[250/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_manipulation/extract_cond_op.cpp.o
+[251/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/op_feedback_edges_computation.cpp.o
+[252/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/application_frontend_flow_step.cpp.o
+[253/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_manipulation/commutative_expr_restructuring.cpp.o
+[254/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_manipulation/predicate_statements.cpp.o
+[255/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/scalar_ssa_data_dependence_computation.cpp.o
+[256/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/InterfaceInfer.cpp.o
+[257/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/op_order_computation.cpp.o
+[258/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_manipulation/create_ir_manager.cpp.o
+[259/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_manipulation/OMPCGExt.cpp.o
+[260/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_manipulation/build_virtual_phi.cpp.o
+[261/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_manipulation/sdc_code_motion.cpp.o
+[262/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_manipulation/select_tree_balancing.cpp.o
+[263/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/IR_analysis/soft_float_cg_ext.cpp.o
+[264/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/bambu_frontend_flow.cpp.o
+[265/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/complete_bb_graph.cpp.o
+[266/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/AddArtificialCallFlowEdges.cpp.o
+[267/2132] Building CXX object src/CMakeFiles/panda_core.dir/global_variables.cpp.o
+[268/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/add_op_exit_flow_edges.cpp.o
+[269/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/basic_blocks_profiling.cpp.o
+[270/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/complete_call_graph.cpp.o
+[271/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/bb_order_computation.cpp.o
+[272/2132] Building CXX object src/CMakeFiles/panda_core.dir/parser/compiler/token_interface.cpp.o
+[273/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/bb_feedback_edges_computation.cpp.o
+[274/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/bb_cdg_computation.cpp.o
+[275/2132] Building CXX object src/CMakeFiles/panda_core.dir/parser/vcd/sig_variation.cpp.o
+[276/2132] Building CXX object src/CMakeFiles/panda_core.dir/parser/polixml/xml_dom_parser.cpp.o
+[277/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/find_max_transformations.cpp.o
+[278/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/op_cdg_computation.cpp.o
+[279/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/virtual_aggregate_data_flow_analysis.cpp.o
+[280/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/host_profiling.cpp.o
+[281/2132] Building CXX object src/CMakeFiles/panda_core.dir/technology/area_info.cpp.o
+[282/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/dom_post_dom_computation.cpp.o
+[283/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/loops_computation.cpp.o
+[284/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/behavior_analysis/data_dependence_computation.cpp.o
+[285/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/symbolic_application_frontend_flow_step.cpp.o
+[286/2132] Building CXX object src/CMakeFiles/panda_core.dir/parser/compiler/parse_ir.cpp.o
+[287/2132] Building CXX object src/CMakeFiles/panda_core.dir/utility/cpu_stats.cpp.o
+[288/2132] Building CXX object src/CMakeFiles/panda_core.dir/utility/indented_output_stream.cpp.o
+[289/2132] Building CXX object src/CMakeFiles/panda_core.dir/polixml/xml_node.cpp.o
+[290/2132] Building CXX object src/CMakeFiles/panda_core.dir/utility/bit_lattice.cpp.o
+[291/2132] Building CXX object src/CMakeFiles/panda_core.dir/utility/APInt.cpp.o
+[292/2132] Building CXX object src/CMakeFiles/panda_core.dir/utility/simple_indent.cpp.o
+[293/2132] Building CXX object src/CMakeFiles/panda_core.dir/utility/Range.cpp.o
+[294/2132] Building CXX object src/CMakeFiles/panda_core.dir/parser/vcd/vcd_parser.cpp.o
+[295/2132] Building CXX object src/CMakeFiles/panda_core.dir/technology/parse_technology.cpp.o
+[296/2132] Building CXX object src/CMakeFiles/panda_core.dir/technology/library_manager.cpp.o
+[297/2132] Building CXX object src/CMakeFiles/panda_core.dir/technology/generic_device.cpp.o
+[298/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/frontend_flow_step_factory.cpp.o
+[299/2132] Building CXX object src/CMakeFiles/panda_core.dir/__/bambu_parameters_registry/registry_all.cpp.o
+[300/2132] Building CXX object src/CMakeFiles/panda_core.dir/__/bambu_parameters_registry/registry_algorithms.cpp.o
+[301/2132] Building CXX object src/CMakeFiles/panda_core.dir/__/bambu_parameters_registry/registry_core.cpp.o
+[302/2132] Building CXX object src/CMakeFiles/panda_core.dir/__/bambu_parameters_registry/registry_technology.cpp.o
+[303/2132] Building CXX object src/CMakeFiles/panda_core.dir/__/bambu_parameters_registry/registry_wrapper.cpp.o
+[304/2132] Building CXX object src/CMakeFiles/panda_core.dir/__/bambu_parameters_registry/registry_design_flows.cpp.o
+[305/2132] Building CXX object src/CMakeFiles/panda_core.dir/__/bambu_parameters_registry/registry_frontend_analysis.cpp.o
+[306/2132] Building CXX object src/CMakeFiles/panda_core.dir/utility/utility.cpp.o
+[307/2132] Building CXX object src/CMakeFiles/panda_core.dir/__/bambu_parameters_registry/registry_hls.cpp.o
+[308/2132] Building CXX object src/CMakeFiles/panda_core.dir/frontend_analysis/function_frontend_flow_step.cpp.o
+[309/2132] Building CXX object src/CMakeFiles/panda_core.dir/irLexer.cpp.o
+[310/2132] Building CXX object src/CMakeFiles/panda_core.dir/utility/fileIO.cpp.o
+[311/2132] Building CXX object src/CMakeFiles/panda_core.dir/xmlLexer.cpp.o
+[312/2132] Building CXX object src/CMakeFiles/panda_core.dir/technology/technology_manager.cpp.o
+[313/2132] Building CXX object src/CMakeFiles/panda_core.dir/utility/ramulator_model.cpp.o
+[314/2132] Building CXX object src/CMakeFiles/panda_core.dir/technology/technology_node.cpp.o
+[315/2132] Building CXX object src/CMakeFiles/panda_core.dir/parser/discrepancy/JSON_parse_discrepancy.cpp.o
+[316/2132] Building CXX object src/CMakeFiles/panda_core.dir/utility/string_manipulation.cpp.o
+[317/2132] Building CXX object src/CMakeFiles/panda_core.dir/utility/ramulator_config.cpp.o
+[318/2132] Building CXX object src/CMakeFiles/panda_core.dir/xmlParser.cpp.o
+[319/2132] Building CXX object src/CMakeFiles/panda_core.dir/wrapper/ToolManager.cpp.o
+[320/2132] Building CXX object src/CMakeFiles/panda_core.dir/technology/RTL_characterization.cpp.o
+[321/2132] Building CXX object src/CMakeFiles/panda_core.dir/wrapper/CompilerWrapper.cpp.o
+[322/2132] Building CXX object src/CMakeFiles/panda_core.dir/irParser.cpp.o
+[323/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/HDLGenerator.cpp.o
+[324/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/algorithms/SdcSolver.cpp.o
+[325/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/BuiltinWaitCallNHDLGenerator.cpp.o
+[326/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/ReadFifoHDLGenerator.cpp.o
+[327/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/KMPBambuCSGetTIDHDLGenerator.cpp.o
+[328/2132] Building CXX object src/CMakeFiles/panda_core.dir/wrapper/BackendWrapper.cpp.o
+[329/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/ReadAxisHDLGenerator.cpp.o
+[330/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/algorithms/BasicBlockReachability.cpp.o
+[331/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/KMPBambuCSGetGTIDHDLGenerator.cpp.o
+[332/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/PrintfNHDLGenerator.cpp.o
+[333/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/DuplexMAXIHDLGenerator.cpp.o
+[334/2132] Linking CXX static library src/libpanda_core.a
+[335/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/ReadAcknowledgeHDLGenerator.cpp.o
+[336/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/algorithms/Dominance.cpp.o
+[337/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/algorithms/Loops.cpp.o
+[338/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/HDLGeneratorManager.cpp.o
+[339/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/ReadHandshakeHDLGenerator.cpp.o
+[340/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/ReadNoneHDLGenerator.cpp.o
+[341/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/HLS/FSMInfoPhiTiming.cpp.o
+[342/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/IR/OrdinaryMemoryAccess.cpp.o
+[343/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/ReadValidHDLGenerator.cpp.o
+[344/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/ReadWriteDPArrayHDLGenerator.cpp.o
+[345/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/ReadWriteArrayHDLGenerator.cpp.o
+[346/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/BuiltinWaitCallHDLGenerator.cpp.o
+[347/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/TestbenchAXIMHDLGenerator.cpp.o
+[348/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/TestbenchAxisHDLGenerator.cpp.o
+[349/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/TestbenchArrayHDLGenerator.cpp.o
+[350/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/TestbenchAcknowledgeHDLGenerator.cpp.o
+[351/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/ReadWriteMAXIHDLGenerator.cpp.o
+[352/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/TestbenchDUTHDLGenerator.cpp.o
+[353/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/TestbenchFifoHDLGenerator.cpp.o
+[354/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/TestbenchHandshakeHDLGenerator.cpp.o
+[355/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/HLS/AXIDuplexBindingMetadata.cpp.o
+[356/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/TestbenchOvalidHDLGenerator.cpp.o
+[357/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/TestbenchNoneHDLGenerator.cpp.o
+[358/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/TechnologyTiming.cpp.o
+[359/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/IR/VectorAllocationCharacterization.cpp.o
+[360/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/WriteFifoHDLGenerator.cpp.o
+[361/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/WriteAxisHDLGenerator.cpp.o
+[362/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/WriteAcknowledgeHDLGenerator.cpp.o
+[363/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/TestbenchValidHDLGenerator.cpp.o
+[364/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/WriteHandshakeHDLGenerator.cpp.o
+[365/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/WriteNoneHDLGenerator.cpp.o
+[366/2132] Building CXX object src/CMakeFiles/panda_hdl_generators.dir/HLS/hdl_generators/WriteValidHDLGenerator.cpp.o
+[367/2132] Linking CXX static library src/libpanda_hdl_generators.a
+[368/2132] Building CXX object src/CMakeFiles/bambu-cc.dir/global_variables.cpp.o
+[369/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/utility/BoundedDecimal.cpp.o
+[370/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/utility/KcmConstMul.cpp.o
+[371/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/IR/AXIBurstProfiles.cpp.o
+[372/2132] Building CXX object src/CMakeFiles/bambu.dir/global_variables.cpp.o
+[373/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/utility/AreaEstimation.cpp.o
+[374/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/utility/ConstDivMagic.cpp.o
+[375/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/utility/APInt.cpp.o
+[376/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/HLS/AXIBurstGeneratorContracts.cpp.o
+[377/2132] Building CXX object src/CMakeFiles/bambu-cc.dir/Parameter.cpp.o
+[378/2132] Building CXX object src/CMakeFiles/bambu-cc.dir/bambu-cc-Parameter.cpp.o
+[379/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/main_tests.cpp.o
+[380/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/IR/VectorMaskType.cpp.o
+[381/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/utility/Range.cpp.o
+[382/2132] Building CXX object src/CMakeFiles/libbambu_unit.dir/__/panda_unit/utility/RecordOutput.cpp.o
+[383/2132] Building CXX object src/CMakeFiles/bambu-cc.dir/bambu-cc.cpp.o
+[384/2132] Building CXX object src/CMakeFiles/bambu.dir/Parameter.cpp.o
+[385/2132] Linking CXX executable src/libbambu_unit
+[386/2132] Linking CXX executable src/bambu-cc
+[387/2132] Generating 64/string/stpncpy.o
+[388/2132] Generating 64/string/strpbrk.o
+[389/2132] Generating 64/string/strncmp.o
+[390/2132] Generating 64/string/strnlen.o
+[391/2132] Generating 64/string/memcpy.o
+[392/2132] Generating 64/string/strncasecmp.o
+[393/2132] Generating 64/builtins/puts.o
+[394/2132] Generating 64/libm/hls/s_copysign.o
+[395/2132] Generating 64/string/strncat.o
+[396/2132] Generating 64/builtins/nan.o
+[397/2132] Generating 64/libm/newlib/ef_acosh.o
+[398/2132] Generating 64/string/rawmemchr.o
+[399/2132] Generating 64/libm/newlib/e_remainder.o
+[400/2132] Generating 64/builtins/isnan.o
+[401/2132] Generating 64/builtins/bswap32.o
+[402/2132] Generating 64/builtins/inf.o
+[403/2132] Generating 64/builtins/isless.o
+[404/2132] Generating 64/string/memset.o
+[405/2132] Generating 64/builtins/infinity.o
+[406/2132] Generating 64/builtins/isfinite.o
+[407/2132] Generating 64/string/memmove.o
+[408/2132] Generating 64/libm/musl/coshf.o
+[409/2132] Generating 64/assert.o
+[410/2132] Generating 64/libm/musl/erf.o
+[411/2132] Generating 64/libm/musl/exp.o
+[412/2132] Generating 64/libm/musl/exp2f.o
+[413/2132] Generating 64/libm/musl/expf.o
+[414/2132] Generating 64/libm/musl/erff.o
+[415/2132] Generating 64/string/memrchr.o
+[416/2132] Generating 64/libm/musl/exp10.o
+[417/2132] Generating 64/libm/musl/exp10f.o
+[418/2132] Generating 64/libm/musl/exp2.o
+[419/2132] Generating 64/string/memchr.o
+[420/2132] Generating 64/builtins/isinf.o
+[421/2132] Generating 64/libm/newlib/s_cos.o
+[422/2132] Generating 64/libm/musl/finite.o
+[423/2132] Generating 64/builtins/islessequal.o
+[424/2132] Generating 64/libm/musl/expm1f.o
+[425/2132] Generating 64/builtins/huge_val.o
+[426/2132] Generating 64/libm/newlib/wf_log2.o
+[427/2132] Generating 64/libm/newlib/s_erf.o
+[428/2132] Generating 64/string/memcmp.o
+[429/2132] Generating 64/libm/newlib/e_asin.o
+[430/2132] Generating 64/builtins/signbit.o
+[431/2132] Generating 64/builtins/islessgreater.o
+[432/2132] Generating 64/builtins/isnormal.o
+[433/2132] Generating 64/libm/newlib/e_acosh.o
+[434/2132] Generating 64/libm/newlib/wr_lgamma.o
+[435/2132] Generating 64/string/mempcpy.o
+[436/2132] Generating 64/libm/newlib/e_exp.o
+[437/2132] Generating 64/libm/newlib/e_cosh.o
+[438/2132] Generating 64/string/strcasecmp.o
+[439/2132] Generating 64/libm/newlib/e_atanh.o
+[440/2132] Generating 64/libm/newlib/e_j0.o
+[441/2132] Generating 64/libm/newlib/wrf_gamma.o
+[442/2132] Generating 64/builtins/isgreater.o
+[443/2132] Generating 64/libm/newlib/wf_sinh.o
+[444/2132] Generating 64/builtins/nans.o
+[445/2132] Generating 64/string/bcopy.o
+[446/2132] Generating 64/string/bzero.o
+[447/2132] Generating 64/libm/newlib/s_fdim.o
+[448/2132] Generating 64/builtins/isgreaterequal.o
+[449/2132] Generating 64/softcomplex/divsc3.o
+[450/2132] Generating 64/softcomplex/divdc3.o
+[451/2132] Generating 64/libm/newlib/s_cbrt.o
+[452/2132] Generating 64/libm/hls/sf_copysign_s.o
+[453/2132] Generating 64/libm/newlib/kf_tan.o
+[454/2132] Generating 64/libm/hls/sf_fabs_s.o
+[455/2132] Generating 64/libm/newlib/ef_pow.o
+[456/2132] Generating 64/libm/newlib/e_tgamma.o
+[457/2132] Generating 64/string/stpcpy.o
+[458/2132] Generating 64/string/strchr.o
+[459/2132] Generating 64/libm/newlib/sf_nextafter.o
+[460/2132] Generating 64/string/strcat.o
+[461/2132] Generating 64/libm/newlib/kf_rem_pio2.o
+[462/2132] Generating 64/libm/newlib/sf_logb.o
+[463/2132] Generating 64/string/strcasestr.o
+[464/2132] Generating 64/string/strcmp.o
+[465/2132] Generating 64/string/strchrnul.o
+[466/2132] Generating 64/string/strcpy.o
+[467/2132] Generating 64/string/strdup.o
+[468/2132] Generating 64/string/strncpy.o
+[469/2132] Generating 64/string/strcspn.o
+[470/2132] Generating 64/string/strlen.o
+[471/2132] Generating 64/libm/newlib/w_exp.o
+[472/2132] Generating 64/string/strspn.o
+[473/2132] Generating 64/libm/newlib/w_cosh.o
+[474/2132] Generating 64/libm/newlib/w_exp2.o
+[475/2132] Generating 64/string/strsep.o
+[476/2132] Generating 64/libm/newlib/ef_tgamma.o
+[477/2132] Generating 64/libm/newlib/e_fmod_s.o
+[478/2132] Generating 64/string/strrchr.o
+[479/2132] Generating 64/libm/newlib/k_cos.o
+[480/2132] Generating 64/string/strstr.o
+[481/2132] Generating 64/string/strndup.o
+[482/2132] Generating 64/libm/newlib/k_sin.o
+[483/2132] Generating 64/string/strtok.o
+[484/2132] Generating 64/libm/newlib/w_tgamma.o
+[485/2132] Generating 64/libm/newlib/w_sqrt.o
+[486/2132] Generating 64/libm/hls/t_copysign.o
+[487/2132] Generating 64/libm/newlib/w_pow.o
+[488/2132] Generating 64/libm/hls/s_finite.o
+[489/2132] Generating 64/libm/newlib/w_sinh.o
+[490/2132] Generating 64/libm/newlib/w_remainder.o
+[491/2132] Generating 64/libm/hls/sf_sin.o
+[492/2132] Generating 32/libm/musl/log10.o
+[493/2132] Generating 32/libm/musl/log10f.o
+[494/2132] Generating 32/libm/musl/log1p.o
+[495/2132] Generating 64/libm/newlib/ef_acos_s.o
+[496/2132] Generating 32/libm/musl/llroundf.o
+[497/2132] Generating 64/libm/newlib/e_tgamma_s.o
+[498/2132] Generating 64/libm/newlib/s_ceil.o
+[499/2132] Generating 32/libm/musl/log.o
+[500/2132] Generating 64/libm/hls/s_fabs.o
+[501/2132] Generating 64/libm/hls/sf_cos_s.o
+[502/2132] Generating 64/libm/newlib/wf_exp2.o
+[503/2132] Generating 64/libm/hls/sf_copysign.o
+[504/2132] Generating 64/libm/hls/sf_fabs.o
+[505/2132] Generating 64/libm/hls/s_fpclassify.o
+[506/2132] Generating 64/libm/hls/ef_sqrt.o
+[507/2132] Generating 64/libm/newlib/wf_j1.o
+[508/2132] Generating 64/libm/hls/sf_finite.o
+[509/2132] Generating 64/libm/hls/t_fabs.o
+[510/2132] Generating 64/libm/hls/sf_fpclassify.o
+[511/2132] Generating 64/libm/hls/t_finite.o
+[512/2132] Generating 64/libm/newlib/wf_remainder.o
+[513/2132] Generating 64/libm/newlib/e_acos.o
+[514/2132] Generating 64/libm/hls/e_sqrt.o
+[515/2132] Generating 64/libm/hls_ext/ef_pow.o
+[516/2132] Generating 64/libm/newlib/wf_pow.o
+[517/2132] Generating 64/libm/musl/nan.o
+[518/2132] Generating 64/libm/newlib/e_atan2.o
+[519/2132] Generating 64/libm/newlib/wf_sqrt.o
+[520/2132] Generating 64/libm/newlib/e_log.o
+[521/2132] Generating 64/libm/newlib/wf_tgamma.o
+[522/2132] Generating 64/libm/newlib/e_jn.o
+[523/2132] Generating 64/libm/hls/s_copysign_s.o
+[524/2132] Generating 64/libm/newlib/wr_gamma.o
+[525/2132] Generating 64/libm/hls/s_fabs_s.o
+[526/2132] Generating 64/libm/newlib/wrf_lgamma.o
+[527/2132] Generating 64/libm/newlib/e_hypot.o
+[528/2132] Generating 64/libm/newlib/e_fmod.o
+[529/2132] Generating 64/libm/newlib/e_log10.o
+[530/2132] Generating 64/libm/musl/scalbn.o
+[531/2132] Generating 64/libm/newlib/e_j1.o
+[532/2132] Generating 64/libm/newlib/e_pow.o
+[533/2132] Generating 64/libm/newlib/e_sinh.o
+[534/2132] Generating 64/libm/hls/sf_finite_s.o
+[535/2132] Generating 64/libm/newlib/e_rem_pio2.o
+[536/2132] Generating 64/libm/hls/sf_fpclassify_s.o
+[537/2132] Generating 64/libm/newlib/e_rem_pio2_s.o
+[538/2132] Generating 64/libm/newlib/ef_asin.o
+[539/2132] Generating 64/libm/newlib/ef_acos.o
+[540/2132] Generating 64/libm/hls/t_copysign_s.o
+[541/2132] Generating 64/libm/hls/t_fabs_s.o
+[542/2132] Generating 64/libm/newlib/ef_cosh.o
+[543/2132] Generating 64/libm/newlib/ef_atan2.o
+[544/2132] Generating 64/libm/newlib/ef_atanh.o
+[545/2132] Generating 64/libm/newlib/ef_exp.o
+[546/2132] Generating 64/libm/hls/sf_cos.o
+[547/2132] Generating 64/mul64.o
+[548/2132] Generating 64/mul32.o
+[549/2132] Generating 64/libm/newlib/ef_fmod.o
+[550/2132] Generating 64/libm/hls/sf_tan.o
+[551/2132] Generating 64/libm/hls/sf_sincos.o
+[552/2132] Generating 64/libm/newlib/ef_j1.o
+[553/2132] Generating 64/libm/newlib/ef_jn.o
+[554/2132] Generating 64/libm/newlib/e_acos_s.o
+[555/2132] Generating 64/libm/newlib/s_asinh.o
+[556/2132] Generating 64/libm/newlib/ef_hypot.o
+[557/2132] Generating 64/libm/newlib/ef_log10.o
+[558/2132] Generating 64/libm/newlib/s_atan.o
+[559/2132] Generating 64/libm/newlib/ef_remainder.o
+[560/2132] Generating 64/libm/newlib/ef_scalb.o
+[561/2132] Generating 64/libm/newlib/ef_log.o
+[562/2132] Generating 64/libm/newlib/e_cosh_s.o
+[563/2132] Generating 64/libm/newlib/ef_sinh.o
+[564/2132] Generating 64/libm/newlib/ef_j0.o
+[565/2132] Generating 64/libm/hls/sf_sin_s.o
+[566/2132] Generating 64/libm/newlib/kf_cos.o
+[567/2132] Generating 64/libm/musl/tan.o
+[568/2132] Generating 64/libm/newlib/erf_lgamma.o
+[569/2132] Generating 64/libm/newlib/e_log_s.o
+[570/2132] Generating 64/libm/newlib/k_tan.o
+[571/2132] Generating 64/libm/newlib/e_jn_s.o
+[572/2132] Generating 64/libm/newlib/kf_sin.o
+[573/2132] Generating 64/libm/hls/sf_sincos_s.o
+[574/2132] Generating 64/libm/newlib/s_fmin.o
+[575/2132] Generating 64/libm/newlib/s_fmax.o
+[576/2132] Generating 64/libm/newlib/er_lgamma.o
+[577/2132] Generating 64/libm/newlib/s_copysign.o
+[578/2132] Generating 64/libm/newlib/k_rem_pio2.o
+[579/2132] Generating 64/libm/newlib/ef_acosh_s.o
+[580/2132] Generating 64/libm/newlib/s_floor.o
+[581/2132] Generating 64/libm/newlib/ef_asin_s.o
+[582/2132] Generating 64/libm/newlib/ef_fmod_s.o
+[583/2132] Generating 64/libm/newlib/s_expm1.o
+[584/2132] Generating 64/libm/newlib/s_ilogb.o
+[585/2132] Generating 64/libm/newlib/s_sincos.o
+[586/2132] Generating 64/libm/newlib/s_frexp.o
+[587/2132] Generating 64/libm/newlib/s_sin.o
+[588/2132] Generating 64/libm/newlib/s_ldexp.o
+[589/2132] Generating 64/libm/newlib/s_modf.o
+[590/2132] Generating 64/libm/newlib/s_logb.o
+[591/2132] Generating 64/libm/newlib/s_rint.o
+[592/2132] Generating 64/libm/newlib/s_tan.o
+[593/2132] Generating 64/libm/newlib/s_signif.o
+[594/2132] Generating 64/libm/hls/sf_tan_s.o
+[595/2132] Generating 64/libm/newlib/sf_ceil.o
+[596/2132] Generating 64/libm/newlib/s_scalbn.o
+[597/2132] Generating 64/libm/newlib/s_tanh.o
+[598/2132] Generating 64/libm/newlib/sf_asinh.o
+[599/2132] Generating 64/libm/newlib/sf_cbrt.o
+[600/2132] Generating 64/libm/newlib/s_nextafter.o
+[601/2132] Generating 64/libm/newlib/s_log1p.o
+[602/2132] Generating 64/libm/newlib/sf_atan.o
+[603/2132] Generating 64/libm/newlib/sf_fdim.o
+[604/2132] Generating 64/libm/newlib/sf_expm1.o
+[605/2132] Generating 64/libm/newlib/sf_fmax.o
+[606/2132] Generating 64/libm/newlib/sf_floor.o
+[607/2132] Generating 64/libm/newlib/sf_frexp.o
+[608/2132] Generating 64/libm/newlib/w_asin.o
+[609/2132] Generating 64/libm/newlib/sf_ldexp.o
+[610/2132] Generating 64/libm/newlib/w_atan2.o
+[611/2132] Generating 64/libm/newlib/sf_erf.o
+[612/2132] Generating 64/libm/newlib/sf_ilogb.o
+[613/2132] Generating 64/libm/newlib/sf_fmin.o
+[614/2132] Generating 64/libm/newlib/sf_log1p.o
+[615/2132] Generating 64/libm/musl/fdimf.o
+[616/2132] Generating 64/libm/musl/fdim.o
+[617/2132] Generating 64/libm/newlib/sf_modf.o
+[618/2132] Generating 64/libm/newlib/sf_rint.o
+[619/2132] Generating 64/libm/newlib/sf_scalbn.o
+[620/2132] Generating 64/libm/newlib/w_acos.o
+[621/2132] Generating 64/libm/newlib/sf_signif.o
+[622/2132] Generating 64/libm/newlib/w_acosh.o
+[623/2132] Generating 64/libm/newlib/sf_tanh.o
+[624/2132] Generating 64/libm/newlib/w_atanh.o
+[625/2132] Generating 64/libm/newlib/w_fmod.o
+[626/2132] Generating 64/libm/musl/fmod.o
+[627/2132] Generating 64/libm/newlib/w_log.o
+[628/2132] Generating 64/libm/newlib/w_j0.o
+[629/2132] Generating 64/libm/newlib/w_drem.o
+[630/2132] Generating 64/libm/newlib/w_log10.o
+[631/2132] Generating 64/libm/newlib/w_jn.o
+[632/2132] Generating 64/libm/newlib/w_hypot.o
+[633/2132] Generating 64/libm/newlib/w_j1.o
+[634/2132] Generating 64/libm/musl/fmodf.o
+[635/2132] Generating 64/libm/newlib/wf_drem.o
+[636/2132] Generating 64/libm/musl/ldexp.o
+[637/2132] Generating 64/libm/newlib/wf_cosh.o
+[638/2132] Generating 64/libm/newlib/wf_acosh.o
+[639/2132] Generating 64/libm/musl/ldexpf.o
+[640/2132] Generating 64/libm/musl/jnf.o
+[641/2132] Generating 64/libm/newlib/wf_acos.o
+[642/2132] Generating 64/libm/newlib/wf_atan2.o
+[643/2132] Generating 64/libm/musl/lgamma_r.o
+[644/2132] Generating 64/libm/newlib/wf_asin.o
+[645/2132] Generating 64/libm/hls/s_fpclassify_s.o
+[646/2132] Generating 64/libm/newlib/wf_atanh.o
+[647/2132] Generating 32/libm/musl/__rem_pio2f.o
+[648/2132] Generating 64/libm/newlib/wf_hypot.o
+[649/2132] Generating 64/libm/musl/log1p.o
+[650/2132] Generating 64/libm/musl/powf.o
+[651/2132] Generating 32/libm/musl/__rem_pio2.o
+[652/2132] Generating 64/libm/newlib/wf_exp.o
+[653/2132] Generating 64/libm/newlib/wf_fmod.o
+[654/2132] Generating 64/libm/newlib/wf_j0.o
+[655/2132] Generating 64/libm/musl/logbf.o
+[656/2132] Generating 64/libm/musl/pow.o
+[657/2132] Generating 64/libm/musl/logb.o
+[658/2132] Generating 64/libm/newlib/wf_jn.o
+[659/2132] Generating 64/libm/newlib/wf_log10.o
+[660/2132] Generating 64/libm/newlib/wf_log.o
+[661/2132] Generating 64/libm/musl/lrintf.o
+[662/2132] Generating 32/libm/musl/atan2f.o
+[663/2132] Generating 32/libm/musl/cosh.o
+[664/2132] Generating 32/libm/musl/atanhf.o
+[665/2132] Generating 64/libm/musl/lroundf.o
+[666/2132] Generating 32/libm/musl/cbrt.o
+[667/2132] Generating 64/libm/musl/modf.o
+[668/2132] Generating 64/libm/musl/lround.o
+[669/2132] Generating 32/libm/musl/ceil.o
+[670/2132] Generating 32/libm/musl/cbrtf.o
+[671/2132] Generating 32/libm/musl/ceilf.o
+[672/2132] Generating 64/libm_hls.a
+[673/2132] Generating 32/libm/musl/coshf.o
+[674/2132] Generating 64/libm/musl/nextafter.o
+[675/2132] Generating 32/libm/musl/erff.o
+[676/2132] Generating 32/libm/musl/erf.o
+[677/2132] Generating 64/libm/musl/sincosf.o
+[678/2132] Generating 64/libm/musl/nanf.o
+[679/2132] Generating 64/libm/musl/modff.o
+[680/2132] Generating 64/libm/musl/nearbyintf.o
+[681/2132] Generating 64/libm/musl/nearbyint.o
+[682/2132] Generating 64/libm/musl/sinf.o
+[683/2132] Generating 64/libm/newlib/ef_atan2_s.o
+[684/2132] Generating 64/libm/hls/s_finite_s.o
+[685/2132] Generating 32/libm/musl/floorf.o
+[686/2132] Generating 64/libm/musl/remainderf.o
+[687/2132] Generating 32/libm/musl/fdimf.o
+[688/2132] Generating 64/libm/musl/rint.o
+[689/2132] Generating 32/libm/musl/exp10f.o
+[690/2132] Generating 64/libm/musl/rintf.o
+[691/2132] Generating 32/libm/musl/expf.o
+[692/2132] Generating 32/libm/musl/exp10.o
+[693/2132] Generating 32/libm/musl/expm1.o
+[694/2132] Generating 32/libm/musl/llround.o
+[695/2132] Generating 32/libm/musl/fabs.o
+[696/2132] Generating 64/libm/musl/scalb.o
+[697/2132] Generating 32/libm/musl/fma.o
+[698/2132] Generating 64/libm/musl/round.o
+[699/2132] Generating 32/libm/musl/expm1f.o
+[700/2132] Generating 64/libm/musl/roundf.o
+[701/2132] Generating 64/libm/musl/scalblnf.o
+[702/2132] Generating 64/libm/musl/scalbln.o
+[703/2132] Generating 64/libm/hls/ef_sqrt_s.o
+[704/2132] Generating 64/libm/hls/t_finite_s.o
+[705/2132] Generating 64/libm/musl/sqrtf.o
+[706/2132] Generating 64/libm/musl/scalbnf.o
+[707/2132] Generating 64/libm/newlib/e_acosh_s.o
+[708/2132] Generating 64/libm/newlib/s_finite.o
+[709/2132] Generating 32/libm/musl/fminf.o
+[710/2132] Generating 64/libm/newlib/e_asin_s.o
+[711/2132] Generating 32/libm/musl/fmod.o
+[712/2132] Generating 64/libm/newlib/e_atan2_s.o
+[713/2132] Generating 64/libm/newlib/e_atanh_s.o
+[714/2132] Generating 64/libm/newlib/e_exp_s.o
+[715/2132] Generating 64/libm/newlib/s_fpclassify.o
+[716/2132] Generating 64/libm/musl/sqrt_data.o
+[717/2132] Generating 64/libm/musl/sqrt.o
+[718/2132] Generating 64/libm/newlib/e_hypot_s.o
+[719/2132] Generating 64/libm/musl/tanh.o
+[720/2132] Generating 64/libm/musl/trunc.o
+[721/2132] Generating 64/libm/newlib/e_j0_s.o
+[722/2132] Generating 64/libm/newlib/e_log10_s.o
+[723/2132] Generating 64/libm/musl/tanf.o
+[724/2132] Generating 64/libm/hls/e_sqrt_s.o
+[725/2132] Generating 64/libm/newlib/e_j1_s.o
+[726/2132] Generating 64/libm/musl/truncf.o
+[727/2132] Generating 64/libm/musl/tanhf.o
+[728/2132] Generating 64/libm/newlib/e_remainder_s.o
+[729/2132] Generating 64/libm/newlib/ef_log10_s.o
+[730/2132] Generating 32/libm/musl/log1pf.o
+[731/2132] Generating 64/libm/newlib/e_pow_s.o
+[732/2132] Generating 32/libm/musl/logbf.o
+[733/2132] Generating 64/libm/newlib/ef_jn_s.o
+[734/2132] Generating 32/libm/musl/modf.o
+[735/2132] Generating 64/libm/newlib/ef_j1_s.o
+[736/2132] Generating 64/libm/newlib/e_sinh_s.o
+[737/2132] Generating 32/libm/musl/lroundf.o
+[738/2132] Generating 32/libm/musl/log2.o
+[739/2132] Generating 32/libm/musl/logf.o
+[740/2132] Generating 64/libm/newlib/ef_rem_pio2.o
+[741/2132] Generating 64/libm/newlib/ef_atanh_s.o
+[742/2132] Generating 64/libm/newlib/ef_sqrt.o
+[743/2132] Generating 64/libm/newlib/ef_cosh_s.o
+[744/2132] Generating 64/libm/newlib/ef_exp_s.o
+[745/2132] Generating 64/libm/newlib/e_sqrt.o
+[746/2132] Generating 64/libm/newlib/ef_hypot_s.o
+[747/2132] Generating 64/libm/newlib/s_fmax_s.o
+[748/2132] Generating 64/libm/newlib/erf_lgamma_s.o
+[749/2132] Generating 64/libm/newlib/k_cos_s.o
+[750/2132] Generating 64/libm/newlib/ef_remainder_s.o
+[751/2132] Generating 64/libm/newlib/ef_j0_s.o
+[752/2132] Generating 64/libm/newlib/s_floor_s.o
+[753/2132] Generating 64/libm/newlib/ef_log_s.o
+[754/2132] Generating 64/libm/newlib/ef_tgamma_s.o
+[755/2132] Generating 64/libm/newlib/ef_scalb_s.o
+[756/2132] Generating 64/libm/newlib/ef_sinh_s.o
+[757/2132] Generating 64/libm/newlib/k_sin_s.o
+[758/2132] Generating 64/libm/newlib/s_atan_s.o
+[759/2132] Generating 64/libm/newlib/s_cbrt_s.o
+[760/2132] Generating 64/libm/newlib/kf_sin_s.o
+[761/2132] Generating 64/libm/newlib/kf_cos_s.o
+[762/2132] Generating 64/libm/newlib/s_ceil_s.o
+[763/2132] Generating 64/libm/newlib/s_asinh_s.o
+[764/2132] Generating 64/libm/newlib/er_lgamma_s.o
+[765/2132] Generating 64/libm/newlib/s_tanh_s.o
+[766/2132] Generating 64/libm/newlib/sf_asinh_s.o
+[767/2132] Generating 64/libm/newlib/sf_atan_s.o
+[768/2132] Generating 64/libm/newlib/k_tan_s.o
+[769/2132] Generating 64/libm/newlib/s_cos_s.o
+[770/2132] Generating 64/libm/newlib/k_rem_pio2_s.o
+[771/2132] Generating 64/libm/newlib/s_fmin_s.o
+[772/2132] Generating 64/libm/newlib/s_frexp_s.o
+[773/2132] Generating 64/libm/newlib/s_ilogb_s.o
+[774/2132] Generating 64/libm/newlib/s_nextafter_s.o
+[775/2132] Generating 64/libm/newlib/s_expm1_s.o
+[776/2132] Generating 64/libm/newlib/s_ldexp_s.o
+[777/2132] Generating 64/libm/newlib/s_erf_s.o
+[778/2132] Generating 64/libm/newlib/s_modf_s.o
+[779/2132] Generating 64/libm/newlib/s_log1p_s.o
+[780/2132] Generating 64/libm/newlib/s_logb_s.o
+[781/2132] Generating 64/libm/newlib/s_fdim_s.o
+[782/2132] Generating 64/libm/newlib/s_rint_s.o
+[783/2132] Building CXX object src/CMakeFiles/bambu.dir/bambu.cpp.o
+[784/2132] Generating 64/libm/newlib/w_asin_s.o
+[785/2132] Generating 64/libm/newlib/s_signif_s.o
+[786/2132] Generating 64/libm/newlib/w_atan2_s.o
+[787/2132] Generating 64/libm/newlib/s_sincos_s.o
+[788/2132] Generating 64/libm/newlib/s_tan_s.o
+[789/2132] Generating 64/libm/newlib/s_sin_s.o
+[790/2132] Generating 64/libm/newlib/s_scalbn_s.o
+[791/2132] Generating 64/libm/newlib/sf_floor_s.o
+[792/2132] Generating 64/libm/newlib/sf_ceil_s.o
+[793/2132] Generating 64/libm/newlib/sf_fmax_s.o
+[794/2132] Generating 64/libm/newlib/sf_expm1_s.o
+[795/2132] Generating 64/libm/newlib/sf_cbrt_s.o
+[796/2132] Generating 64/libm/newlib/sf_fmin_s.o
+[797/2132] Generating 64/libm/newlib/sf_modf_s.o
+[798/2132] Generating 64/libm/newlib/sf_nextafter_s.o
+[799/2132] Generating 64/libm/newlib/sf_ldexp_s.o
+[800/2132] Generating 64/libm/newlib/sf_frexp_s.o
+[801/2132] Generating 64/libm/newlib/sf_fdim_s.o
+[802/2132] Generating 64/libm/newlib/sf_ilogb_s.o
+[803/2132] Generating 64/libm/newlib/sf_erf_s.o
+[804/2132] Generating 64/libm/newlib/sf_log1p_s.o
+[805/2132] Generating 64/libm/newlib/sf_logb_s.o
+[806/2132] Generating 64/libm/newlib/w_sinh_s.o
+[807/2132] Generating 64/libm/newlib/w_sqrt_s.o
+[808/2132] Generating 64/libm/newlib/sf_rint_s.o
+[809/2132] Generating 64/libm/newlib/w_tgamma_s.o
+[810/2132] Generating 64/libm/newlib/w_acosh_s.o
+[811/2132] Generating 64/libm/newlib/sf_signif_s.o
+[812/2132] Generating 64/libm/newlib/w_acos_s.o
+[813/2132] Generating 64/libm/newlib/sf_tanh_s.o
+[814/2132] Generating 64/libm/newlib/sf_scalbn_s.o
+[815/2132] Generating 64/libm/newlib/w_j0_s.o
+[816/2132] Generating 64/libm/newlib/w_j1_s.o
+[817/2132] Generating 64/libm/newlib/w_atanh_s.o
+[818/2132] Generating 64/libm/newlib/w_cosh_s.o
+[819/2132] Generating 64/libm/newlib/w_drem_s.o
+[820/2132] Generating 64/libm/newlib/w_exp_s.o
+[821/2132] Generating 64/libm/newlib/w_hypot_s.o
+[822/2132] Generating 64/libm/newlib/w_fmod_s.o
+[823/2132] Generating 64/libm/newlib/w_exp2_s.o
+[824/2132] Generating 64/libm/newlib/w_jn_s.o
+[825/2132] Generating 64/libm/newlib/w_log_s.o
+[826/2132] Generating 64/libm/newlib/w_log10_s.o
+[827/2132] Generating 64/libm/newlib/wf_drem_s.o
+[828/2132] Generating 64/libm/newlib/w_remainder_s.o
+[829/2132] Generating 64/libm/newlib/wf_exp2_s.o
+[830/2132] Generating 64/libm/newlib/w_pow_s.o
+[831/2132] Generating 64/libm/newlib/wf_acosh_s.o
+[832/2132] Generating 64/libm/musl/__fpclassify.o
+[833/2132] Generating 64/libm/hls_ext/ef_pow_s.o
+[834/2132] Generating 64/libm/musl/__cosdf.o
+[835/2132] Generating 64/libm/newlib/wf_asin_s.o
+[836/2132] Generating 64/libm/newlib/wf_atan2_s.o
+[837/2132] Generating 64/libm/newlib/wf_cosh_s.o
+[838/2132] Generating 64/libm/newlib/wf_acos_s.o
+[839/2132] Generating 64/libm/newlib/wf_atanh_s.o
+[840/2132] Generating 64/libm/newlib/wf_log10_s.o
+[841/2132] Generating 64/libm/newlib/wf_exp_s.o
+[842/2132] Generating 64/libm/newlib/wf_log2_s.o
+[843/2132] Generating 64/libm/newlib/wf_fmod_s.o
+[844/2132] Generating 64/libm/newlib/wf_hypot_s.o
+[845/2132] Generating 64/libm/newlib/wf_j1_s.o
+[846/2132] Generating 64/libm/newlib/wf_log_s.o
+[847/2132] Generating 64/libm/newlib/wr_lgamma_s.o
+[848/2132] Generating 64/libm/newlib/wf_j0_s.o
+[849/2132] Generating 64/libm/newlib/wr_gamma_s.o
+[850/2132] Generating 64/libm/newlib/wf_remainder_s.o
+[851/2132] Generating 64/libm/newlib/wf_tgamma_s.o
+[852/2132] Generating 64/libm/newlib/wf_pow_s.o
+[853/2132] Generating 64/libm/newlib/wf_sqrt_s.o
+[854/2132] Generating 64/libm/newlib/wf_sinh_s.o
+[855/2132] Generating 64/libm/newlib/wf_jn_s.o
+[856/2132] Generating 64/libm/newlib/wrf_lgamma_s.o
+[857/2132] Generating 64/libm/newlib/wrf_gamma_s.o
+[858/2132] Generating 64/libm/musl/__signbitf.o
+[859/2132] Generating 64/libm/musl/__signbit.o
+[860/2132] Generating 64/libm/musl/__sin.o
+[861/2132] Generating 64/libm/musl/__fpclassifyf.o
+[862/2132] Generating 64/libm/musl/asinf.o
+[863/2132] Generating 64/libm/musl/__cos.o
+[864/2132] Generating 64/libm/musl/__sindf.o
+[865/2132] Generating 64/libm/musl/acosf.o
+[866/2132] Generating 64/libm/musl/acosh.o
+[867/2132] Generating 64/libm/musl/asin.o
+[868/2132] Generating 64/libm/musl/acos.o
+[869/2132] Generating 64/libm/musl/__rem_pio2f.o
+[870/2132] Generating 64/libm/musl/__rem_pio2.o
+[871/2132] Generating 64/libm/musl/asinhf.o
+[872/2132] Generating 64/libm/musl/atanh.o
+[873/2132] Generating 64/libm/musl/asinh.o
+[874/2132] Generating 64/libm/musl/acoshf.o
+[875/2132] Generating 64/libm/musl/copysign.o
+[876/2132] Generating 64/libm/musl/atan.o
+[877/2132] Generating 64/libm/musl/ceilf.o
+[878/2132] Generating 64/libm/musl/atan2f.o
+[879/2132] Generating 64/libm/musl/atan2.o
+[880/2132] Generating 64/libm_hls_s.a
+[881/2132] Generating 64/libm/musl/cbrt.o
+[882/2132] Generating 64/libm/musl/atanhf.o
+[883/2132] Generating 64/libm/musl/atanf.o
+[884/2132] Generating 64/libm/musl/ceil.o
+[885/2132] Generating 64/libm/musl/fabs.o
+[886/2132] Generating 64/libm/musl/finitef.o
+[887/2132] Generating 64/libm/musl/cos.o
+[888/2132] Generating 64/libm/musl/cosf.o
+[889/2132] Generating 64/libm/musl/cosh.o
+[890/2132] Generating 32/libm/newlib/wf_atan2_s.o
+[891/2132] Generating 64/libm/musl/floor.o
+[892/2132] Generating 64/libm/musl/fabsf.o
+[893/2132] Generating 64/libm/musl/expm1.o
+[894/2132] Generating 64/libm/musl/cbrtf.o
+[895/2132] Generating 64/libm/musl/copysignf.o
+[896/2132] Generating 32/libm/newlib/wf_drem_s.o
+[897/2132] Generating 32/libm/newlib/wf_log10_s.o
+[898/2132] Generating 32/libm/newlib/wf_atanh_s.o
+[899/2132] Generating 32/libm/newlib/wf_cosh_s.o
+[900/2132] Generating 64/libm/musl/floorf.o
+[901/2132] Generating 64/libm/musl/fmaf.o
+[902/2132] Generating 64/libm/musl/fmax.o
+[903/2132] Generating 64/libm/musl/fmin.o
+[904/2132] Generating 64/libm/musl/fmaxf.o
+[905/2132] Generating 64/libm/musl/fminf.o
+[906/2132] Generating 64/libm/musl/frexp.o
+[907/2132] Generating 32/libm/newlib/wf_log2_s.o
+[908/2132] Generating 64/libm/musl/frexpf.o
+[909/2132] Generating 64/libm/musl/fma.o
+[910/2132] Generating 32/libm/newlib/wf_log_s.o
+[911/2132] Generating 32/libm/newlib/wf_jn_s.o
+[912/2132] Generating 64/libm/musl/j0f.o
+[913/2132] Generating 32/libm/newlib/wf_sinh_s.o
+[914/2132] Generating 32/libm/newlib/wf_pow_s.o
+[915/2132] Generating 32/libm/newlib/wf_remainder_s.o
+[916/2132] Generating 64/libm/musl/ilogb.o
+[917/2132] Generating 64/libm/musl/hypotf.o
+[918/2132] Generating 64/libm/musl/ilogbf.o
+[919/2132] Generating 32/libm/musl/__cos.o
+[920/2132] Generating 32/libm/musl/__sin.o
+[921/2132] Generating 32/libm/musl/__sindf.o
+[922/2132] Generating 64/libm/musl/hypot.o
+[923/2132] Generating 32/libm/musl/__fpclassifyf.o
+[924/2132] Generating 32/libm/musl/__fpclassify.o
+[925/2132] Generating 32/libm/musl/__cosdf.o
+[926/2132] Generating 64/libm/musl/j0.o
+[927/2132] Generating 64/libm/musl/j1.o
+[928/2132] Generating 64/libm/musl/llrint.o
+[929/2132] Generating 64/libm/musl/j1f.o
+[930/2132] Generating 64/libm/musl/jn.o
+[931/2132] Generating 64/libm/musl/llround.o
+[932/2132] Generating 64/libm/musl/log2f.o
+[933/2132] Generating 64/libm/musl/llrintf.o
+[934/2132] Generating 64/libm/musl/llroundf.o
+[935/2132] Generating 64/libm/musl/log10.o
+[936/2132] Generating 64/libm/musl/log10f.o
+[937/2132] Generating 64/libm/musl/log.o
+[938/2132] Generating 32/libm/musl/asinh.o
+[939/2132] Generating 32/libm/musl/asinf.o
+[940/2132] Generating 32/libm/musl/acosf.o
+[941/2132] Generating 32/libm/musl/asin.o
+[942/2132] Generating 32/libm/musl/atan.o
+[943/2132] Generating 32/libm/musl/acosh.o
+[944/2132] Generating 32/libm/musl/asinhf.o
+[945/2132] Generating 32/libm/musl/atan2.o
+[946/2132] Generating 64/libm/musl/log2.o
+[947/2132] Generating 64/libm/musl/log1pf.o
+[948/2132] Generating 32/libm/musl/atanh.o
+[949/2132] Generating 32/libm/musl/atanf.o
+[950/2132] Generating 64/libm/musl/lgammaf_r.o
+[951/2132] Generating 64/libm/musl/logf.o
+[952/2132] Generating 32/libm/musl/copysign.o
+[953/2132] Generating 64/libm/musl/lrint.o
+[954/2132] Generating 32/libm/musl/copysignf.o
+[955/2132] Generating 32/libm/musl/cos.o
+[956/2132] Generating 64/libm/musl/nextafterf.o
+[957/2132] Generating 32/libm/musl/exp2f.o
+[958/2132] Generating 32/libm/musl/fdim.o
+[959/2132] Generating 32/libm/musl/fabsf.o
+[960/2132] Generating 64/libm/musl/remquof.o
+[961/2132] Generating 32/libm/musl/exp.o
+[962/2132] Generating 32/libm/musl/finitef.o
+[963/2132] Generating 64/libm/musl/scalbf.o
+[964/2132] Generating 64/libm/musl/remainder.o
+[965/2132] Generating 32/libm/musl/floor.o
+[966/2132] Generating 64/libm/musl/significand.o
+[967/2132] Generating 32/libm/musl/finite.o
+[968/2132] Generating 32/libm/musl/fmaxf.o
+[969/2132] Generating 32/libm/musl/cosf.o
+[970/2132] Generating 64/libm/musl/remquo.o
+[971/2132] Generating 64/libm/musl/significandf.o
+[972/2132] Generating 64/libm/musl/sin.o
+[973/2132] Generating 64/libm/musl/sincos.o
+[974/2132] Generating 64/libm/musl/sinhf.o
+[975/2132] Generating 32/libm/musl/fmax.o
+[976/2132] Generating 32/libm/musl/fmin.o
+[977/2132] Generating 64/libm/musl/sinh.o
+[978/2132] Generating 32/libm/musl/hypotf.o
+[979/2132] Generating 32/libm/musl/frexpf.o
+[980/2132] Generating 32/libm/musl/ilogb.o
+[981/2132] Generating 32/libm/musl/frexp.o
+[982/2132] Generating 32/libm/musl/ilogbf.o
+[983/2132] Generating 32/libm/musl/fmodf.o
+[984/2132] Generating 32/libm/musl/j0.o
+[985/2132] Generating 32/libm/musl/hypot.o
+[986/2132] Generating 32/libm/musl/j1f.o
+[987/2132] Generating 32/libm/musl/j0f.o
+[988/2132] Generating 64/libm/musl/tgammaf.o
+[989/2132] Generating 32/libm/musl/llrintf.o
+[990/2132] Generating 32/libm/musl/ldexpf.o
+[991/2132] Generating 32/libm/musl/log2f.o
+[992/2132] Generating 32/libm/musl/j1.o
+[993/2132] Generating 32/libm/musl/lgamma_r.o
+[994/2132] Generating 32/libm/musl/llrint.o
+[995/2132] Generating 32/libm/musl/ldexp.o
+[996/2132] Generating 64/libm/musl/tgamma.o
+[997/2132] Generating 64/libm/newlib/sf_cos.o
+[998/2132] Generating 64/libm/newlib/sf_fabs.o
+[999/2132] Generating 32/libm/musl/lgammaf_r.o
+[1000/2132] Generating 64/libm/newlib/s_fabs.o
+[1001/2132] Generating 64/libm/newlib/sf_copysign.o
+[1002/2132] Generating 64/libm_musl.a
+[1003/2132] Generating 64/libm/newlib/sf_finite.o
+[1004/2132] Generating 64/libm/newlib/sf_fpclassify.o
+[1005/2132] Generating 64/softfloat/inf.o
+[1006/2132] Generating 64/libm/newlib/sf_sin.o
+[1007/2132] Generating 64/libm/newlib/sf_tan.o
+[1008/2132] Generating 64/softfloat/fpclassify.o
+[1009/2132] Generating 64/softfloat/infinity.o
+[1010/2132] Generating 64/softfloat/huge_val.o
+[1011/2132] Generating 64/softfloat/isfinite.o
+[1012/2132] Generating 64/softfloat/isgreaterequal.o
+[1013/2132] Generating 64/softfloat/isgreater.o
+[1014/2132] Generating 64/softfloat/isinf.o
+[1015/2132] Generating 64/softfloat/isless.o
+[1016/2132] Generating 64/libm/newlib/sf_sincos.o
+[1017/2132] Generating 64/softfloat/islessequal.o
+[1018/2132] Generating 64/softfloat/isnan.o
+[1019/2132] Generating 64/softfloat/signbit.o
+[1020/2132] Generating 64/softfloat/islessgreater.o
+[1021/2132] Generating 64/softfloat/nan.o
+[1022/2132] Generating 64/softfloat/isnormal.o
+[1023/2132] Generating 64/softfloat/nans.o
+[1024/2132] Generating 64/libm_newlib.a
+[1025/2132] Generating 64/softfloat/infinity_s.o
+[1026/2132] Generating 64/softfloat/inf_s.o
+[1027/2132] Generating 64/softfloat/huge_val_s.o
+[1028/2132] Generating 64/softfloat/fpclassify_s.o
+[1029/2132] Generating 64/softfloat/isfinite_s.o
+[1030/2132] Generating 64/softfloat/isgreater_s.o
+[1031/2132] Generating 64/softfloat/islessequal_s.o
+[1032/2132] Generating 64/softfloat/isnan_s.o
+[1033/2132] Generating 64/softfloat/isgreaterequal_s.o
+[1034/2132] Generating 64/softfloat/islessgreater_s.o
+[1035/2132] Generating 64/softfloat/isnormal_s.o
+[1036/2132] Generating 64/softfloat/isless_s.o
+[1037/2132] Generating 64/softfloat/isinf_s.o
+[1038/2132] Generating 64/softfloat/nans_s.o
+[1039/2132] Generating 64/softfloat/nan_s.o
+[1040/2132] Generating 64/softfloat/signbit_s.o
+[1041/2132] Generating 32/builtins/bswap32.o
+[1042/2132] Generating 64/softint/divdi3as6432.o
+[1043/2132] Generating 64/memmgr.o
+[1044/2132] Generating 32/builtins/inf.o
+[1045/2132] Generating 64/softint/divdi3as.o
+[1046/2132] Generating 64/libbambu.a
+[1047/2132] Generating 32/builtins/infinity.o
+[1048/2132] Generating 32/builtins/huge_val.o
+[1049/2132] Generating 64/softint/divdi3.o
+[1050/2132] Generating 64/softint/divsi3.o
+[1051/2132] Generating 32/assert.o
+[1052/2132] Generating 32/builtins/islessequal.o
+[1053/2132] Generating 64/softint/divdi36432.o
+[1054/2132] Generating 32/builtins/isinf.o
+[1055/2132] Generating 64/libsoftintNR.a
+[1056/2132] Generating 32/builtins/nan.o
+[1057/2132] Generating 64/softint/divdi3nr_nr1.o
+[1058/2132] Generating 32/builtins/isnormal.o
+[1059/2132] Generating 32/builtins/isless.o
+[1060/2132] Generating 32/builtins/nans.o
+[1061/2132] Generating 64/softint/divdi3nr6432_nr2.o
+[1062/2132] Generating 64/softint/divsi3as.o
+[1063/2132] Generating 64/softint/divdi3nr6432_nr1.o
+[1064/2132] Generating 64/libsoftintas.a
+[1065/2132] Generating 32/builtins/signbit.o
+[1066/2132] Generating 64/softint/divsi3nr_nr1.o
+[1067/2132] Generating 32/builtins/puts.o
+[1068/2132] Generating 32/mul32.o
+[1069/2132] Generating 64/libsoftintnr1.a
+[1070/2132] Generating 32/string/bzero.o
+[1071/2132] Generating 32/softcomplex/divdc3.o
+[1072/2132] Generating 32/builtins/isgreater.o
+[1073/2132] Generating 64/softint/divdi3nr_nr2.o
+[1074/2132] Generating 32/builtins/isgreaterequal.o
+[1075/2132] Generating 32/builtins/isnan.o
+[1076/2132] Generating 32/mul64.o
+[1077/2132] Generating 64/softint/divsi3nr_nr2.o
+[1078/2132] Generating 32/builtins/isfinite.o
+[1079/2132] Generating 32/string/memcmp.o
+[1080/2132] Generating 32/string/bcopy.o
+[1081/2132] Generating 32/builtins/islessgreater.o
+[1082/2132] Generating 64/libsoftintnr2.a
+[1083/2132] Generating 32/string/memchr.o
+[1084/2132] Generating 32/softcomplex/divsc3.o
+[1085/2132] Generating 32/string/mempcpy.o
+[1086/2132] Generating 32/string/strnlen.o
+[1087/2132] Generating 32/string/strpbrk.o
+[1088/2132] Generating 32/string/rawmemchr.o
+[1089/2132] Generating 32/string/memrchr.o
+[1090/2132] Generating 32/string/memcpy.o
+[1091/2132] Generating 32/string/memset.o
+[1092/2132] Generating 32/string/memmove.o
+[1093/2132] Generating 32/string/strrchr.o
+[1094/2132] Generating 32/string/stpcpy.o
+[1095/2132] Generating 32/string/stpncpy.o
+[1096/2132] Generating 32/string/strcasecmp.o
+[1097/2132] Generating 32/string/strcasestr.o
+[1098/2132] Generating 32/string/strcat.o
+[1099/2132] Generating 32/string/strcpy.o
+[1100/2132] Generating 32/string/strchr.o
+[1101/2132] Generating 32/string/strcmp.o
+[1102/2132] Generating 32/string/strcspn.o
+[1103/2132] Generating 32/string/strdup.o
+[1104/2132] Generating 32/string/strncpy.o
+[1105/2132] Generating 32/string/strndup.o
+[1106/2132] Generating 32/string/strncasecmp.o
+[1107/2132] Generating 32/string/strncmp.o
+[1108/2132] Generating 32/string/strlen.o
+[1109/2132] Generating 32/string/strchrnul.o
+[1110/2132] Generating 32/string/strsep.o
+[1111/2132] Generating 32/string/strncat.o
+[1112/2132] Generating 32/libm/hls/s_copysign.o
+[1113/2132] Generating 32/libm/newlib/ef_log.o
+[1114/2132] Generating 32/string/strstr.o
+[1115/2132] Generating 32/string/strtok.o
+[1116/2132] Generating 32/libm/hls/sf_fabs.o
+[1117/2132] Generating 32/string/strspn.o
+[1118/2132] Generating 32/libm/hls/s_fabs.o
+[1119/2132] Generating 32/libm/hls/s_finite.o
+[1120/2132] Generating 32/libm/hls/s_fpclassify.o
+[1121/2132] Generating 32/libm/hls/sf_copysign.o
+[1122/2132] Generating 32/libm/hls/sf_fpclassify.o
+[1123/2132] Generating 32/libm/hls/ef_sqrt.o
+[1124/2132] Generating 32/libm/hls/t_copysign.o
+[1125/2132] Generating 32/libm/newlib/e_asin.o
+[1126/2132] Generating 32/libm/hls/sf_finite.o
+[1127/2132] Generating 32/libm/hls/t_fabs.o
+[1128/2132] Generating 32/libm/newlib/ef_jn.o
+[1129/2132] Generating 32/libm/hls/t_finite.o
+[1130/2132] Generating 32/libm/newlib/e_acos.o
+[1131/2132] Generating 32/libm/newlib/e_acosh.o
+[1132/2132] Generating 32/libm/newlib/e_atanh.o
+[1133/2132] Generating 32/libm/newlib/e_atan2.o
+[1134/2132] Generating 32/libm/newlib/e_cosh.o
+[1135/2132] Generating 32/libm/hls/e_sqrt.o
+[1136/2132] Generating 32/libm/newlib/e_exp.o
+[1137/2132] Generating 32/libm/newlib/e_fmod.o
+[1138/2132] Generating 32/libm/newlib/e_jn.o
+[1139/2132] Generating 32/libm/newlib/e_j1.o
+[1140/2132] Generating 32/libm/newlib/e_hypot.o
+[1141/2132] Generating 32/libm/newlib/e_j0.o
+[1142/2132] Generating 32/libm/newlib/e_remainder.o
+[1143/2132] Generating 32/libm/newlib/e_rem_pio2.o
+[1144/2132] Generating 32/libm/newlib/e_log10.o
+[1145/2132] Generating 32/libm/newlib/e_pow.o
+[1146/2132] Generating 32/libm/newlib/ef_asin.o
+[1147/2132] Generating 32/libm/newlib/e_log.o
+[1148/2132] Generating 32/libm/newlib/ef_atan2.o
+[1149/2132] Generating 32/libm/newlib/e_sinh.o
+[1150/2132] Generating 32/libm/newlib/ef_atanh.o
+[1151/2132] Generating 32/libm/newlib/e_tgamma.o
+[1152/2132] Generating 32/libm/newlib/ef_acosh.o
+[1153/2132] Generating 32/libm/newlib/ef_acos.o
+[1154/2132] Generating 32/libm/hls/sf_cos.o
+[1155/2132] Generating 32/libm/newlib/ef_cosh.o
+[1156/2132] Generating 32/libm/newlib/er_lgamma.o
+[1157/2132] Generating 32/libm/hls/sf_sin.o
+[1158/2132] Generating 32/libm/newlib/k_cos.o
+[1159/2132] Generating 32/libm/newlib/ef_exp.o
+[1160/2132] Generating 32/libm/newlib/erf_lgamma.o
+[1161/2132] Generating 32/libm/newlib/ef_fmod.o
+[1162/2132] Generating 32/libm/hls/sf_sincos.o
+[1163/2132] Generating 32/libm/newlib/ef_hypot.o
+[1164/2132] Generating 32/libm/newlib/ef_log10.o
+[1165/2132] Generating 32/libm/newlib/ef_j0.o
+[1166/2132] Generating 32/libm/newlib/sf_cbrt.o
+[1167/2132] Generating 32/libm/newlib/sf_atan.o
+[1168/2132] Generating 32/libm/newlib/sf_ceil.o
+[1169/2132] Generating 32/libm/newlib/ef_j1.o
+[1170/2132] Generating 32/libm/newlib/ef_remainder.o
+[1171/2132] Generating 32/libm/hls/sf_tan.o
+[1172/2132] Generating 32/libm/newlib/ef_scalb.o
+[1173/2132] Generating 32/libm/newlib/ef_sinh.o
+[1174/2132] Generating 32/libm/newlib/ef_tgamma.o
+[1175/2132] Generating 32/libm/newlib/k_sin.o
+[1176/2132] Generating 32/libm/newlib/s_asinh.o
+[1177/2132] Generating 32/libm/newlib/kf_sin.o
+[1178/2132] Generating 32/libm/newlib/kf_cos.o
+[1179/2132] Generating 32/libm/newlib/k_tan.o
+[1180/2132] Generating 32/libm/newlib/s_atan.o
+[1181/2132] Generating 32/libm/newlib/s_cos.o
+[1182/2132] Generating 32/libm/newlib/s_cbrt.o
+[1183/2132] Generating 32/libm/newlib/s_ceil.o
+[1184/2132] Generating 32/libm/newlib/k_rem_pio2.o
+[1185/2132] Generating 32/libm/newlib/s_frexp.o
+[1186/2132] Generating 32/libm/newlib/s_ilogb.o
+[1187/2132] Generating 32/libm/newlib/s_fdim.o
+[1188/2132] Generating 32/libm/newlib/s_erf.o
+[1189/2132] Generating 32/libm/newlib/s_expm1.o
+[1190/2132] Generating 32/libm/newlib/s_fmin.o
+[1191/2132] Generating 32/libm/newlib/s_floor.o
+[1192/2132] Generating 32/libm/newlib/s_ldexp.o
+[1193/2132] Generating 32/libm/newlib/s_fmax.o
+[1194/2132] Generating 32/libm/newlib/s_scalbn.o
+[1195/2132] Generating 32/libm/newlib/s_signif.o
+[1196/2132] Generating 32/libm/newlib/s_logb.o
+[1197/2132] Generating 32/libm/newlib/s_log1p.o
+[1198/2132] Generating 32/libm/newlib/s_modf.o
+[1199/2132] Generating 32/libm/newlib/s_nextafter.o
+[1200/2132] Generating 32/libm/newlib/w_tgamma.o
+[1201/2132] Generating 32/libm/newlib/s_sin.o
+[1202/2132] Generating 32/libm/newlib/w_sqrt.o
+[1203/2132] Generating 32/libm/newlib/s_rint.o
+[1204/2132] Generating 32/libm/newlib/s_tan.o
+[1205/2132] Generating 32/libm/newlib/s_tanh.o
+[1206/2132] Generating 32/libm/newlib/sf_frexp.o
+[1207/2132] Generating 32/libm/newlib/sf_fmin.o
+[1208/2132] Generating 32/libm/hls_ext/ef_pow.o
+[1209/2132] Generating 32/libm/newlib/sf_asinh.o
+[1210/2132] Generating 32/libm/newlib/sf_expm1.o
+[1211/2132] Generating 32/libm/newlib/sf_floor.o
+[1212/2132] Generating 32/libm/newlib/sf_fdim.o
+[1213/2132] Generating 32/libm/newlib/sf_fmax.o
+[1214/2132] Generating 32/libm/newlib/sf_erf.o
+[1215/2132] Generating 32/libm/newlib/sf_ilogb.o
+[1216/2132] Generating 32/libm/newlib/sf_rint.o
+[1217/2132] Generating 32/libm/newlib/sf_ldexp.o
+[1218/2132] Generating 32/libm/newlib/sf_scalbn.o
+[1219/2132] Generating 32/libm/newlib/sf_logb.o
+[1220/2132] Generating 32/libm/newlib/sf_log1p.o
+[1221/2132] Generating 32/libm/newlib/sf_modf.o
+[1222/2132] Generating 32/libm/newlib/sf_nextafter.o
+[1223/2132] Generating 32/libm/newlib/w_atanh.o
+[1224/2132] Generating 32/libm/newlib/sf_signif.o
+[1225/2132] Generating 32/libm/newlib/w_atan2.o
+[1226/2132] Generating 32/libm/newlib/sf_tanh.o
+[1227/2132] Generating 32/libm/newlib/w_acos.o
+[1228/2132] Generating 32/libm/newlib/w_acosh.o
+[1229/2132] Generating 32/libm/newlib/w_asin.o
+[1230/2132] Generating 32/libm/newlib/w_cosh.o
+[1231/2132] Generating 32/libm/newlib/w_j1.o
+[1232/2132] Generating 32/libm/newlib/w_drem.o
+[1233/2132] Generating 32/libm/newlib/w_j0.o
+[1234/2132] Generating 32/libm/newlib/w_exp.o
+[1235/2132] Generating 32/libm/newlib/w_exp2.o
+[1236/2132] Generating 32/libm/newlib/w_hypot.o
+[1237/2132] Generating 32/libm/newlib/w_fmod.o
+[1238/2132] Generating 32/libm/newlib/w_jn.o
+[1239/2132] Generating 32/libm/newlib/wf_sqrt.o
+[1240/2132] Generating 32/libm/newlib/wf_tgamma.o
+[1241/2132] Generating 32/libm/newlib/s_sincos.o
+[1242/2132] Generating 32/libm/newlib/w_log10.o
+[1243/2132] Generating 32/libm/newlib/w_pow.o
+[1244/2132] Generating 32/libm/newlib/w_log.o
+[1245/2132] Generating 32/libm/newlib/wf_acos.o
+[1246/2132] Generating 32/libm/newlib/w_sinh.o
+[1247/2132] Generating 32/libm/newlib/w_remainder.o
+[1248/2132] Generating 32/libm/newlib/wf_cosh.o
+[1249/2132] Generating 32/libm/newlib/wf_atanh.o
+[1250/2132] Generating 32/libm/newlib/wf_acosh.o
+[1251/2132] Generating 32/libm/newlib/wf_atan2.o
+[1252/2132] Generating 32/libm/newlib/wf_log.o
+[1253/2132] Generating 32/libm/newlib/wf_exp2.o
+[1254/2132] Generating 32/libm/newlib/wf_drem.o
+[1255/2132] Generating 32/libm/newlib/wf_asin.o
+[1256/2132] Generating 32/libm/newlib/wf_jn.o
+[1257/2132] Generating 32/libm/newlib/wf_exp.o
+[1258/2132] Generating 32/libm/newlib/wf_fmod.o
+[1259/2132] Generating 32/libm/newlib/wf_hypot.o
+[1260/2132] Generating 32/libm/newlib/wf_j0.o
+[1261/2132] Generating 32/libm/newlib/wf_log10.o
+[1262/2132] Generating 32/libm/hls/s_fabs_s.o
+[1263/2132] Generating 32/libm/newlib/wf_j1.o
+[1264/2132] Generating 32/libm/newlib/wf_pow.o
+[1265/2132] Generating 32/libm/hls/s_copysign_s.o
+[1266/2132] Generating 32/libm/newlib/wf_log2.o
+[1267/2132] Generating 32/libm/newlib/wf_remainder.o
+[1268/2132] Generating 32/libm/newlib/wr_gamma.o
+[1269/2132] Generating 32/libm/newlib/wf_sinh.o
+[1270/2132] Generating 32/libm/newlib/wr_lgamma.o
+[1271/2132] Generating 32/libm/newlib/wrf_gamma.o
+[1272/2132] Generating 32/libm/hls/s_finite_s.o
+[1273/2132] Generating 32/libm/newlib/wrf_lgamma.o
+[1274/2132] Generating 32/libm/hls/s_fpclassify_s.o
+[1275/2132] Generating 32/libm/newlib/e_log10_s.o
+[1276/2132] Generating 32/libm/hls/sf_copysign_s.o
+[1277/2132] Generating 32/libm/newlib/e_jn_s.o
+[1278/2132] Generating 32/libm_hls.a
+[1279/2132] Generating 32/libm/hls/sf_finite_s.o
+[1280/2132] Generating 32/libm/hls/sf_fabs_s.o
+[1281/2132] Generating 32/libm/hls/sf_fpclassify_s.o
+[1282/2132] Generating 32/libm/newlib/e_atan2_s.o
+[1283/2132] Generating 32/libm/newlib/e_asin_s.o
+[1284/2132] Generating 32/libm/hls/t_copysign_s.o
+[1285/2132] Generating 32/libm/hls/t_fabs_s.o
+[1286/2132] Generating 32/libm/hls/t_finite_s.o
+[1287/2132] Generating 32/libm/hls/ef_sqrt_s.o
+[1288/2132] Generating 32/libm/newlib/e_acos_s.o
+[1289/2132] Generating 32/libm/newlib/e_acosh_s.o
+[1290/2132] Generating 32/libm/newlib/e_atanh_s.o
+[1291/2132] Generating 32/libm/newlib/ef_log10_s.o
+[1292/2132] Generating 32/libm/newlib/ef_jn_s.o
+[1293/2132] Generating 32/libm/newlib/e_cosh_s.o
+[1294/2132] Generating 64/softfloat/softfloat_s.o
+[1295/2132] Generating 32/libm/newlib/e_exp_s.o
+[1296/2132] Generating 32/libm/newlib/e_hypot_s.o
+[1297/2132] Generating 64/libsoftfloat_s.a
+[1298/2132] Generating 32/libm/newlib/e_j0_s.o
+[1299/2132] Generating 32/libm/newlib/ef_asin_s.o
+[1300/2132] Generating 32/libm/newlib/e_fmod_s.o
+[1301/2132] Generating 32/libm/newlib/e_j1_s.o
+[1302/2132] Generating 32/libm/newlib/e_log_s.o
+[1303/2132] Generating 32/libm/newlib/ef_atan2_s.o
+[1304/2132] Generating 32/libm/hls/e_sqrt_s.o
+[1305/2132] Generating 32/libm/hls/sf_sin_s.o
+[1306/2132] Generating 32/libm/newlib/e_tgamma_s.o
+[1307/2132] Generating 32/libm/newlib/e_remainder_s.o
+[1308/2132] Generating 32/libm/newlib/e_sinh_s.o
+[1309/2132] Generating 32/libm/newlib/e_pow_s.o
+[1310/2132] Generating 32/libm/newlib/ef_acosh_s.o
+[1311/2132] Generating 32/libm/newlib/e_rem_pio2_s.o
+[1312/2132] Generating 32/libm/newlib/ef_atanh_s.o
+[1313/2132] Generating 64/softfloat/softfloat.o
+[1314/2132] Generating 32/libm/hls/sf_sincos_s.o
+[1315/2132] Generating 32/libm/newlib/ef_acos_s.o
+[1316/2132] Generating 32/libm/newlib/k_cos_s.o
+[1317/2132] Generating 64/libsoftfloat.a
+[1318/2132] Generating 32/libm/newlib/ef_cosh_s.o
+[1319/2132] Generating 32/libm/newlib/ef_exp_s.o
+[1320/2132] Generating 32/libm/newlib/k_sin_s.o
+[1321/2132] Generating 32/libm/newlib/ef_hypot_s.o
+[1322/2132] Generating 32/libm/newlib/ef_fmod_s.o
+[1323/2132] Generating 32/libm/newlib/ef_j0_s.o
+[1324/2132] Generating 32/libm/hls/sf_cos_s.o
+[1325/2132] Generating 32/libm/newlib/k_rem_pio2_s.o
+[1326/2132] Generating 32/libm/newlib/s_ldexp_s.o
+[1327/2132] Generating 32/libm/newlib/s_ilogb_s.o
+[1328/2132] Generating 32/libm/newlib/s_log1p_s.o
+[1329/2132] Generating 32/libm/newlib/ef_log_s.o
+[1330/2132] Generating 32/libm/newlib/ef_j1_s.o
+[1331/2132] Generating 32/libm/newlib/ef_sinh_s.o
+[1332/2132] Generating 32/libm/newlib/ef_scalb_s.o
+[1333/2132] Generating 32/libm/newlib/ef_remainder_s.o
+[1334/2132] Generating 32/libm/newlib/ef_tgamma_s.o
+[1335/2132] Generating 32/libm/hls/sf_tan_s.o
+[1336/2132] Generating 32/libm/newlib/s_ceil_s.o
+[1337/2132] Generating 32/libm/newlib/k_tan_s.o
+[1338/2132] Generating 32/libm/newlib/s_cos_s.o
+[1339/2132] Generating 32/libm/newlib/s_erf_s.o
+[1340/2132] Generating 32/libm/newlib/kf_sin_s.o
+[1341/2132] Generating 32/libm/newlib/s_asinh_s.o
+[1342/2132] Generating 32/libm/newlib/s_cbrt_s.o
+[1343/2132] Generating 32/libm/newlib/s_atan_s.o
+[1344/2132] Generating 32/libm/newlib/erf_lgamma_s.o
+[1345/2132] Generating 32/libm/newlib/s_sin_s.o
+[1346/2132] Generating 32/libm/newlib/kf_cos_s.o
+[1347/2132] Generating 32/libm/newlib/s_sincos_s.o
+[1348/2132] Generating 32/libm/newlib/s_tan_s.o
+[1349/2132] Generating 32/libm/newlib/er_lgamma_s.o
+[1350/2132] Generating 32/libm/newlib/s_fdim_s.o
+[1351/2132] Generating 32/libm/newlib/s_floor_s.o
+[1352/2132] Generating 32/libm/newlib/s_fmin_s.o
+[1353/2132] Generating 32/libm/newlib/s_expm1_s.o
+[1354/2132] Generating 32/libm/newlib/sf_modf_s.o
+[1355/2132] Generating 32/libm/newlib/sf_nextafter_s.o
+[1356/2132] Generating 32/libm/newlib/s_logb_s.o
+[1357/2132] Generating 32/libm/newlib/s_frexp_s.o
+[1358/2132] Generating 32/libm/newlib/s_fmax_s.o
+[1359/2132] Generating 32/libm/newlib/s_modf_s.o
+[1360/2132] Generating 32/libm/newlib/s_signif_s.o
+[1361/2132] Generating 32/libm/newlib/s_scalbn_s.o
+[1362/2132] Generating 32/libm/newlib/sf_fdim_s.o
+[1363/2132] Generating 32/libm/newlib/s_rint_s.o
+[1364/2132] Generating 32/libm/newlib/s_nextafter_s.o
+[1365/2132] Generating 32/libm/newlib/sf_cbrt_s.o
+[1366/2132] Generating 32/libm/newlib/sf_floor_s.o
+[1367/2132] Generating 32/libm/newlib/sf_atan_s.o
+[1368/2132] Generating 32/libm/newlib/s_tanh_s.o
+[1369/2132] Generating 32/libm/newlib/sf_asinh_s.o
+[1370/2132] Generating 32/libm/newlib/sf_ceil_s.o
+[1371/2132] Generating 32/libm/newlib/sf_expm1_s.o
+[1372/2132] Generating 32/libm/newlib/sf_frexp_s.o
+[1373/2132] Generating 32/libm/newlib/sf_erf_s.o
+[1374/2132] Generating 32/libm/newlib/w_j1_s.o
+[1375/2132] Generating 32/libm/newlib/w_log10_s.o
+[1376/2132] Generating 32/libm/newlib/sf_fmin_s.o
+[1377/2132] Generating 32/libm/newlib/sf_fmax_s.o
+[1378/2132] Generating 32/libm/newlib/w_jn_s.o
+[1379/2132] Generating 32/libm/newlib/sf_logb_s.o
+[1380/2132] Generating 32/libm/newlib/sf_ilogb_s.o
+[1381/2132] Generating 32/libm/newlib/w_atanh_s.o
+[1382/2132] Generating 32/libm/newlib/w_atan2_s.o
+[1383/2132] Generating 32/libm/newlib/sf_ldexp_s.o
+[1384/2132] Generating 32/libm/newlib/sf_rint_s.o
+[1385/2132] Generating 32/libm/newlib/sf_log1p_s.o
+[1386/2132] Generating 32/libm/newlib/sf_signif_s.o
+[1387/2132] Generating 32/libm/newlib/w_acosh_s.o
+[1388/2132] Generating 32/libm/newlib/sf_tanh_s.o
+[1389/2132] Generating 32/libm/newlib/w_cosh_s.o
+[1390/2132] Generating 32/libm/newlib/sf_scalbn_s.o
+[1391/2132] Generating 32/libm/newlib/w_asin_s.o
+[1392/2132] Generating 32/libm/newlib/w_acos_s.o
+[1393/2132] Generating 32/libm/newlib/wf_acos_s.o
+[1394/2132] Generating 32/libm/hls_ext/ef_pow_s.o
+[1395/2132] Generating 32/libm/newlib/wf_acosh_s.o
+[1396/2132] Generating 32/libm/newlib/w_exp2_s.o
+[1397/2132] Generating 32/libm/newlib/wf_asin_s.o
+[1398/2132] Generating 32/libm/newlib/w_exp_s.o
+[1399/2132] Generating 32/libm/newlib/w_hypot_s.o
+[1400/2132] Generating 32/libm/newlib/w_sqrt_s.o
+[1401/2132] Generating 32/libm/newlib/w_drem_s.o
+[1402/2132] Generating 32/libm/newlib/w_sinh_s.o
+[1403/2132] Generating 32/libm/newlib/w_j0_s.o
+[1404/2132] Generating 32/libm/newlib/w_log_s.o
+[1405/2132] Generating 32/libm/musl/acoshf.o
+[1406/2132] Generating 32/libm/newlib/w_remainder_s.o
+[1407/2132] Generating 32/libm/newlib/w_tgamma_s.o
+[1408/2132] Generating 32/libm/newlib/wf_exp2_s.o
+[1409/2132] Generating 32/libm/newlib/wf_exp_s.o
+[1410/2132] Generating 32/libm/newlib/w_fmod_s.o
+[1411/2132] Generating 32/libm/newlib/wf_fmod_s.o
+[1412/2132] Generating 32/libm/newlib/w_pow_s.o
+[1413/2132] Generating 32/libm/newlib/wf_hypot_s.o
+[1414/2132] Generating 32/libm/newlib/wf_j0_s.o
+[1415/2132] Generating 32/libm/newlib/wrf_lgamma_s.o
+[1416/2132] Generating 32/libm/newlib/wf_sqrt_s.o
+[1417/2132] Generating 32/libm/newlib/wr_gamma_s.o
+[1418/2132] Generating 32/libm/newlib/wrf_gamma_s.o
+[1419/2132] Generating 32/libm/newlib/wf_tgamma_s.o
+[1420/2132] Generating 32/libm/newlib/wf_j1_s.o
+[1421/2132] Generating 32/libm/newlib/wr_lgamma_s.o
+[1422/2132] Generating 32/libm/musl/__signbit.o
+[1423/2132] Generating 32/libm/musl/__signbitf.o
+[1424/2132] Generating 32/libm/musl/acos.o
+[1425/2132] Generating 32/libm/musl/logb.o
+[1426/2132] Generating 32/libm/musl/fmaf.o
+[1427/2132] Generating 32/libm/musl/exp2.o
+[1428/2132] Generating 32/libm_hls_s.a
+[1429/2132] Generating 32/libm/musl/nextafter.o
+[1430/2132] Generating 32/libm/musl/nextafterf.o
+[1431/2132] Generating 32/libm/musl/lrintf.o
+[1432/2132] Generating 32/libm/musl/lrint.o
+[1433/2132] Generating 32/libm/musl/jn.o
+[1434/2132] Generating 32/libm/musl/lround.o
+[1435/2132] Generating 32/libm/musl/modff.o
+[1436/2132] Generating 32/libm/musl/nanf.o
+[1437/2132] Generating 32/libm/musl/nearbyintf.o
+[1438/2132] Generating 32/libm/musl/nearbyint.o
+[1439/2132] Generating 32/libm/musl/rint.o
+[1440/2132] Generating 32/libm/musl/nan.o
+[1441/2132] Generating 32/libm/musl/remquof.o
+[1442/2132] Generating 32/libm/musl/jnf.o
+[1443/2132] Generating 32/softfloat/nans.o
+[1444/2132] Generating 32/softfloat/nan.o
+[1445/2132] Generating 32/softfloat/isnormal.o
+[1446/2132] Generating 32/libm/musl/powf.o
+[1447/2132] Generating 32/libm/musl/remainderf.o
+[1448/2132] Generating 32/libm/musl/remainder.o
+[1449/2132] Generating 32/libm/musl/pow.o
+[1450/2132] Generating 32/libm/musl/round.o
+[1451/2132] Generating 32/libm/musl/scalbln.o
+[1452/2132] Generating 32/libm/musl/scalblnf.o
+[1453/2132] Generating 32/libm/musl/scalbn.o
+[1454/2132] Generating 32/libm/musl/remquo.o
+[1455/2132] Generating 32/libm/musl/rintf.o
+[1456/2132] Generating 32/libm/musl/roundf.o
+[1457/2132] Generating 32/libm/musl/scalb.o
+[1458/2132] Generating 32/libm/musl/scalbf.o
+[1459/2132] Generating 32/libm/musl/scalbnf.o
+[1460/2132] Generating 32/libm/musl/sinhf.o
+[1461/2132] Generating 32/libm/musl/sqrt.o
+[1462/2132] Generating 32/libm/musl/sqrt_data.o
+[1463/2132] Generating 32/libm/musl/significand.o
+[1464/2132] Generating 32/libm/musl/significandf.o
+[1465/2132] Generating 32/libm/musl/sin.o
+[1466/2132] Generating 32/libm/musl/sincos.o
+[1467/2132] Generating 32/libm/musl/truncf.o
+[1468/2132] Generating 32/libm/musl/sinh.o
+[1469/2132] Generating 32/libm/musl/trunc.o
+[1470/2132] Generating 32/libm/newlib/e_sqrt.o
+[1471/2132] Generating 32/libm/musl/sincosf.o
+[1472/2132] Generating 32/libm/musl/sinf.o
+[1473/2132] Generating 32/libm/musl/sqrtf.o
+[1474/2132] Generating 32/libm/musl/tan.o
+[1475/2132] Generating 32/libm/musl/tgammaf.o
+[1476/2132] Generating 32/libm/musl/tanf.o
+[1477/2132] Generating 32/libm/musl/tanh.o
+[1478/2132] Generating 32/libm/musl/tanhf.o
+[1479/2132] Generating 32/libm/newlib/s_fabs.o
+[1480/2132] Generating 32/libm/newlib/s_finite.o
+[1481/2132] Generating 32/libm/musl/tgamma.o
+[1482/2132] Generating 32/libm/newlib/s_copysign.o
+[1483/2132] Generating 32/libm/newlib/ef_sqrt.o
+[1484/2132] Generating 32/libm/newlib/ef_rem_pio2.o
+[1485/2132] Generating 32/libm_musl.a
+[1486/2132] Generating 32/libm/newlib/ef_pow.o
+[1487/2132] Generating 32/libm/newlib/sf_copysign.o
+[1488/2132] Generating 32/libm/newlib/sf_finite.o
+[1489/2132] Generating 32/libm/newlib/kf_tan.o
+[1490/2132] Generating 32/libm/newlib/sf_cos.o
+[1491/2132] Generating 32/libm/newlib/sf_fabs.o
+[1492/2132] Generating 32/libm/newlib/sf_sincos.o
+[1493/2132] Generating 32/libm/newlib/s_fpclassify.o
+[1494/2132] Generating 32/libm/newlib/sf_fpclassify.o
+[1495/2132] Generating 32/libm/newlib/sf_sin.o
+[1496/2132] Generating 32/libm/newlib/sf_tan.o
+[1497/2132] Generating 32/softfloat/huge_val.o
+[1498/2132] Generating 32/softfloat/inf.o
+[1499/2132] Generating 32/softfloat/fpclassify.o
+[1500/2132] Generating 32/softfloat/islessequal.o
+[1501/2132] Generating 32/softfloat/infinity.o
+[1502/2132] Generating 32/softfloat/isfinite.o
+[1503/2132] Generating 32/softfloat/isgreaterequal.o
+[1504/2132] Generating x32/assert.o
+[1505/2132] Generating 32/softfloat/isless.o
+[1506/2132] Generating 32/softfloat/isgreater.o
+[1507/2132] Generating 32/softfloat/islessgreater.o
+[1508/2132] Generating 32/softfloat/isinf.o
+[1509/2132] Generating 32/libm/newlib/kf_rem_pio2.o
+[1510/2132] Generating 32/softfloat/islessequal_s.o
+[1511/2132] Generating 32/softfloat/isnan.o
+[1512/2132] Generating 32/softfloat/isinf_s.o
+[1513/2132] Generating 32/softfloat/isless_s.o
+[1514/2132] Generating 32/softfloat/huge_val_s.o
+[1515/2132] Generating 32/softfloat/inf_s.o
+[1516/2132] Generating 32/libm_newlib.a
+[1517/2132] Generating 32/softfloat/infinity_s.o
+[1518/2132] Generating 32/softfloat/fpclassify_s.o
+[1519/2132] Generating 32/softfloat/signbit.o
+[1520/2132] Generating 32/softfloat/isfinite_s.o
+[1521/2132] Generating 32/softfloat/isgreaterequal_s.o
+[1522/2132] Generating 32/softfloat/isnan_s.o
+[1523/2132] Generating 32/softfloat/signbit_s.o
+[1524/2132] Generating 32/softfloat/islessgreater_s.o
+[1525/2132] Generating 32/softfloat/isnormal_s.o
+[1526/2132] Generating 32/softfloat/nan_s.o
+[1527/2132] Generating 32/softfloat/nans_s.o
+[1528/2132] Generating 32/softfloat/isgreater_s.o
+[1529/2132] Generating 32/softint/divsi3as.o
+[1530/2132] Generating 32/softint/divsi3.o
+[1531/2132] Generating 32/softint/divdi3nr6432_nr1.o
+[1532/2132] Generating 32/softint/divdi3nr_nr1.o
+[1533/2132] Generating 32/softint/divdi36432.o
+[1534/2132] Generating 32/softint/divsi3nr_nr1.o
+[1535/2132] Generating 32/libsoftintnr1.a
+[1536/2132] Generating 32/softint/divdi3.o
+[1537/2132] Generating x32/builtins/infinity.o
+[1538/2132] Generating 32/softint/divdi3as.o
+[1539/2132] Generating x32/builtins/huge_val.o
+[1540/2132] Generating 32/libsoftintNR.a
+[1541/2132] Generating x32/builtins/inf.o
+[1542/2132] Generating x32/builtins/nan.o
+[1543/2132] Generating x32/builtins/islessgreater.o
+[1544/2132] Generating x32/builtins/puts.o
+[1545/2132] Generating 32/softint/divdi3nr6432_nr2.o
+[1546/2132] Generating 32/softint/divdi3as6432.o
+[1547/2132] Generating x32/builtins/nans.o
+[1548/2132] Generating 32/softint/divdi3nr_nr2.o
+[1549/2132] Generating 32/libsoftintas.a
+[1550/2132] Generating x32/mul32.o
+[1551/2132] Generating x32/builtins/signbit.o
+[1552/2132] Generating x32/builtins/bswap32.o
+[1553/2132] Generating x32/builtins/islessequal.o
+[1554/2132] Generating x32/softcomplex/divdc3.o
+[1555/2132] Generating x32/builtins/isfinite.o
+[1556/2132] Generating x32/builtins/isgreater.o
+[1557/2132] Generating x32/string/memchr.o
+[1558/2132] Generating 32/softint/divsi3nr_nr2.o
+[1559/2132] Generating x32/string/bzero.o
+[1560/2132] Generating x32/builtins/isgreaterequal.o
+[1561/2132] Generating 32/libsoftintnr2.a
+[1562/2132] Generating x32/builtins/isinf.o
+[1563/2132] Generating x32/builtins/isnan.o
+[1564/2132] Generating x32/builtins/isless.o
+[1565/2132] Generating x32/string/bcopy.o
+[1566/2132] Generating x32/builtins/isnormal.o
+[1567/2132] Generating x32/mul64.o
+[1568/2132] Generating x32/string/memcmp.o
+[1569/2132] Generating x32/softcomplex/divsc3.o
+[1570/2132] Generating x32/string/memmove.o
+[1571/2132] Generating x32/string/stpcpy.o
+[1572/2132] Generating x32/string/rawmemchr.o
+[1573/2132] Generating x32/string/memrchr.o
+[1574/2132] Generating x32/string/memcpy.o
+[1575/2132] Generating x32/string/mempcpy.o
+[1576/2132] Generating x32/string/memset.o
+[1577/2132] Generating x32/string/stpncpy.o
+[1578/2132] Generating x32/string/strcasecmp.o
+[1579/2132] Generating x32/string/strchrnul.o
+[1580/2132] Generating x32/string/strchr.o
+[1581/2132] Generating x32/string/strcat.o
+[1582/2132] Generating x32/string/strcasestr.o
+[1583/2132] Generating x32/string/strcmp.o
+[1584/2132] Generating x32/string/strcpy.o
+[1585/2132] Generating x32/string/strndup.o
+[1586/2132] Generating x32/string/strdup.o
+[1587/2132] Generating x32/string/strlen.o
+[1588/2132] Generating x32/string/strcspn.o
+[1589/2132] Generating x32/string/strncat.o
+[1590/2132] Generating x32/string/strncasecmp.o
+[1591/2132] Generating x32/string/strncpy.o
+[1592/2132] Generating x32/string/strspn.o
+[1593/2132] Generating x32/string/strncmp.o
+[1594/2132] Generating x32/string/strnlen.o
+[1595/2132] Generating x32/string/strpbrk.o
+[1596/2132] Generating x32/libm/newlib/ef_remainder.o
+[1597/2132] Generating x32/libm/newlib/ef_scalb.o
+[1598/2132] Generating x32/string/strrchr.o
+[1599/2132] Generating x32/libm/newlib/ef_sinh.o
+[1600/2132] Generating x32/string/strsep.o
+[1601/2132] Generating x32/string/strstr.o
+[1602/2132] Generating x32/string/strtok.o
+[1603/2132] Generating x32/libm/hls/s_copysign.o
+[1604/2132] Generating x32/libm/hls/s_finite.o
+[1605/2132] Generating x32/libm/hls/sf_finite.o
+[1606/2132] Generating x32/libm/hls/s_fabs.o
+[1607/2132] Generating x32/libm/hls/sf_copysign.o
+[1608/2132] Generating x32/libm/hls/s_fpclassify.o
+[1609/2132] Generating x32/libm/hls/sf_fabs.o
+[1610/2132] Generating x32/libm/hls/ef_sqrt.o
+[1611/2132] Generating x32/libm/hls/sf_fpclassify.o
+[1612/2132] Generating x32/libm/hls/t_copysign.o
+[1613/2132] Generating x32/libm/hls/t_fabs.o
+[1614/2132] Generating x32/libm/newlib/e_atan2.o
+[1615/2132] Generating x32/libm/hls/t_finite.o
+[1616/2132] Generating x32/libm/newlib/e_acosh.o
+[1617/2132] Generating x32/libm/newlib/e_asin.o
+[1618/2132] Generating x32/libm/newlib/e_acos.o
+[1619/2132] Generating x32/libm/newlib/e_cosh.o
+[1620/2132] Generating x32/libm/hls/e_sqrt.o
+[1621/2132] Generating x32/libm/newlib/e_atanh.o
+[1622/2132] Generating x32/libm/newlib/e_exp.o
+[1623/2132] Generating x32/libm/newlib/e_j1.o
+[1624/2132] Generating x32/libm/newlib/e_fmod.o
+[1625/2132] Generating x32/libm/newlib/e_jn.o
+[1626/2132] Generating x32/libm/newlib/e_hypot.o
+[1627/2132] Generating x32/libm/newlib/e_log.o
+[1628/2132] Generating x32/libm/newlib/e_j0.o
+[1629/2132] Generating x32/libm/newlib/e_remainder.o
+[1630/2132] Generating x32/libm/newlib/e_log10.o
+[1631/2132] Generating x32/libm/newlib/e_rem_pio2.o
+[1632/2132] Generating x32/libm/newlib/e_sinh.o
+[1633/2132] Generating x32/libm/newlib/ef_cosh.o
+[1634/2132] Generating x32/libm/newlib/e_pow.o
+[1635/2132] Generating x32/libm/newlib/e_tgamma.o
+[1636/2132] Generating x32/libm/newlib/ef_hypot.o
+[1637/2132] Generating x32/libm/newlib/ef_acosh.o
+[1638/2132] Generating x32/libm/newlib/ef_acos.o
+[1639/2132] Generating x32/libm/newlib/ef_asin.o
+[1640/2132] Generating x32/libm/newlib/ef_atanh.o
+[1641/2132] Generating x32/libm/newlib/ef_fmod.o
+[1642/2132] Generating x32/libm/newlib/ef_atan2.o
+[1643/2132] Generating x32/libm/hls/sf_cos.o
+[1644/2132] Generating x32/libm/newlib/ef_exp.o
+[1645/2132] Generating x32/libm/newlib/s_expm1.o
+[1646/2132] Generating x32/libm/newlib/s_fdim.o
+[1647/2132] Generating x32/libm/newlib/ef_j0.o
+[1648/2132] Generating x32/libm/newlib/s_erf.o
+[1649/2132] Generating x32/libm/hls/sf_sin.o
+[1650/2132] Generating x32/libm/newlib/ef_j1.o
+[1651/2132] Generating x32/libm/newlib/ef_jn.o
+[1652/2132] Generating x32/libm/newlib/ef_log.o
+[1653/2132] Generating x32/libm/newlib/ef_log10.o
+[1654/2132] Generating x32/libm/newlib/ef_tgamma.o
+[1655/2132] Generating x32/libm/newlib/k_tan.o
+[1656/2132] Generating x32/libm/hls/sf_sincos.o
+[1657/2132] Generating x32/libm/hls/sf_tan.o
+[1658/2132] Generating x32/libm/newlib/k_cos.o
+[1659/2132] Generating x32/libm/hls/s_fabs_s.o
+[1660/2132] Generating x32/libm/newlib/k_sin.o
+[1661/2132] Generating x32/libm/newlib/erf_lgamma.o
+[1662/2132] Generating x32/libm/newlib/er_lgamma.o
+[1663/2132] Generating x32/libm/newlib/kf_sin.o
+[1664/2132] Generating x32/libm/newlib/kf_cos.o
+[1665/2132] Generating x32/libm/newlib/s_asinh.o
+[1666/2132] Generating x32/libm/newlib/s_ceil.o
+[1667/2132] Generating x32/libm/newlib/s_atan.o
+[1668/2132] Generating x32/libm/newlib/s_cbrt.o
+[1669/2132] Generating x32/libm/newlib/k_rem_pio2.o
+[1670/2132] Generating x32/libm/newlib/s_cos.o
+[1671/2132] Generating x32/libm/newlib/s_ilogb.o
+[1672/2132] Generating x32/libm/newlib/s_ldexp.o
+[1673/2132] Generating x32/libm/newlib/s_fmax.o
+[1674/2132] Generating x32/libm/newlib/s_fmin.o
+[1675/2132] Generating x32/libm/newlib/s_floor.o
+[1676/2132] Generating x32/libm/newlib/s_log1p.o
+[1677/2132] Generating x32/libm/newlib/s_sincos.o
+[1678/2132] Generating x32/libm/newlib/s_frexp.o
+[1679/2132] Generating x32/libm/newlib/s_sin.o
+[1680/2132] Generating x32/libm/newlib/s_logb.o
+[1681/2132] Generating x32/libm/hls/ef_sqrt_s.o
+[1682/2132] Generating x32/libm/newlib/s_rint.o
+[1683/2132] Generating x32/libm/newlib/s_nextafter.o
+[1684/2132] Generating x32/libm/newlib/s_modf.o
+[1685/2132] Generating x32/libm/newlib/s_scalbn.o
+[1686/2132] Generating x32/libm/newlib/s_signif.o
+[1687/2132] Generating x32/libm/newlib/s_tan.o
+[1688/2132] Generating x32/libm/newlib/sf_ceil.o
+[1689/2132] Generating x32/libm/newlib/s_tanh.o
+[1690/2132] Generating x32/libm/newlib/sf_expm1.o
+[1691/2132] Generating x32/libm/newlib/sf_asinh.o
+[1692/2132] Generating x32/libm/newlib/sf_atan.o
+[1693/2132] Generating x32/libm/newlib/sf_erf.o
+[1694/2132] Generating x32/libm/newlib/sf_logb.o
+[1695/2132] Generating x32/libm/newlib/sf_cbrt.o
+[1696/2132] Generating x32/libm/newlib/sf_log1p.o
+[1697/2132] Generating x32/libm/newlib/sf_fdim.o
+[1698/2132] Generating x32/libm/hls_ext/ef_pow.o
+[1699/2132] Generating x32/libm/newlib/sf_fmax.o
+[1700/2132] Generating x32/libm/newlib/sf_fmin.o
+[1701/2132] Generating x32/libm/newlib/sf_frexp.o
+[1702/2132] Generating x32/libm/newlib/sf_floor.o
+[1703/2132] Generating x32/libm/newlib/sf_ilogb.o
+[1704/2132] Generating x32/libm/newlib/sf_ldexp.o
+[1705/2132] Generating x32/libm/hls/e_sqrt_s.o
+[1706/2132] Generating x32/libm/newlib/sf_modf.o
+[1707/2132] Generating x32/libm/newlib/w_acosh.o
+[1708/2132] Generating x32/libm/newlib/w_atan2.o
+[1709/2132] Generating x32/libm/newlib/sf_nextafter.o
+[1710/2132] Generating x32/libm/newlib/sf_signif.o
+[1711/2132] Generating x32/libm/newlib/sf_scalbn.o
+[1712/2132] Generating x32/libm/newlib/sf_rint.o
+[1713/2132] Generating x32/libm/newlib/sf_tanh.o
+[1714/2132] Generating x32/libm/newlib/w_acos.o
+[1715/2132] Generating x32/libm/newlib/w_asin.o
+[1716/2132] Generating x32/libm/newlib/w_cosh.o
+[1717/2132] Generating x32/libm/newlib/w_atanh.o
+[1718/2132] Generating x32/libm/newlib/w_j1.o
+[1719/2132] Generating 32/memmgr.o
+[1720/2132] Generating x32/libm/newlib/w_j0.o
+[1721/2132] Generating x32/libm/newlib/w_drem.o
+[1722/2132] Generating x32/libm/newlib/w_exp.o
+[1723/2132] Generating x32/libm/newlib/w_exp2.o
+[1724/2132] Generating x32/libm/newlib/w_hypot.o
+[1725/2132] Generating x32/libm/newlib/w_fmod.o
+[1726/2132] Generating x32/libm/newlib/w_jn.o
+[1727/2132] Generating x32/libm/newlib/w_remainder.o
+[1728/2132] Generating x32/libm/newlib/w_sinh.o
+[1729/2132] Generating x32/libm/newlib/w_sqrt.o
+[1730/2132] Generating x32/libm/newlib/w_log.o
+[1731/2132] Generating x32/libm/newlib/w_log10.o
+[1732/2132] Generating x32/libm/newlib/w_pow.o
+[1733/2132] Generating x32/libm/newlib/wf_cosh.o
+[1734/2132] Generating x32/libm/newlib/wf_atanh.o
+[1735/2132] Generating 32/libbambu.a
+[1736/2132] Generating x32/libm/newlib/w_tgamma.o
+[1737/2132] Generating x32/libm/newlib/wf_acos.o
+[1738/2132] Generating x32/libm/newlib/wf_acosh.o
+[1739/2132] Generating x32/libm/newlib/wf_asin.o
+[1740/2132] Generating x32/libm/newlib/wf_atan2.o
+[1741/2132] Generating x32/libm/newlib/wf_drem.o
+[1742/2132] Generating x32/libm/newlib/wf_exp.o
+[1743/2132] Generating x32/libm/newlib/wf_log.o
+[1744/2132] Generating x32/libm/newlib/wf_log10.o
+[1745/2132] Generating x32/libm/newlib/wf_fmod.o
+[1746/2132] Generating x32/libm/newlib/wf_exp2.o
+[1747/2132] Generating x32/libm/newlib/wf_j0.o
+[1748/2132] Generating x32/libm/newlib/wf_j1.o
+[1749/2132] Generating x32/libm/newlib/wf_jn.o
+[1750/2132] Generating x32/libm/newlib/wf_log2.o
+[1751/2132] Generating x32/libm/newlib/wf_hypot.o
+[1752/2132] Generating x32/libm/newlib/ef_acos_s.o
+[1753/2132] Generating x32/libm/newlib/wf_pow.o
+[1754/2132] Generating x32/libm/newlib/wf_sinh.o
+[1755/2132] Generating x32/libm/newlib/wf_remainder.o
+[1756/2132] Generating x32/libm/newlib/wf_sqrt.o
+[1757/2132] Generating x32/libm/newlib/ef_acosh_s.o
+[1758/2132] Generating x32/libm/newlib/wf_tgamma.o
+[1759/2132] Generating x32/libm/newlib/wr_lgamma.o
+[1760/2132] Generating x32/libm/newlib/wr_gamma.o
+[1761/2132] Generating x32/libm/newlib/wrf_gamma.o
+[1762/2132] Generating x32/libm/hls/s_copysign_s.o
+[1763/2132] Generating x32/libm/newlib/wrf_lgamma.o
+[1764/2132] Generating x32/libm/hls/t_copysign_s.o
+[1765/2132] Generating x32/libm/hls/s_finite_s.o
+[1766/2132] Generating x32/libm/hls/s_fpclassify_s.o
+[1767/2132] Generating x32/libm/hls/sf_finite_s.o
+[1768/2132] Generating x32/libm_hls.a
+[1769/2132] Generating x32/libm/hls/sf_fpclassify_s.o
+[1770/2132] Generating x32/libm/hls/sf_copysign_s.o
+[1771/2132] Generating x32/libm/hls/sf_fabs_s.o
+[1772/2132] Generating x32/libm/newlib/e_exp_s.o
+[1773/2132] Generating x32/libm/newlib/e_hypot_s.o
+[1774/2132] Generating x32/libm/hls/t_finite_s.o
+[1775/2132] Generating x32/libm/newlib/e_acosh_s.o
+[1776/2132] Generating x32/libm/hls/t_fabs_s.o
+[1777/2132] Generating x32/libm/newlib/e_acos_s.o
+[1778/2132] Generating x32/libm/newlib/e_asin_s.o
+[1779/2132] Generating x32/libm/newlib/e_fmod_s.o
+[1780/2132] Generating x32/libm/newlib/e_atan2_s.o
+[1781/2132] Generating x32/libm/newlib/e_cosh_s.o
+[1782/2132] Generating x32/libm/newlib/e_atanh_s.o
+[1783/2132] Generating x32/libm/newlib/ef_tgamma_s.o
+[1784/2132] Generating x32/libm/newlib/e_j0_s.o
+[1785/2132] Generating x32/libm/newlib/e_j1_s.o
+[1786/2132] Generating x32/libm/newlib/e_log_s.o
+[1787/2132] Generating x32/libm/newlib/e_log10_s.o
+[1788/2132] Generating x32/libm/newlib/er_lgamma_s.o
+[1789/2132] Generating x32/libm/newlib/e_pow_s.o
+[1790/2132] Generating x32/libm/newlib/e_jn_s.o
+[1791/2132] Generating x32/libm/newlib/e_rem_pio2_s.o
+[1792/2132] Generating x32/libm/newlib/e_remainder_s.o
+[1793/2132] Generating x32/libm/newlib/e_sinh_s.o
+[1794/2132] Generating x32/libm/newlib/e_tgamma_s.o
+[1795/2132] Generating x32/libm/newlib/ef_asin_s.o
+[1796/2132] Generating x32/libm/newlib/ef_hypot_s.o
+[1797/2132] Generating x32/libm/newlib/ef_j0_s.o
+[1798/2132] Generating x32/libm/newlib/ef_atan2_s.o
+[1799/2132] Generating x32/libm/newlib/ef_cosh_s.o
+[1800/2132] Generating x32/libm/newlib/ef_atanh_s.o
+[1801/2132] Generating x32/libm/newlib/ef_exp_s.o
+[1802/2132] Generating x32/libm/newlib/ef_fmod_s.o
+[1803/2132] Generating x32/libm/newlib/kf_cos_s.o
+[1804/2132] Generating x32/libm/newlib/kf_sin_s.o
+[1805/2132] Generating x32/libm/newlib/ef_j1_s.o
+[1806/2132] Generating x32/libm/newlib/ef_log10_s.o
+[1807/2132] Generating x32/libm/newlib/ef_log_s.o
+[1808/2132] Generating x32/libm/newlib/ef_remainder_s.o
+[1809/2132] Generating x32/libm/newlib/ef_scalb_s.o
+[1810/2132] Generating x32/libm/newlib/ef_jn_s.o
+[1811/2132] Generating x32/libm/newlib/ef_sinh_s.o
+[1812/2132] Generating 32/softfloat/softfloat.o
+[1813/2132] Generating x32/libm/hls/sf_cos_s.o
+[1814/2132] Generating x32/libm/newlib/wf_tgamma_s.o
+[1815/2132] Generating 32/libsoftfloat.a
+[1816/2132] Generating x32/libm/newlib/wr_gamma_s.o
+[1817/2132] Generating x32/libm/hls/sf_sin_s.o
+[1818/2132] Generating 32/softfloat/softfloat_s.o
+[1819/2132] Generating x32/libm/newlib/k_cos_s.o
+[1820/2132] Generating x32/libm/newlib/erf_lgamma_s.o
+[1821/2132] Generating x32/libm/newlib/k_sin_s.o
+[1822/2132] Generating x32/libm/hls/sf_sincos_s.o
+[1823/2132] Generating x32/libm/hls/sf_tan_s.o
+[1824/2132] Generating 32/libsoftfloat_s.a
+[1825/2132] Generating x32/libm/newlib/k_tan_s.o
+[1826/2132] Generating x32/libm/newlib/s_asinh_s.o
+[1827/2132] Generating x32/libm/newlib/s_expm1_s.o
+[1828/2132] Generating x32/libm/newlib/s_atan_s.o
+[1829/2132] Generating x32/libm/newlib/s_cbrt_s.o
+[1830/2132] Generating x32/libm/newlib/s_cos_s.o
+[1831/2132] Generating x32/libm/newlib/s_fmax_s.o
+[1832/2132] Generating x32/libm/newlib/k_rem_pio2_s.o
+[1833/2132] Generating x32/libm/newlib/s_ceil_s.o
+[1834/2132] Generating x32/libm/newlib/s_fmin_s.o
+[1835/2132] Generating x32/libm/newlib/s_frexp_s.o
+[1836/2132] Generating x32/libm/newlib/s_floor_s.o
+[1837/2132] Generating x32/libm/newlib/s_fdim_s.o
+[1838/2132] Generating x32/libm/newlib/s_ldexp_s.o
+[1839/2132] Generating x32/libm/newlib/s_erf_s.o
+[1840/2132] Generating x32/libm/newlib/s_logb_s.o
+[1841/2132] Generating x32/libm/newlib/s_log1p_s.o
+[1842/2132] Generating x32/libm/newlib/s_ilogb_s.o
+[1843/2132] Generating x32/libm/newlib/s_modf_s.o
+[1844/2132] Generating x32/libm/newlib/s_rint_s.o
+[1845/2132] Generating x32/libm/newlib/s_signif_s.o
+[1846/2132] Generating x32/libm/newlib/s_nextafter_s.o
+[1847/2132] Generating x32/libm/newlib/s_sin_s.o
+[1848/2132] Generating x32/libm/newlib/s_scalbn_s.o
+[1849/2132] Generating x32/libm/newlib/s_tanh_s.o
+[1850/2132] Generating x32/libm/newlib/s_tan_s.o
+[1851/2132] Generating x32/libm/newlib/sf_asinh_s.o
+[1852/2132] Generating x32/libm/newlib/s_sincos_s.o
+[1853/2132] Generating x32/libm/newlib/sf_expm1_s.o
+[1854/2132] Generating x32/libm/newlib/sf_fdim_s.o
+[1855/2132] Generating x32/libm/newlib/sf_atan_s.o
+[1856/2132] Generating x32/libm/newlib/sf_cbrt_s.o
+[1857/2132] Generating x32/libm/newlib/sf_ceil_s.o
+[1858/2132] Generating x32/libm/newlib/sf_floor_s.o
+[1859/2132] Generating x32/libm/newlib/sf_logb_s.o
+[1860/2132] Generating x32/libm/newlib/sf_fmax_s.o
+[1861/2132] Generating x32/libm/newlib/sf_log1p_s.o
+[1862/2132] Generating x32/libm/newlib/sf_frexp_s.o
+[1863/2132] Generating x32/libm/newlib/sf_ilogb_s.o
+[1864/2132] Generating x32/libm/newlib/sf_fmin_s.o
+[1865/2132] Generating x32/libm/newlib/sf_erf_s.o
+[1866/2132] Generating x32/libm/newlib/sf_ldexp_s.o
+[1867/2132] Generating x32/libm/newlib/w_acos_s.o
+[1868/2132] Generating x32/libm/newlib/w_acosh_s.o
+[1869/2132] Generating x32/libm/newlib/sf_nextafter_s.o
+[1870/2132] Generating x32/libm/newlib/sf_modf_s.o
+[1871/2132] Generating x32/libm/newlib/sf_rint_s.o
+[1872/2132] Generating x32/libm/newlib/sf_scalbn_s.o
+[1873/2132] Generating x32/libm/newlib/sf_signif_s.o
+[1874/2132] Generating x32/libm/newlib/sf_tanh_s.o
+[1875/2132] Generating x32/libm/newlib/w_fmod_s.o
+[1876/2132] Generating x32/libm/newlib/w_asin_s.o
+[1877/2132] Generating x32/libm/newlib/w_exp_s.o
+[1878/2132] Generating x32/libm/newlib/w_hypot_s.o
+[1879/2132] Generating x32/libm/newlib/w_atan2_s.o
+[1880/2132] Generating x32/libm/newlib/w_cosh_s.o
+[1881/2132] Generating x32/libm/newlib/w_atanh_s.o
+[1882/2132] Generating x32/libm/newlib/w_exp2_s.o
+[1883/2132] Generating x32/libm/newlib/w_drem_s.o
+[1884/2132] Generating x32/libm/newlib/w_pow_s.o
+[1885/2132] Generating x32/libm/hls_ext/ef_pow_s.o
+[1886/2132] Generating x32/libm/newlib/w_j0_s.o
+[1887/2132] Generating x32/libm/newlib/w_remainder_s.o
+[1888/2132] Generating x32/libm/newlib/w_sinh_s.o
+[1889/2132] Generating x32/libm/newlib/w_jn_s.o
+[1890/2132] Generating x32/libm/newlib/w_j1_s.o
+[1891/2132] Generating x32/libm/newlib/w_log_s.o
+[1892/2132] Generating x32/libm/newlib/wf_atanh_s.o
+[1893/2132] Generating x32/libm/newlib/w_log10_s.o
+[1894/2132] Generating x32/libm/newlib/wf_cosh_s.o
+[1895/2132] Generating x32/libm/newlib/w_sqrt_s.o
+[1896/2132] Generating x32/libm/newlib/wf_acos_s.o
+[1897/2132] Generating x32/libm/newlib/w_tgamma_s.o
+[1898/2132] Generating x32/libm/newlib/wf_acosh_s.o
+[1899/2132] Generating x32/libm/newlib/wf_atan2_s.o
+[1900/2132] Generating x32/libm/newlib/wf_asin_s.o
+[1901/2132] Generating x32/libm/newlib/wf_drem_s.o
+[1902/2132] Generating x32/libm/newlib/wf_j1_s.o
+[1903/2132] Generating x32/libm/newlib/wf_exp2_s.o
+[1904/2132] Generating x32/libm/newlib/wf_fmod_s.o
+[1905/2132] Generating x32/libm/newlib/wf_jn_s.o
+[1906/2132] Generating x32/libm/newlib/wf_exp_s.o
+[1907/2132] Generating x32/libm/newlib/wf_j0_s.o
+[1908/2132] Generating x32/libm/newlib/wf_hypot_s.o
+[1909/2132] Generating x32/libm/newlib/wf_log10_s.o
+[1910/2132] Generating x32/libm/musl/__fpclassifyf.o
+[1911/2132] Generating x32/libm/newlib/wf_log2_s.o
+[1912/2132] Generating x32/libm/musl/__fpclassify.o
+[1913/2132] Generating x32/libm/newlib/wf_pow_s.o
+[1914/2132] Generating x32/libm/newlib/wf_log_s.o
+[1915/2132] Generating x32/libm/newlib/wf_sinh_s.o
+[1916/2132] Generating x32/libm/newlib/wf_remainder_s.o
+[1917/2132] Generating x32/libm/newlib/wf_sqrt_s.o
+[1918/2132] Generating x32/libm/newlib/wr_lgamma_s.o
+[1919/2132] Generating x32/libm/musl/atan2f.o
+[1920/2132] Generating x32/libm/musl/atan2.o
+[1921/2132] Generating x32/libm/newlib/wrf_gamma_s.o
+[1922/2132] Generating x32/libm/musl/__cos.o
+[1923/2132] Generating x32/libm/newlib/wrf_lgamma_s.o
+[1924/2132] Generating x32/libm/musl/__cosdf.o
+[1925/2132] Generating x32/libm/musl/__signbit.o
+[1926/2132] Generating x32/libm/musl/acos.o
+[1927/2132] Generating x32/libm/musl/__signbitf.o
+[1928/2132] Generating x32/libm/musl/__sindf.o
+[1929/2132] Generating x32/libm_hls_s.a
+[1930/2132] Generating x32/libm/musl/__sin.o
+[1931/2132] Generating x32/libm/musl/acosf.o
+[1932/2132] Generating x32/libm/musl/acosh.o
+[1933/2132] Generating x32/libm/musl/acoshf.o
+[1934/2132] Generating x32/libm/musl/expm1.o
+[1935/2132] Generating x32/libm/musl/asin.o
+[1936/2132] Generating x32/libm/musl/__rem_pio2f.o
+[1937/2132] Generating x32/libm/musl/expm1f.o
+[1938/2132] Generating x32/libm/musl/asinh.o
+[1939/2132] Generating x32/libm/musl/asinhf.o
+[1940/2132] Generating x32/libm/musl/asinf.o
+[1941/2132] Generating x32/libm/musl/ceilf.o
+[1942/2132] Generating x32/libm/musl/atan.o
+[1943/2132] Generating x32/libm/musl/atanf.o
+[1944/2132] Generating x32/libm/musl/__rem_pio2.o
+[1945/2132] Generating x32/libm/musl/atanh.o
+[1946/2132] Generating x32/libm/musl/copysign.o
+[1947/2132] Generating x32/libm/musl/atanhf.o
+[1948/2132] Generating x32/libm/musl/cbrtf.o
+[1949/2132] Generating x32/libm/musl/cbrt.o
+[1950/2132] Generating x32/libm/musl/ceil.o
+[1951/2132] Generating x32/libm/musl/copysignf.o
+[1952/2132] Generating x32/libm/musl/cos.o
+[1953/2132] Generating x32/libm/musl/exp.o
+[1954/2132] Generating x32/libm/musl/coshf.o
+[1955/2132] Generating x32/libm/musl/cosf.o
+[1956/2132] Generating x32/libm/musl/erff.o
+[1957/2132] Generating x32/libm/musl/cosh.o
+[1958/2132] Generating x32/libm/musl/ilogbf.o
+[1959/2132] Generating x32/libm/musl/exp10.o
+[1960/2132] Generating x32/libm/musl/exp10f.o
+[1961/2132] Generating x32/libm/musl/erf.o
+[1962/2132] Generating x32/libm/musl/exp2f.o
+[1963/2132] Generating x32/libm/musl/expf.o
+[1964/2132] Generating x32/libm/musl/fabs.o
+[1965/2132] Generating x32/libm/musl/j0.o
+[1966/2132] Generating x32/libm/musl/exp2.o
+[1967/2132] Generating x32/libm/musl/fabsf.o
+[1968/2132] Generating x32/libm/musl/floor.o
+[1969/2132] Generating x32/libm/musl/floorf.o
+[1970/2132] Generating x32/libm/musl/fdim.o
+[1971/2132] Generating x32/libm/musl/finite.o
+[1972/2132] Generating x32/libm/musl/fdimf.o
+[1973/2132] Generating x32/libm/musl/finitef.o
+[1974/2132] Generating x32/libm/musl/fmax.o
+[1975/2132] Generating x32/libm/musl/fmaxf.o
+[1976/2132] Generating x32/libm/musl/fmod.o
+[1977/2132] Generating x32/libm/musl/fmaf.o
+[1978/2132] Generating x32/libm/musl/fmin.o
+[1979/2132] Generating x32/libm/musl/ldexp.o
+[1980/2132] Generating x32/libm/musl/fmodf.o
+[1981/2132] Generating x32/libm/musl/frexp.o
+[1982/2132] Generating x32/libm/musl/fminf.o
+[1983/2132] Generating x32/libm/musl/ldexpf.o
+[1984/2132] Generating x32/libm/musl/frexpf.o
+[1985/2132] Generating x32/libm/musl/fma.o
+[1986/2132] Generating x32/libm/musl/hypot.o
+[1987/2132] Generating x32/libm/musl/hypotf.o
+[1988/2132] Generating x32/libm/musl/ilogb.o
+[1989/2132] Generating x32/libm/musl/llroundf.o
+[1990/2132] Generating x32/libm/musl/j0f.o
+[1991/2132] Generating x32/libm/musl/log10.o
+[1992/2132] Generating x32/libm/musl/llrint.o
+[1993/2132] Generating x32/libm/musl/log.o
+[1994/2132] Generating x32/libm/musl/logb.o
+[1995/2132] Generating x32/libm/musl/log2f.o
+[1996/2132] Generating x32/libm/musl/j1f.o
+[1997/2132] Generating x32/libm/musl/j1.o
+[1998/2132] Generating x32/libm/musl/llrintf.o
+[1999/2132] Generating x32/libm/musl/llround.o
+[2000/2132] Generating x32/libm/musl/jnf.o
+[2001/2132] Generating x32/libm/musl/lgamma_r.o
+[2002/2132] Generating x32/libm/musl/lgammaf_r.o
+[2003/2132] Generating x32/libm/musl/jn.o
+[2004/2132] Generating x32/libm/musl/modff.o
+[2005/2132] Generating x32/libm/musl/nan.o
+[2006/2132] Generating x32/libm/musl/log10f.o
+[2007/2132] Generating x32/libm/musl/log1p.o
+[2008/2132] Generating x32/libm/musl/log1pf.o
+[2009/2132] Generating x32/libm/musl/logbf.o
+[2010/2132] Generating x32/libm/musl/lrintf.o
+[2011/2132] Generating x32/libm/musl/log2.o
+[2012/2132] Generating x32/libm/musl/lroundf.o
+[2013/2132] Generating x32/libm/musl/modf.o
+[2014/2132] Generating x32/libm/musl/nanf.o
+[2015/2132] Generating x32/libm/musl/lrint.o
+[2016/2132] Generating x32/libm/musl/trunc.o
+[2017/2132] Generating x32/libm/musl/logf.o
+[2018/2132] Generating x32/libm/musl/lround.o
+[2019/2132] Generating x32/libm/musl/powf.o
+[2020/2132] Generating x32/libm/musl/nearbyint.o
+[2021/2132] Generating x32/libm/musl/truncf.o
+[2022/2132] Generating x32/libm/musl/nextafter.o
+[2023/2132] Generating x32/libm/musl/nearbyintf.o
+[2024/2132] Generating x32/libm/musl/remainder.o
+[2025/2132] Generating x32/libm/musl/remainderf.o
+[2026/2132] Generating x32/libm/musl/nextafterf.o
+[2027/2132] Generating x32/libm/musl/round.o
+[2028/2132] Generating x32/libm/musl/rintf.o
+[2029/2132] Generating x32/libm/musl/significand.o
+[2030/2132] Generating x32/libm/musl/roundf.o
+[2031/2132] Generating x32/libm/musl/rint.o
+[2032/2132] Generating x32/libm/musl/remquof.o
+[2033/2132] Generating x32/libm/musl/remquo.o
+[2034/2132] Generating x32/libm/musl/significandf.o
+[2035/2132] Generating x32/libm/musl/scalb.o
+[2036/2132] Generating x32/libm/musl/scalbln.o
+[2037/2132] Generating x32/libm/musl/pow.o
+[2038/2132] Generating x32/libm/musl/scalbf.o
+[2039/2132] Generating x32/libm/musl/scalblnf.o
+[2040/2132] Generating x32/libm/musl/sin.o
+[2041/2132] Generating x32/libm/musl/scalbnf.o
+[2042/2132] Generating x32/libm/musl/scalbn.o
+[2043/2132] Generating x32/libm/musl/sincosf.o
+[2044/2132] Generating x32/libm/musl/sincos.o
+[2045/2132] Generating x32/libm/musl/sinf.o
+[2046/2132] Generating x32/libm/musl/sinhf.o
+[2047/2132] Generating x32/libm/musl/tanf.o
+[2048/2132] Generating x32/libm/musl/sqrt.o
+[2049/2132] Generating x32/libm/musl/tanh.o
+[2050/2132] Generating x32/libm/musl/sqrt_data.o
+[2051/2132] Generating x32/libm/musl/sinh.o
+[2052/2132] Generating x32/libm/musl/sqrtf.o
+[2053/2132] Generating x32/libm/musl/tan.o
+[2054/2132] Generating x32/libm/musl/tanhf.o
+[2055/2132] Generating x32/libm/newlib/s_fabs.o
+[2056/2132] Generating x32/libm/newlib/s_copysign.o
+[2057/2132] Generating x32/libm/newlib/e_sqrt.o
+[2058/2132] Generating x32/libm/musl/tgammaf.o
+[2059/2132] Generating x32/libm/newlib/ef_sqrt.o
+[2060/2132] Generating x32/libm/newlib/kf_tan.o
+[2061/2132] Generating x32/libm/newlib/sf_fpclassify.o
+[2062/2132] Generating x32/libm/musl/tgamma.o
+[2063/2132] Generating x32/libm/newlib/s_finite.o
+[2064/2132] Generating x32/libm/newlib/ef_pow.o
+[2065/2132] Generating x32/libm/newlib/ef_rem_pio2.o
+[2066/2132] Generating x32/libm/newlib/sf_copysign.o
+[2067/2132] Generating x32/libm_musl.a
+[2068/2132] Generating x32/libm/newlib/sf_fabs.o
+[2069/2132] Generating x32/libm/newlib/sf_cos.o
+[2070/2132] Generating x32/libm/newlib/s_fpclassify.o
+[2071/2132] Generating x32/libm/newlib/kf_rem_pio2.o
+[2072/2132] Generating x32/libm/newlib/sf_finite.o
+[2073/2132] Generating x32/libm/newlib/sf_sin.o
+[2074/2132] Generating x32/libm/newlib/sf_tan.o
+[2075/2132] Generating x32/softfloat/isless.o
+[2076/2132] Generating x32/softfloat/fpclassify.o
+[2077/2132] Generating x32/libm/newlib/sf_sincos.o
+[2078/2132] Generating x32/softfloat/isfinite.o
+[2079/2132] Generating x32/softfloat/huge_val.o
+[2080/2132] Generating x32/softfloat/infinity.o
+[2081/2132] Generating x32/softfloat/isgreater.o
+[2082/2132] Generating x32/softfloat/isgreaterequal.o
+[2083/2132] Generating x32/softfloat/inf.o
+[2084/2132] Generating x32/softfloat/isinf.o
+[2085/2132] Generating x32/softfloat/huge_val_s.o
+[2086/2132] Generating x32/libm_newlib.a
+[2087/2132] Generating x32/softfloat/islessgreater.o
+[2088/2132] Generating x32/softfloat/fpclassify_s.o
+[2089/2132] Generating x32/softfloat/islessequal.o
+[2090/2132] Generating x32/softfloat/isnan.o
+[2091/2132] Generating x32/softfloat/isnormal.o
+[2092/2132] Generating x32/softfloat/nan.o
+[2093/2132] Generating x32/softfloat/islessequal_s.o
+[2094/2132] Generating x32/softfloat/nans.o
+[2095/2132] Generating x32/softfloat/islessgreater_s.o
+[2096/2132] Generating x32/softfloat/isfinite_s.o
+[2097/2132] Generating x32/softint/divdi3nr6432_nr2.o
+[2098/2132] Generating x32/softfloat/infinity_s.o
+[2099/2132] Generating x32/softfloat/isnan_s.o
+[2100/2132] Generating x32/softfloat/signbit.o
+[2101/2132] Generating x32/softfloat/inf_s.o
+[2102/2132] Generating x32/softfloat/isgreater_s.o
+[2103/2132] Generating x32/softfloat/isgreaterequal_s.o
+[2104/2132] Generating x32/softint/divsi3nr_nr1.o
+[2105/2132] Generating x32/softfloat/isinf_s.o
+[2106/2132] Generating x32/softfloat/nan_s.o
+[2107/2132] Generating x32/softfloat/isless_s.o
+[2108/2132] Generating x32/softfloat/isnormal_s.o
+[2109/2132] Generating x32/softfloat/signbit_s.o
+[2110/2132] Generating x32/softfloat/nans_s.o
+[2111/2132] Generating x32/softint/divsi3.o
+[2112/2132] Generating x32/softint/divdi36432.o
+[2113/2132] Generating x32/softint/divdi3as6432.o
+[2114/2132] Generating x32/softint/divsi3as.o
+[2115/2132] Generating x32/softint/divdi3nr6432_nr1.o
+[2116/2132] Generating x32/softint/divdi3nr_nr1.o
+[2117/2132] Generating x32/libsoftintnr1.a
+[2118/2132] Generating x32/softint/divdi3as.o
+[2119/2132] Generating x32/libsoftintas.a
+[2120/2132] Generating x32/softint/divdi3.o
+[2121/2132] Generating x32/softint/divsi3nr_nr2.o
+[2122/2132] Generating x32/libsoftintNR.a
+[2123/2132] Generating x32/softint/divdi3nr_nr2.o
+[2124/2132] Generating x32/libsoftintnr2.a
+[2125/2132] Generating x32/memmgr.o
+[2126/2132] Generating x32/libbambu.a
+[2127/2132] Generating x32/softfloat/softfloat.o
+[2128/2132] Generating x32/libsoftfloat.a
+[2129/2132] Generating x32/softfloat/softfloat_s.o
+[2130/2132] Generating x32/libsoftfloat_s.a
+[2131/2132] Building CXX object src/CMakeFiles/bambu.dir/BambuParameter.cpp.o
+[2132/2132] Linking CXX executable src/bambu

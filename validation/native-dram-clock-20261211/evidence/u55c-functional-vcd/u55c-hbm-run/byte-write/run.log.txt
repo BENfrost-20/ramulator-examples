@@ -1,0 +1,27 @@
+/data2/home/pelorosso/ramcal-native-clock.KC2NsKlz/u55c-functional-vcd.mpyBmA4h/u55c-hbm-run/host 4096 4 1 12345 4 256 0
+WARNING: Sim: Signal "User defined signal 1" was already blocked.
+MDPI driver: Address 0x000055FA0D378170 mapped at 0x00000000000000C0 (16512 bytes)
+MDPI driver: Interface 0: Ramulator2 successfully initialized for interface 0
+MDPI driver: Interface 0: Memory clock: 9.00090009 DRAM ticks per accelerator cycle (10 ns), DRAM tCK 1.111 ns.
+MDPI driver: Interface 0: [MDPI-CLOCK] ID=0,ACCELERATOR_PERIOD_FS=10000000,DRAM_PERIOD_FS=1111000
+MDPI driver: Interface 0: [MDPI-NATIVE] ID=0,READS=0,WRITES=4
+MDPI driver: Interface 0: [MDPI-MEMORY] ID=0,CYCLES=607,DRAM_TICKS=607,READS=0,COMPLETED=0,WRITES=4,TIMEBASE=DRAM
+EV AW 40 00000000000001e4
+EV W 40 1
+EV B 43
+EV AW 45 00000000000001e9
+EV W 45 2
+EV B 48
+EV AW 50 00000000000001ee
+EV W 50 4
+EV B 53
+EV AW 55 00000000000001f3
+EV W 55 8
+EV B 58
+RESULT 26 27 12803 0 4 1111
+- /data2/home/pelorosso/ramcal-native-clock.KC2NsKlz/u55c-functional-vcd.mpyBmA4h/u55c-hbm-run/tb_replay.sv:165: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.052 2026-09-05
+- Verilator: $finish at 760ns; walltime 0.027 s; speed 28.171 us/s
+- Verilator: cpu 0.015 s on 1 threads; allocated 4 MB
+Sim: Runtime: 0.016
+HOST_ORACLE_PASS checksum=12803

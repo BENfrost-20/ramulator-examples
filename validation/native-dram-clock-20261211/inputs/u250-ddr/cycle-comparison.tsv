@@ -1,0 +1,15 @@
+profile	mode	hw_core_cycles	sim_core_cycles	ape_core_cycles_percent	hw_drain_cycles	sim_drain_cycles	ape_drain_cycles_percent
+baseline	repeat	135	135	0.0	136	136	0.0
+baseline	chase	138	138	0.0	139	139	0.0
+baseline	stride	135	135	0.0	136	136	0.0
+baseline	word-write	102	102	0.0	103	103	0.0
+baseline	byte-write	102	102	0.0	103	103	0.0
+baseline	mixed	230	230	0.0	231	231	0.0
+baseline	read4	136	136	0.0	137	137	0.0
+updated	repeat	135	135	0.0	136	136	0.0
+updated	chase	138	138	0.0	139	139	0.0
+updated	stride	135	135	0.0	136	136	0.0
+updated	word-write	102	102	0.0	103	103	0.0
+updated	byte-write	102	102	0.0	103	103	0.0
+updated	mixed	230	230	0.0	231	231	0.0
+updated	read4	136	136	0.0	137	137	0.0

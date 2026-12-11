@@ -1,0 +1,20 @@
+Verilator 5.052 2026-09-05 rev v5.052-61-g983a06a16
+
+********************************************************************************
+                    ____                  _
+                   | __ )  __ _ _ __ ___ | |_   _   _
+                   |  _ \ / _` | '_ ` _ \| '_ \| | | |
+                   | |_) | (_| | | | | | | |_) | |_| |
+                   |____/ \__,_|_| |_| |_|_.__/ \__,_|
+
+********************************************************************************
+                         High-Level Synthesis Tool
+
+                         Politecnico di Milano - DEIB
+                          System Architectures Group
+********************************************************************************
+                Copyright (C) 2004-2026 Politecnico di Milano
+Version: PandA 2026.11 - Revision 6103a06d60b10b47a9e398d450a804ba4ffb2b95-dev/ramulator-memory-clock
+
+write: forward=27500 ps return=27500 ps (11 DRAM ticks each); AXI handshake at 105000 ps
+read: forward=27500 ps return=27500 ps (11 DRAM ticks each); AXI handshake at 245000 ps

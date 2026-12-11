@@ -1,0 +1,4 @@
+/data2/home/pelorosso/thesis/PandA-bambu-ferrandi/install/bin/bambu: OK
+/data2/home/pelorosso/thesis/PandA-bambu-ferrandi/install/bin/bambu: OK
+/data2/home/pelorosso/thesis/PandA-bambu-ferrandi/install/bin/bambu: OK
+/data2/home/pelorosso/thesis/PandA-bambu-ferrandi/install/bin/bambu: OK

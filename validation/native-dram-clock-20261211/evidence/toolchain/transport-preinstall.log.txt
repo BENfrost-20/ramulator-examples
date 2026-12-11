@@ -1,0 +1,3 @@
+Verilator 5.052 2026-09-05 rev v5.052-61-g983a06a16
+write: forward=27500 ps return=27500 ps (11 DRAM ticks each); AXI handshake at 105000 ps
+read: forward=27500 ps return=27500 ps (11 DRAM ticks each); AXI handshake at 245000 ps

@@ -1,0 +1,8 @@
+target	mode	hw_core	sim_core	sim_minus_hw_core	hw_drain	sim_drain	sim_minus_hw_drain	checksum
+u280-ddr	repeat	135	135	0	136	136	0	573938877
+u280-ddr	chase	138	138	0	139	139	0	23039
+u280-ddr	stride	135	135	0	136	136	0	3999171628
+u280-ddr	word-write	102	102	0	103	103	0	3041708623
+u280-ddr	byte-write	102	102	0	103	103	0	12803
+u280-ddr	mixed	265	230	-35	266	231	-35	3999171628
+u280-ddr	read4	136	136	0	137	137	0	1346624608

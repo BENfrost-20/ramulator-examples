@@ -1,0 +1,20 @@
+u55c-hbm   core          7    1.931%    1.931%   +0.000 pp
+u55c-hbm   drain         7    1.922%    1.922%   +0.000 pp
+u55c-hbm   AXI A        32    1.674%    1.674%   +0.000 pp
+u55c-hbm   AXI A read   20    2.679%    2.679%   +0.000 pp
+u55c-hbm   AXI A write  12    0.000%    0.000%   +0.000 pp
+u280-hbm   core          7    1.445%    1.445%   +0.000 pp
+u280-hbm   drain         7    1.434%    1.434%   +0.000 pp
+u280-hbm   AXI A        32    1.112%    1.112%   +0.000 pp
+u280-hbm   AXI A read   20    1.779%    1.779%   +0.000 pp
+u280-hbm   AXI A write  12    0.000%    0.000%   +0.000 pp
+u280-ddr   core          7    1.887%    1.887%   +0.000 pp
+u280-ddr   drain         7    1.880%    1.880%   +0.000 pp
+u280-ddr   AXI A        32    1.919%    1.919%   +0.000 pp
+u280-ddr   AXI A read   20    0.000%    0.000%   +0.000 pp
+u280-ddr   AXI A write  12    5.117%    5.117%   +0.000 pp
+u250-ddr   core          7    0.000%    0.000%   +0.000 pp
+u250-ddr   drain         7    0.000%    0.000%   +0.000 pp
+u250-ddr   AXI A        32    0.000%    0.000%   +0.000 pp
+u250-ddr   AXI A read   20    0.000%    0.000%   +0.000 pp
+u250-ddr   AXI A write  12    0.000%    0.000%   +0.000 pp

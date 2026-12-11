@@ -1,0 +1,5 @@
+-- Ramulator 2 will be installed under lib/panda/ramulator
+-- PandA CMake configuration initialized (bambu, eucalyptus, bambu-cc enabled).
+-- Configuring done (3.2s)
+-- Generating done (1.6s)
+-- Build files have been written to: /data2/home/pelorosso/thesis/toolchain-ramulator21-dca0351/sim-memory-clock.gV1q9me0/build

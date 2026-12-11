@@ -1,0 +1,5 @@
+u55c-hbm exit=0
+u280-hbm exit=0
+u280-ddr exit=0
+u250-ddr exit=0
+compare exit=0

@@ -1,0 +1,8 @@
+target	mode	hw_core	sim_core	sim_minus_hw_core	hw_drain	sim_drain	sim_minus_hw_drain	checksum
+u55c-hbm	repeat	113	113	0	114	114	0	573938877
+u55c-hbm	chase	122	122	0	123	123	0	23039
+u55c-hbm	stride	113	113	0	114	114	0	3999171628
+u55c-hbm	word-write	86	86	0	87	87	0	3041708623
+u55c-hbm	byte-write	86	86	0	87	87	0	12803
+u55c-hbm	mixed	222	192	-30	223	193	-30	3999171628
+u55c-hbm	read4	120	120	0	121	121	0	1346624608

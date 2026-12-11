@@ -1,0 +1,8 @@
+target	mode	words	operations	stride_words	seed	repetition	logical_reads	logical_writes	core_cycles	drain_cycles	checksum	memory_bank	buffer_address	status	a_period_ns	c_period_routed_ns	invalid_samples	first_invalid_sample	c_frames	c_qualified
+u280-ddr	repeat	65536	4	0	12345	0	4	0	135	136	573938877	32	68719476992	pass	10.0	3.332	2048	0	16	False
+u280-ddr	chase	4096	4	1	12345	0	4	0	138	139	23039	32	68719476992	pass	10.0	3.332	2048	0	16	False
+u280-ddr	stride	4096	4	1	12345	0	4	0	135	136	3999171628	32	68719476992	pass	10.0	3.332	2048	0	16	False
+u280-ddr	word-write	4096	4	1	12345	0	0	4	102	103	3041708623	32	68719476992	pass	10.0	3.332	2048	0	20	False
+u280-ddr	byte-write	4096	4	1	12345	0	0	4	102	103	12803	32	68719476992	pass	10.0	3.332	2048	0	20	False
+u280-ddr	mixed	4096	4	1	12345	0	4	4	265	266	3999171628	32	68719476992	pass	10.0	3.332	2048	0	28	False
+u280-ddr	read4	4096	1	1	12345	0	4	0	136	137	1346624608	32	68719476992	pass	10.0	3.332	2048	0	16	False

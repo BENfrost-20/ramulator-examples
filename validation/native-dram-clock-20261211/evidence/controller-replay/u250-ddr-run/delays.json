@@ -1,0 +1,26 @@
+{
+  "time_unit": "1/9 ps",
+  "controller_profile": {
+    "CONTROLLER_PERIOD": 30000,
+    "READ_FORWARD": 810000,
+    "READ_RETURN": 1021500,
+    "WRITE_FORWARD": 1200000,
+    "WRITE_RETURN": 717000,
+    "CONTROLLER_READ_PIPELINE": 17,
+    "CONTROLLER_POSTED_WRITE": 1,
+    "A_WRITE_GAP": 0,
+    "CONTROLLER_WRITE_GAP": 1
+  },
+  "legacy_bridge": [
+    30000,
+    810000,
+    1021500,
+    1200000,
+    717000,
+    17,
+    1,
+    0,
+    1,
+    64
+  ]
+}

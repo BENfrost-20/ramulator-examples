@@ -1,0 +1,7 @@
+u55c-hbm repeat 36 37 1111 PASS
+u55c-hbm chase 42 43 1111 PASS
+u55c-hbm stride 36 37 1111 PASS
+u55c-hbm word-write 26 27 1111 PASS
+u55c-hbm byte-write 26 27 1111 PASS
+u55c-hbm mixed 55 56 1111 PASS
+u55c-hbm read4 40 41 1111 PASS

@@ -1,0 +1,2 @@
+PASS add/axi-bus: 362 cycles
+/data2/home/pelorosso/thesis/PandA-bambu-ferrandi/install/bin/bambu: OK

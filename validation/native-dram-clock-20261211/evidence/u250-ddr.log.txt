@@ -1,0 +1,7 @@
+u250-ddr repeat 135 136 833 PASS
+u250-ddr chase 138 139 833 PASS
+u250-ddr stride 135 136 833 PASS
+u250-ddr word-write 102 103 833 PASS
+u250-ddr byte-write 102 103 833 PASS
+u250-ddr mixed 230 231 833 PASS
+u250-ddr read4 136 137 833 PASS

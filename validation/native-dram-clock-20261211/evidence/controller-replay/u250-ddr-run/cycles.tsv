@@ -1,0 +1,8 @@
+mode	core_cycles	drain_cycles	checksum	reads	writes	tck_ps
+repeat	135	136	573938877	4	0	833
+chase	138	139	23039	4	0	833
+stride	135	136	3999171628	4	0	833
+word-write	102	103	3041708623	0	4	833
+byte-write	102	103	12803	0	4	833
+mixed	230	231	3999171628	4	4	833
+read4	136	137	1346624608	4	0	833

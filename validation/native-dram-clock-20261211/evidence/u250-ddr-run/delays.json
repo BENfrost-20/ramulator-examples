@@ -1,0 +1,20 @@
+{
+  "transport_and_pipeline_fs": {
+    "READ_FORWARD_FS": 90000000,
+    "WRITE_FORWARD_FS": 133333333,
+    "READ_RETURN_FS": 170166667,
+    "WRITE_RETURN_FS": 83000000
+  },
+  "legacy_bridge": [
+    30000,
+    810000,
+    1021500,
+    1200000,
+    717000,
+    17,
+    1,
+    0,
+    1,
+    64
+  ]
+}

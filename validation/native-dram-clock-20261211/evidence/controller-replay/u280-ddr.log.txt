@@ -1,0 +1,7 @@
+u280-ddr repeat 135 136 833 PASS
+u280-ddr chase 138 139 833 PASS
+u280-ddr stride 135 136 833 PASS
+u280-ddr word-write 102 103 833 PASS
+u280-ddr byte-write 102 103 833 PASS
+u280-ddr mixed 230 231 833 PASS
+u280-ddr read4 136 137 833 PASS

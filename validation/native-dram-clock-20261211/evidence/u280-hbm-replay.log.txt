@@ -1,0 +1,7 @@
+u280-hbm repeat 116 117 1111 PASS
+u280-hbm chase 122 123 1111 PASS
+u280-hbm stride 116 117 1111 PASS
+u280-hbm word-write 86 87 1111 PASS
+u280-hbm byte-write 86 87 1111 PASS
+u280-hbm mixed 195 196 1111 PASS
+u280-hbm read4 120 121 1111 PASS

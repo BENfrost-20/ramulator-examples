@@ -16,6 +16,10 @@ YAML, launch records and comparisons in cycles.
 
 ## Native Ramulator calibration with receipts
 
+The [December 11 native DRAM clock archive](native-dram-clock-20261211/README.md)
+contains the simulation toolchain receipts, seven U55C functional VCDs,
+controller timing diagnosis, and the 28-run comparison to the ILA results.
+
 The experimental calibration runner uses the Ferrandi integration pinned in
 [toolchain.json](../fpga/toolchain.json). For a compatible installation set
 FPGA_BAMBU and FPGA_BAMBU_SOURCE or supply FPGA_TOOLCHAIN_RECEIPT using the
