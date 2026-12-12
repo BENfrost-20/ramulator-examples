@@ -55,6 +55,8 @@ selected by the HBM board aliases), while `smoke/clock_ratio.yaml` configures th
 
 - [Build a bitstream](fpga/BUILD.md) with the build-only driver.
 - [Deploy to HACC](fpga/HACC.md) with the portable hardware and host bundle.
+- [Build and capture the single-ILA benchmark suite](fpga/calibration/benchmark/ila_single/README.md)
+  on U55C HBM, U280 HBM or DDR, and U250 DDR.
 - [Reproduce the measured U55C probe](fpga/hbm_reference/PROBE.md) with Bambu,
   Ramulator, AMD VCS and hardware AXI traces.
 - [Configure a new memory-model experiment](validation/README.md) with the
