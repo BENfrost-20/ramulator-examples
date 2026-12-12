@@ -12,7 +12,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from fpga.build import connectivity, kernel_ports
-from fpga.prepare import benchmark_transfer_size, bounded_log2, verify, render_wrapper
+from fpga.prepare import adapter_size_widths, benchmark_transfer_size, bounded_log2, verify, render_wrapper
 from fpga.tests.test_deployment import fixture
 
 XML = '''<root><kernel name="fpga_kernel" hwControlProtocol="user_managed">
@@ -102,6 +102,15 @@ class BuildContracts(unittest.TestCase):
                 benchmark_transfer_size(library, unsupported)
         with self.assertRaisesRegex(ValueError, "runtime size calculation changed"):
             benchmark_transfer_size(LIB, rtl)
+
+    def test_banked_adapter_size_widths(self):
+        banks = [
+            f'MinimalAXI4Adapter #(.BITSIZE_Mout_data_ram_size({width})) adapter_{i} ();'
+            for i, width in enumerate((6, 6, 6, 6))
+        ]
+        self.assertEqual(adapter_size_widths('\n'.join(banks)), [6] * 4)
+        banks[3] = banks[3].replace('(6)', '(7)')
+        self.assertEqual(adapter_size_widths('\n'.join(banks)), [6, 6, 6, 7])
 
     def test_wide_probe_retains_full_addresses(self):
         text, info = fixture()
@@ -254,7 +263,7 @@ print('Test stub completed; no vendor implementation performed')
         self.assertNotEqual(denied.returncode, 0)
         self.assertIn('inputs/code changed', denied.stdout)
 
-    def fake_compilers(self):
+    def fake_compilers(self, setup_wns=0.25):
         text, _ = fixture()
         text = '// I386_CLANG13 test fixture; not a computational DUT\n' + text
         text = text.replace('input [31:0] data;', 'input [63:0] data;')
@@ -290,6 +299,8 @@ if '-version' in sys.argv:
     print('Vivado 2022.2 test stub'); sys.exit(0)
 prepared=Path(sys.argv[sys.argv.index('-tclargs')+1])
 (prepared/'stub-package-argv.json').write_text(json.dumps(sys.argv[1:]))
+(prepared/'ooc-timing.rpt').write_text(''' + repr(
+    f'    WNS(ns)      TNS(ns)\n    -------      -------\n    {setup_wns:.3f}        0.000\n') + ''')
 with ZipFile(prepared/'fpga_kernel.xo','w') as z:
     z.writestr('fpga_kernel/kernel.xml', ''' + repr(XML) + ''')
     z.writestr('ip_repo/test/component.xml', '<component><xilinxVersion>2022.2</xilinxVersion></component>')
@@ -313,6 +324,18 @@ print('Package test stub completed; no RTL synthesis performed')
         self.assertEqual(resumed.returncode, 0, resumed.stdout)
         state = json.loads((self.output / 'build.json').read_text())
         self.assertEqual(state['attempts'], dict(generate=1, prepare=1, package=1, link=1))
+        self.assertEqual(state['ooc_timing']['setup_wns_ns'], 0.25)
+
+    def test_negative_ooc_setup_slack_stops_before_vendor_link(self):
+        env = self.fake_compilers(setup_wns=-14.959)
+        result = self.cli('--case', 'memory_probe_single', '--fix-adapter-log2', env=env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('out-of-context setup WNS -14.959 ns', result.stdout)
+        state = json.loads((self.output / 'build.json').read_text())
+        self.assertIn('package', state['completed'])
+        self.assertNotIn('link', state['completed'])
+        self.assertEqual(state['ooc_timing']['setup_wns_ns'], -14.959)
+        self.assertFalse((self.output / 'link-1').exists())
 
     def test_import_prepared_copies_only_inputs_and_rewrites_paths(self):
         env = self.fake_compilers()

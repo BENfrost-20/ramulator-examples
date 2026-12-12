@@ -163,13 +163,17 @@ def bounded_log2(text):
     return text[:start]+body+text[end:]
 
 
-def benchmark_transfer_size(library, rtl):
-    """Decode the whole six-bit Bambu size input without a runtime log2."""
+def adapter_size_widths(rtl):
     instances = re.findall(r'\bMinimalAXI4Adapter\s*#\s*\((.*?)\)\s*\w+\s*\(', rtl, re.S)
-    if len(instances) != 1 or not re.search(
-            r'\.BITSIZE_Mout_data_ram_size\s*\(\s*6\s*\)', instances[0]):
-        raise ValueError('Benchmark requires one MinimalAXI4Adapter with a six-bit size input')
+    widths = []
+    for instance in instances:
+        width = re.search(r'\.BITSIZE_Mout_data_ram_size\s*\(\s*(\d+)\s*\)', instance)
+        widths.append(int(width[1]) if width else None)
+    return widths
 
+
+def six_bit_transfer_size(library):
+    """Decode the inspected six-bit transfer size without a runtime log2."""
     library = bounded_log2(library)
     start = library.index('module MinimalAXI4Adapter(')
     end = library.index('endmodule', start)
@@ -191,6 +195,12 @@ def benchmark_transfer_size(library, rtl):
                      (transfer_bytes > 3'd1) ? 3'd1 : 3'd0;"""
     body = body.replace(original, replacement, 1)
     return library[:start] + body + library[end:]
+
+
+def benchmark_transfer_size(library, rtl):
+    if adapter_size_widths(rtl) != [6]:
+        raise ValueError('Benchmark requires one MinimalAXI4Adapter with a six-bit size input')
+    return six_bit_transfer_size(library)
 
 
 def prepare(case, source, out, fix=False):
@@ -223,6 +233,9 @@ def prepare(case, source, out, fix=False):
         old = lib.read_text()
         if info['top'] == 'memory_benchmark':
             new = benchmark_transfer_size(old, text)
+            changes.append('six-bit Bambu transfer-size decoder; same AXI size encoding and latency')
+        elif set(adapter_size_widths(text)) == {6}:
+            new = six_bit_transfer_size(old)
             changes.append('six-bit Bambu transfer-size decoder; same AXI size encoding and latency')
         else:
             new = bounded_log2(old)

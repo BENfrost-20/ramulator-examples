@@ -38,6 +38,17 @@ def read(path):
     return json.loads(Path(path).read_text())
 
 
+def ooc_setup_wns(report):
+    if not report.is_file():
+        raise ValueError(f'Missing kernel out-of-context timing report: {report}')
+    summary = re.search(
+        r'^\s*WNS\(ns\)[^\n]*\n[^\n]*-+[^\n]*\n[ \t]*(-?\d+(?:\.\d+)?)[ \t]+',
+        report.read_text(), re.M)
+    if not summary:
+        raise ValueError(f'No numeric setup WNS in kernel out-of-context timing report: {report}')
+    return float(summary[1])
+
+
 def write(path, data):
     path = Path(path)
     temporary = path.with_suffix(path.suffix + '.tmp')
@@ -411,9 +422,15 @@ def build(args):
                     out / ('package-' + str(number) + '.log'))
                 xo = prepared / 'fpga_kernel.xo'
                 kernel_ports(xo)
-                complete('package', xo, [xo])
+                complete('package', xo, [xo, prepared / 'ooc-timing.rpt'])
             if stop >= 3 and 'link' not in state['completed']:
                 number = attempt('link')
+                if request['target'] == 'hw' and 'prepare' in state['completed']:
+                    report = Path(state['completed']['prepare']['artifact']) / 'ooc-timing.rpt'
+                    wns = ooc_setup_wns(report)
+                    state['ooc_timing'] = dict(report=str(report), setup_wns_ns=wns)
+                    if wns < 0:
+                        raise ValueError(f'Kernel out-of-context setup WNS {wns:+.3f} ns; see {report}')
                 xo = Path(state['completed']['package']['artifact'])
                 ports = kernel_ports(xo)
                 dest = out / ('link-' + str(number))
