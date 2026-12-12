@@ -1,0 +1,382 @@
+[
+  {
+    "mode": "mixed",
+    "marker_pairs": [
+      [
+        69,
+        34536
+      ],
+      [
+        324,
+        35301
+      ],
+      [
+        579,
+        36066
+      ],
+      [
+        834,
+        36831
+      ],
+      [
+        1089,
+        37596
+      ],
+      [
+        1344,
+        38361
+      ],
+      [
+        1599,
+        39126
+      ],
+      [
+        1854,
+        39891
+      ]
+    ],
+    "native_ratio": [
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0
+    ],
+    "marker_path_ns": {
+      "min": 0.124,
+      "max": 0.292
+    },
+    "offset_min_ns": -114429.876,
+    "offset_max_ns": -114426.37466666667,
+    "routed_period_offset_min_ns": -114378.542,
+    "routed_period_offset_max_ns": -114380.397,
+    "routed_periods_consistent": false
+  },
+  {
+    "mode": "read4",
+    "marker_pairs": [
+      [
+        60,
+        52420
+      ],
+      [
+        315,
+        53185
+      ],
+      [
+        570,
+        53950
+      ],
+      [
+        825,
+        54715
+      ],
+      [
+        1080,
+        55480
+      ],
+      [
+        1335,
+        56245
+      ],
+      [
+        1590,
+        57010
+      ],
+      [
+        1845,
+        57775
+      ]
+    ],
+    "native_ratio": [
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0
+    ],
+    "marker_path_ns": {
+      "min": 0.124,
+      "max": 0.292
+    },
+    "offset_min_ns": -174133.20933333333,
+    "offset_max_ns": -174129.708,
+    "routed_period_offset_min_ns": -174058.02099999998,
+    "routed_period_offset_max_ns": -174059.87600000002,
+    "routed_periods_consistent": false
+  },
+  {
+    "mode": "word-write",
+    "marker_pairs": [
+      [
+        212,
+        40813
+      ],
+      [
+        467,
+        41578
+      ],
+      [
+        722,
+        42343
+      ],
+      [
+        977,
+        43108
+      ],
+      [
+        1232,
+        43873
+      ],
+      [
+        1487,
+        44638
+      ],
+      [
+        1742,
+        45403
+      ],
+      [
+        1997,
+        46168
+      ]
+    ],
+    "native_ratio": [
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0
+    ],
+    "marker_path_ns": {
+      "min": 0.124,
+      "max": 0.292
+    },
+    "offset_min_ns": -133923.20933333333,
+    "offset_max_ns": -133919.708,
+    "routed_period_offset_min_ns": -133863.64899999998,
+    "routed_period_offset_max_ns": -133865.50400000002,
+    "routed_periods_consistent": false
+  },
+  {
+    "mode": "stride",
+    "marker_pairs": [
+      [
+        195,
+        54437
+      ],
+      [
+        450,
+        55202
+      ],
+      [
+        705,
+        55967
+      ],
+      [
+        960,
+        56732
+      ],
+      [
+        1215,
+        57497
+      ],
+      [
+        1470,
+        58262
+      ],
+      [
+        1725,
+        59027
+      ],
+      [
+        1980,
+        59792
+      ]
+    ],
+    "native_ratio": [
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0
+    ],
+    "marker_path_ns": {
+      "min": 0.124,
+      "max": 0.292
+    },
+    "offset_min_ns": -179506.54266666668,
+    "offset_max_ns": -179503.04133333336,
+    "routed_period_offset_min_ns": -179428.8,
+    "routed_period_offset_max_ns": -179430.65500000003,
+    "routed_periods_consistent": false
+  },
+  {
+    "mode": "chase",
+    "marker_pairs": [
+      [
+        130,
+        52031
+      ],
+      [
+        385,
+        52796
+      ],
+      [
+        640,
+        53561
+      ],
+      [
+        895,
+        54326
+      ],
+      [
+        1150,
+        55091
+      ],
+      [
+        1405,
+        55856
+      ],
+      [
+        1660,
+        56621
+      ],
+      [
+        1915,
+        57386
+      ]
+    ],
+    "native_ratio": [
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0
+    ],
+    "marker_path_ns": {
+      "min": 0.124,
+      "max": 0.292
+    },
+    "offset_min_ns": -172136.54266666668,
+    "offset_max_ns": -172133.04133333336,
+    "routed_period_offset_min_ns": -172061.943,
+    "routed_period_offset_max_ns": -172063.798,
+    "routed_periods_consistent": false
+  },
+  {
+    "mode": "byte-write",
+    "marker_pairs": [
+      [
+        231,
+        59617
+      ],
+      [
+        486,
+        60382
+      ],
+      [
+        741,
+        61147
+      ],
+      [
+        996,
+        61912
+      ],
+      [
+        1251,
+        62677
+      ],
+      [
+        1506,
+        63442
+      ],
+      [
+        1761,
+        64207
+      ],
+      [
+        2016,
+        64972
+      ]
+    ],
+    "native_ratio": [
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0
+    ],
+    "marker_path_ns": {
+      "min": 0.124,
+      "max": 0.292
+    },
+    "offset_min_ns": -196413.20933333333,
+    "offset_max_ns": -196409.708,
+    "routed_period_offset_min_ns": -196328.596,
+    "routed_period_offset_max_ns": -196330.451,
+    "routed_periods_consistent": false
+  },
+  {
+    "mode": "repeat",
+    "marker_pairs": [
+      [
+        242,
+        23409
+      ],
+      [
+        497,
+        24174
+      ],
+      [
+        752,
+        24939
+      ],
+      [
+        1007,
+        25704
+      ],
+      [
+        1262,
+        26469
+      ],
+      [
+        1517,
+        27234
+      ],
+      [
+        1772,
+        27999
+      ]
+    ],
+    "native_ratio": [
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0,
+      3.0
+    ],
+    "marker_path_ns": {
+      "min": 0.124,
+      "max": 0.292
+    },
+    "offset_min_ns": -75609.876,
+    "offset_max_ns": -75606.37466666667,
+    "routed_period_offset_min_ns": -75574.31599999999,
+    "routed_period_offset_max_ns": -75575.406,
+    "routed_periods_consistent": false
+  }
+]

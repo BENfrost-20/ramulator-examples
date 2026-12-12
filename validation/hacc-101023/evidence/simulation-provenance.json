@@ -1,0 +1,31 @@
+{
+  "ramulator": {
+    "repository": "ferrandi/ramulator2",
+    "version": "2.1",
+    "revision": "3fec8f1cbddf75f4005426fd206342096612d100",
+    "library_sha256": "2b4673d90dcf2cae4ae2ab1850cf372b0a08ffeb52a99d7a6686e9d92a2e89cc",
+    "build_evidence": "Unmodified git archive of pin, Release Apple Clang 21 with -fms-extensions -DFMT_CONSTEVAL=. fmt e69e5f977d458f2650bb346dadf2ad30c5320281 and yaml-cpp 56e3bb550c91fd7005566f19c079cb7a503223cf."
+  },
+  "verilator": "rev UNKNOWN.REV",
+  "rtl_exact": true,
+  "rtl_sha256": {
+    "control.sv": "8ddd8db5cee65cc9248305e6c3a4041b45bcf1218fdfd0eae9e15e3b87d1a9fa",
+    "drain.sv": "a4b9bb2d9d54d161abb212d69c7d1e5a029d160e7fae07ed320710f1ffffc775",
+    "fpga_kernel.sv": "04e0d8098b84407e19288771b1d71c4d0bc41ed23ace75ce152b7c1fedf17160",
+    "memory_benchmark.v": "f4220342ea6dbe6dab0cf5bfe5de7cc4d77d713ddc34c35f1b325e9445c6f86c",
+    "panda_libtech.v": "9dbdfecd4a66acb66cddd463f2e70d797fc0ac97ecc37caeefce89c80d602906"
+  },
+  "executable_sha256": "bd2bd34dc0432228f4a6920f2924aa1e343a083aefd1a084978a9ad8befe1511",
+  "bench_sha256": "2a0293c153db5a26534f6bda581eb7f81d81eee6d3bbea27add796c238a8464b",
+  "bridge_model_sha256": "224223b863686eb8912a017befb2a272608cc2d4fe751334d88ab0a7743c7059",
+  "timing_wrapper_sha256": "6d0a471e50df68f1a014520972e1de93751ec9a36e2d4f704193a8450bb0a45f",
+  "bank_base": 274877906944,
+  "input_sha256": {
+    "ramulator.yaml": "266db31a9db0ff367210677de3753b81f013d7e3a1a8c25f59a0d6eba27ae72d",
+    "bridge.json": "00e61fa1b9ce09aeae87f0735d201d1cc862a460ee40e410c358e7ccaadfbb17",
+    "baseline.bridge": "635160d6873ab31f214be2d9d842d9262c9968f15e4c972582eccf1eb81dbbf3",
+    "axi.bridge": "fdbc3df788706f34da6f5c970a7138cb4f9e97dbbdc15eb84ce388425689a8bd",
+    "suite.cases": "304270368c2cb328796f56b9b7f4ed4c26f8f07ba415f749f183dc359a49a3c4"
+  },
+  "capture_archive_sha256": "146e1290c4708d9a439eee7a2d0e817b58f0a4b06d0b27d250fb7c9251aa2568"
+}

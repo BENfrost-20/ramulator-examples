@@ -43,13 +43,23 @@ def adapt(models):
             "    begin\n"
             "      result = 0;")
     replace("tick + read_return", "controller_time + CONTROLLER_READ_PIPELINE * C_PERIOD + READ_RETURN")
+    replace("        ar_driver_tag_reg[match_slot][match_beat] <= 0;",
+            '        if ($test$plusargs("controller_trace"))\n'
+            '          $display("CTRL R %0d", controller_time + CONTROLLER_READ_PIPELINE * C_PERIOD);\n'
+            "        ar_driver_tag_reg[match_slot][match_beat] <= 0;")
     replace("now_ps >= ar_due_ps[slot]", "controller_time >= ar_due_ps[slot]")
+    replace("          ar_issued_reg[slot] <= beat + 1;",
+            '          if ($test$plusargs("controller_trace")) $display("CTRL AR %0d", controller_time);\n'
+            "          ar_issued_reg[slot] <= beat + 1;")
     replace("      owner = -1;", """      for(scan = 0; scan < aw_count_reg; scan = scan + 1)
       begin
         slot = (aw_head_reg + scan) % C_AW;
         if(aw_controller_at[slot] == 0)
         begin
-          if(controller_time >= aw_due_ps[slot]) aw_controller_at[slot] <= controller_time;
+          if(controller_time >= aw_due_ps[slot]) begin
+            aw_controller_at[slot] <= controller_time;
+            if ($test$plusargs("controller_trace")) $display("CTRL AW %0d", controller_time);
+          end
           break;
         end
       end
@@ -59,6 +69,13 @@ def adapt(models):
             "         controller_time >= aw_controller_at[owner] + C_WRITE_DELAY &&\n"
             "         controller_time >= w_due_ps[w_head_reg]")
     replace("tick + write_return", "controller_time + CONTROLLER_POSTED_WRITE * C_PERIOD + WRITE_RETURN")
+    replace("          aw_committed_reg[owner] <= beat + 1;",
+            '          if ($test$plusargs("controller_trace")) $display("CTRL W %0d", controller_time);\n'
+            "          aw_committed_reg[owner] <= beat + 1;")
+    replace("            aw_complete_reg[owner] <= 1;",
+            '            if ($test$plusargs("controller_trace"))\n'
+            '              $display("CTRL B %0d", controller_time + CONTROLLER_POSTED_WRITE * C_PERIOD);\n'
+            "            aw_complete_reg[owner] <= 1;")
     replace("now_ps + read_forward_ps", "axi_time + READ_FORWARD")
     replace("now_ps + write_forward_ps;\n      aw_complete_reg",
             "axi_time + AW_FORWARD;\n      aw_controller_at[aw_tail_reg] <= 0;\n      aw_complete_reg")

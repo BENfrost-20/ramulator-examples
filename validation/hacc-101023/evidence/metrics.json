@@ -1,0 +1,38 @@
+{
+  "baseline": {
+    "core_cycles_mape_percent": 0.0,
+    "drain_cycles_mape_percent": 0.0,
+    "A_mape_percent": 0.0,
+    "C_mape_percent": 0.04000000000000429,
+    "read_forward_midpoint_mape_percent": 16.22820227088336,
+    "read_forward_min_mape_percent": 13.974659992035273,
+    "read_forward_max_mape_percent": 18.57265758222712,
+    "read_return_midpoint_mape_percent": 11.800447888996084,
+    "read_return_min_mape_percent": 10.51057573429229,
+    "read_return_max_mape_percent": 13.05366476565553,
+    "write_forward_midpoint_mape_percent": 16.932238691283377,
+    "write_forward_min_mape_percent": 15.814658838240168,
+    "write_forward_max_mape_percent": 18.02053502828588,
+    "write_return_midpoint_mape_percent": 26.335817844466973,
+    "write_return_min_mape_percent": 23.780177792864393,
+    "write_return_max_mape_percent": 28.999213243213802
+  },
+  "updated": {
+    "core_cycles_mape_percent": 0.0,
+    "drain_cycles_mape_percent": 0.0,
+    "A_mape_percent": 0.0,
+    "C_mape_percent": 0.0,
+    "read_forward_midpoint_mape_percent": 1.6474414962540365,
+    "read_forward_min_mape_percent": 0.0,
+    "read_forward_max_mape_percent": 3.697786244295416,
+    "read_return_midpoint_mape_percent": 1.2009572529501247,
+    "read_return_min_mape_percent": 0.0,
+    "read_return_max_mape_percent": 2.6047810230818693,
+    "write_forward_midpoint_mape_percent": 1.1061007421179665,
+    "write_forward_min_mape_percent": 0.0,
+    "write_forward_max_mape_percent": 2.4663654155477963,
+    "write_return_midpoint_mape_percent": 1.7202880774791278,
+    "write_return_min_mape_percent": 0.0,
+    "write_return_max_mape_percent": 3.708382763012977
+  }
+}

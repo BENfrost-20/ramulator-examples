@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<ramulator_configuration schema_version="1" status="experimental" profile="alveo-u280">
+  <identity board_model="alveo-u280" configuration_id="u280-ddr-native-101050"/>
+  <clocks_hz accelerator="100000000" axi_frontend="100000000"/>
+  <delay_ns read_forward="89.964" read_return="169.932" write_forward="133.280" write_return="83.300"/>
+  <provenance>
+    <note>Effective native AXI delays tested with the booking 101050 U280 DDR RTL and DDR4 model.</note>
+  </provenance>
+</ramulator_configuration>

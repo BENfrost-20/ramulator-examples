@@ -1,0 +1,6 @@
+{
+  "u55c-hbm": {"rtl": "u55c", "bank_base": 0},
+  "u280-hbm": {"rtl": "u280", "bank_base": 0},
+  "u280-ddr": {"rtl": "u280", "bank_base": 68719476736},
+  "u250-ddr": {"rtl": "u280", "bank_base": 274877906944}
+}

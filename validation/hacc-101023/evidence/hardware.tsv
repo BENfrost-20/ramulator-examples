@@ -1,0 +1,8 @@
+mode	core_cycles	drain_cycles	checksum	reads	writes	run	bdf
+mixed	230	231	3999171628	4	4	ila-timestamps.WRswUKt0	0000:3b:00.1
+read4	136	137	1346624608	4	0	ila-timestamps.X0R0F0i4	0000:3b:00.1
+word-write	102	103	3041708623	0	4	ila-timestamps.gJn2DxdB	0000:3b:00.1
+stride	135	136	3999171628	4	0	ila-timestamps.je4gS1Yi	0000:3b:00.1
+chase	138	139	23039	4	0	ila-timestamps.smZlJAav	0000:3b:00.1
+byte-write	102	103	12803	0	4	ila-timestamps.sr3NNgnb	0000:3b:00.1
+repeat	135	136	573938877	4	0	ila-timestamps.yTD6NS2z	0000:3b:00.1

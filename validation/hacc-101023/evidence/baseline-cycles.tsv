@@ -1,0 +1,8 @@
+id	core_cycles	drain_cycles	checksum	reads	writes	status
+repeat	135	136	573938877	4	0	pass
+chase	138	139	23039	4	0	pass
+stride	135	136	3999171628	4	0	pass
+word-write	102	103	3041708623	0	4	pass
+byte-write	102	103	12803	0	4	pass
+mixed	230	231	3999171628	4	4	pass
+read4	136	137	1346624608	4	0	pass

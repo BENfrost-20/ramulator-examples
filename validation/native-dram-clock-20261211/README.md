@@ -49,9 +49,14 @@ The original run is under `~/ramcal-native-clock.KC2NsKlz/u55c-functional-vcd.mp
 - [mixed](evidence/u55c-functional-vcd/u55c-hbm-run/mixed/wave.vcd.gz)
 - [read4](evidence/u55c-functional-vcd/u55c-hbm-run/read4/wave.vcd.gz)
 
-## Replay with the archived controller timing
+## Replay with the current directional calibration
 
-`replay.py` now adapts a copy of the AXI model extracted from Bambu 6103a06d6. Bambu's native memory oscillator and the MDPI Ramulator calls supply DRAM ticks at 1,111 ps for HBM2 or 833 ps for DDR4. The archived AXI controller clock schedules request submission and observes completion. The replay applies controller pipeline and posted-write delays in controller cycles and transport delays in the profile's exact 1/9 ps units. The AXI-Lite driver follows the archived startup sequence so the relative clock phase starts from the same benchmark cycle. Response validity is modeled at accelerator sampling edges with the archived inclusive deadline rule.
+`replay.py` adapts a copy of the AXI model extracted from Bambu 6103a06d6. Bambu's native memory oscillator and the MDPI Ramulator calls supply DRAM ticks at 1,111 ps for HBM2 or 833 ps for DDR4. The AXI controller clock schedules request submission and observes completion. The replay applies controller pipeline and posted-write delays in controller cycles and transport delays in the profile's exact 1/9 ps units. The AXI-Lite driver follows the archived startup sequence. Response validity is modeled at accelerator sampling edges with the archived inclusive deadline rule.
+
+The default bridge profiles are in [directional-20261211](profiles/directional-20261211/).
+U280 DDR uses booking 101050, U250 DDR uses booking 101023, and the HBM profiles
+use the qualified A/C captures from booking 100939. Use `--controller-trace` to
+record simulated controller acceptance and response timestamps.
 
 On Ferrandi, run from this directory with the simulation-only install:
 
@@ -61,10 +66,17 @@ sha256sum -c evidence/toolchain/simulation.sha256 || exit 1
 work=$(mktemp -d "$HOME/ramcal-controller.XXXXXXXX")
 for board in u55c-hbm u280-hbm u280-ddr u250-ddr; do
   nice -n 10 python3 -B replay.py "$board" "$toolchain/PandA-bambu" \
-    "$toolchain/sim-memory-clock.gV1q9me0" "$work/$board-run" || exit 1
+    "$toolchain/sim-memory-clock.gV1q9me0" "$work/$board-run" \
+    --controller-trace || exit 1
 done
-python3 -B compare.py "$work" u55c-hbm u280-hbm u280-ddr u250-ddr
 ```
+
+## Archived comparison with the original controller profiles
+
+To reproduce the archived profile for a case set, add
+`--bridge-profile "inputs/$board/axi.bridge"`. The historical comparisons use
+booking 100939 for U280 DDR. The current U280 DDR comparison uses the seven
+booking 101050 hardware captures.
 
 All 28 cases passed on Ferrandi. The corrected replay reproduced all 28 archived core and drain counter pairs and all 128 archived AXI A transaction latencies. The nine U55C reads recovered from 250 to 240 ns, matching the ILA. Raw simulation logs and build commands are under `~/ramcal-native-clock.KC2NsKlz/phase-replay.cbIs6jgo` on Ferrandi.
 
