@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<ramulator_configuration schema_version="1" status="experimental" profile="alveo-u280">
+  <identity board_model="alveo-u280" configuration_id="u280-hbm-native-100939"/>
+  <clocks_hz accelerator="100000000" axi_frontend="100000000"/>
+  <delay_ns read_forward="43.329" read_return="176.649" write_forward="64.438" write_return="82.214"/>
+</ramulator_configuration>

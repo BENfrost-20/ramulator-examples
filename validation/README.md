@@ -11,14 +11,15 @@ different configured AMD memory model or a range of calibration sizes.
 
 See the [hardware results index](../fpga/calibration/results/README.md) for
 the capture archives and the [December 2026 calibrated simulation](calibrated-sim-20261201/VALIDATION_REPORT.md)
-for the three validated memory paths, AXI bridge parameters, Ramulator 2.1
-YAML, launch records and comparisons in cycles.
+for historical launch records and comparisons in cycles.
 
 ## Native Ramulator calibration with receipts
 
 The [December 11 native DRAM clock archive](native-dram-clock-20261211/README.md)
 contains the simulation toolchain receipts, seven U55C functional VCDs,
 controller timing diagnosis, and the 28-run comparison to the ILA results.
+The [current Bambu simulation profiles](native-dram-clock-20261211/profiles/current/README.md)
+provide the four active board and memory combinations for the seven-case suite.
 
 The experimental calibration runner uses the Ferrandi integration pinned in
 [toolchain.json](../fpga/toolchain.json). For a compatible installation set

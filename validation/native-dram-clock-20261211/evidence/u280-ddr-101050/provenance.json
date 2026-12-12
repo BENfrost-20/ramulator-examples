@@ -1,0 +1,14 @@
+{
+  "booking": 101050,
+  "node": "hacc-legacy-01",
+  "bdf": "0000:af:00.1",
+  "capture_sha256": "1c9b0d8538a52df7400405432192f3e7d59d4aa040d43790b9b3d2a7054b64a6",
+  "xclbin_uuid": "d18fb2e8-a867-7d31-a6a5-7a37474be003",
+  "rtl_sha256": {
+    "control.sv": "8ddd8db5cee65cc9248305e6c3a4041b45bcf1218fdfd0eae9e15e3b87d1a9fa",
+    "drain.sv": "a4b9bb2d9d54d161abb212d69c7d1e5a029d160e7fae07ed320710f1ffffc775",
+    "fpga_kernel.sv": "04e0d8098b84407e19288771b1d71c4d0bc41ed23ace75ce152b7c1fedf17160",
+    "memory_benchmark.v": "fd204c89a610f6340e3bbc2d410fbd163c80ab8dbf0674ec0f70cb23745e6271",
+    "panda_libtech.v": "ef90b04efb3b5b95faad58dffd3903c9c642d82b47dd6bcba14e13b57d6e6631"
+  }
+}

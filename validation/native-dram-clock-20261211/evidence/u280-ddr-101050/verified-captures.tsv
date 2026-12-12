@@ -1,0 +1,9 @@
+run	case	bdf	sampler	samples	reads	writes	core_cycles	drain_cycles	checksum
+pilot	repeat	0000:af:00.1	8	2048	4	0	135	136	573938877
+suite	repeat	0000:af:00.1	8	2048	4	0	135	136	573938877
+suite	chase	0000:af:00.1	8	2048	4	0	138	139	23039
+suite	stride	0000:af:00.1	8	2048	4	0	135	136	3999171628
+suite	word-write	0000:af:00.1	8	2048	0	4	102	103	3041708623
+suite	byte-write	0000:af:00.1	8	2048	0	4	102	103	12803
+suite	mixed	0000:af:00.1	8	2048	4	4	230	231	3999171628
+suite	read4	0000:af:00.1	8	2048	4	0	149	150	1346624608

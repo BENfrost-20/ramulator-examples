@@ -1,0 +1,9 @@
+{
+  "native_delays_fs": {
+    "READ_FORWARD_FS": 43329000,
+    "READ_RETURN_FS": 176649000,
+    "WRITE_FORWARD_FS": 64438000,
+    "WRITE_RETURN_FS": 82214000
+  },
+  "native_write_gap": 3
+}

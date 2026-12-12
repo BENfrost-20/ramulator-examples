@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<ramulator_configuration schema_version="1" status="experimental" profile="alveo-u280">
+  <identity board_model="alveo-u280" configuration_id="u280-ddr-native-101050" />
+  <clocks_hz accelerator="100000000" axi_frontend="100000000" />
+  <delay_ns read_forward="89.964" read_return="169.932" write_forward="133.280" write_return="83.300" />
+  <provenance>
+    <note>Effective native AXI delays tested with the booking 101050 U280 DDR RTL and DDR4 model.</note>
+  </provenance>
+  <ramulator_model sha256="d90340cafddb6681c0ed3c956a328a130738c7bbcd3524561c39d9f8a02ccbf6" />
+  <resolved status="experimental" accelerator_period_fs="10000000" transport_period_fs="833000">
+    <ramulator_model sha256="d90340cafddb6681c0ed3c956a328a130738c7bbcd3524561c39d9f8a02ccbf6" canonicalization="bambu-ramulator-yaml-v1" />
+    <selection_key>
+      <identity board_model="alveo-u280" configuration_id="u280-ddr-native-101050" />
+      <ramulator_model sha256="d90340cafddb6681c0ed3c956a328a130738c7bbcd3524561c39d9f8a02ccbf6" />
+      <clocks_hz accelerator="100000000" axi_frontend="100000000" />
+    </selection_key>
+    <delay name="read_forward" requested_ns="89.964" requested_fs="89964000" cycles="108" represented_fs="89964000" source="configuration" />
+    <delay name="write_forward" requested_ns="133.28" requested_fs="133280000" cycles="160" represented_fs="133280000" source="configuration" />
+    <delay name="read_return" requested_ns="169.932" requested_fs="169932000" cycles="204" represented_fs="169932000" source="configuration" />
+    <delay name="write_return" requested_ns="83.3" requested_fs="83300000" cycles="100" represented_fs="83300000" source="configuration" />
+    <sources profile="/data2/home/pelorosso/ramcal-native-clock.KC2NsKlz/native-u280.ldWguHam/inputs/u280-ddr/ramulator.yaml" discovery="" probe="" />
+  </resolved>
+</ramulator_configuration>

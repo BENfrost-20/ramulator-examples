@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<ramulator_configuration schema_version="1" status="experimental" profile="alveo-u250">
+  <identity board_model="alveo-u250" configuration_id="u250-ddr-native-101023"/>
+  <clocks_hz accelerator="100000000" axi_frontend="100000000"/>
+  <delay_ns read_forward="89.964" read_return="169.932" write_forward="133.280" write_return="83.300"/>
+</ramulator_configuration>

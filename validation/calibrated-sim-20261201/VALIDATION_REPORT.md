@@ -18,7 +18,7 @@ Ramulator 2.1 was built from an unmodified git archive of
 `-fms-extensions -DFMT_CONSTEVAL=` to Apple Clang 21 for source compatibility.
 CMake used fmt 10.2.1 (`e69e5f977d458f2650bb346dadf2ad30c5320281`) and yaml-cpp
 0.9.0 (`56e3bb550c91fd7005566f19c079cb7a503223cf`). The
-[receipt](evidence/ramulator-receipt.json), [toolchain banners](evidence/toolchain.log)
+[receipt](evidence/ramulator-receipt.json)
 and [campaign provenance](evidence/runs/provenance.json) record the library,
 input CSVs, simulator and RTL hashes. All changes to the memory model are YAML
 settings. Hardware archives, FPGA build sources and PandA-bambu CI were
@@ -48,9 +48,9 @@ preserved.
 
 | Target | Kernel / controller | DRAM YAML | A↔C read / write (kernel cycles) | Fixed read pipeline at C | Posted B at C | Write spacing at A / C |
 |---|---|---|---:|---:|---:|---:|
-| U280 HBM | 100 / 450 MHz | [HBM2_2Gbps, open, RoBaRaCoCh](profiles/u280_hbm.yaml) | 12.00 / 11.60 | 46 C cycles | 13 C cycles | 3 A ticks / 22 C ticks |
-| U280 DDR4 | 100 / ~300 MHz | [XCI DDR4-2400, ClosedCAP 1, RoBaRaCoCh](profiles/u280_ddr4.yaml) | 20.35 / 21.30 | 17 C cycles | 1 C cycle | 0 A ticks / 1 C tick |
-| U55C HBM | 100 / 450 MHz | [HBM2_2Gbps, open, RoBaRaCoCh](profiles/u55c_hbm.yaml) | 12.00 / 11.60 | 46 C cycles | 13 C cycles | 3 A ticks / 23 C ticks |
+| U280 HBM | 100 / 450 MHz | [HBM2_2Gbps, open, RoBaRaCoCh](https://github.com/BENfrost-20/ramulator-examples/tree/9497f930e5419a4b4180f5ca306ec72dbe260663/validation/calibrated-sim-20261201/profiles/u280_hbm.yaml) | 12.00 / 11.60 | 46 C cycles | 13 C cycles | 3 A ticks / 22 C ticks |
+| U280 DDR4 | 100 / ~300 MHz | [XCI DDR4-2400, ClosedCAP 1, RoBaRaCoCh](https://github.com/BENfrost-20/ramulator-examples/tree/9497f930e5419a4b4180f5ca306ec72dbe260663/validation/calibrated-sim-20261201/profiles/u280_ddr4.yaml) | 20.35 / 21.30 | 17 C cycles | 1 C cycle | 0 A ticks / 1 C tick |
+| U55C HBM | 100 / 450 MHz | [HBM2_2Gbps, open, RoBaRaCoCh](https://github.com/BENfrost-20/ramulator-examples/tree/9497f930e5419a4b4180f5ca306ec72dbe260663/validation/calibrated-sim-20261201/profiles/u55c_hbm.yaml) | 12.00 / 11.60 | 46 C cycles | 13 C cycles | 3 A ticks / 23 C ticks |
 
 - **Clocks and transport.** Tap A uses 10 ns. Tap C uses exactly 20/9 ns for
   HBM and the archived 3.332 ns for DDR4. Ramulator advances from its own YAML
@@ -184,29 +184,9 @@ All PNGs are 300 dpi. All PDFs are vector plots. The axes use 100 MHz kernel cyc
 | Repeat vs stride locality at Tap C | [PNG](evidence/analysis/figures/locality-repeat-stride.png) | [PDF](evidence/analysis/figures/locality-repeat-stride.pdf) |
 | Word vs byte write | [PNG](evidence/analysis/figures/word-write-vs-byte-write.png) | [PDF](evidence/analysis/figures/word-write-vs-byte-write.pdf) |
 
-### Reproduce
+### Historical source
 
-Run from the root of `ramulator-examples` with a pinned Ramulator 2.1 installation
-and receipt, Verilator, a C++20 compiler and Python 3.10+ with NumPy and
-Matplotlib 3.6+. The runner reads the [published sweeps](../../fpga/calibration/results/ramcal-20261130-20261130T083136Z/) and
-uses the [committed ILA archive](../../fpga/calibration/results/ila-ac-20261130/)
-for the short cases. Use `--hacc` to supply the original acquisition directory. The scripts write to the specified result directories.
-
-```bash
-campaign="$PWD/validation/calibrated-sim-20261201"
-work=$(mktemp -d)
-python3 -B "$campaign/run_campaign.py" \
-  --repo "$PWD" --prefix "$RAMULATOR2_DIR" \
-  --receipt "$RAMULATOR2_DIR/ramulator-receipt.json" \
-  --work "$work/build" --output "$work/runs"
-python3 -B "$campaign/plot_validation.py" \
-  --hardware-transactions fpga/calibration/results/ila-ac-20261130/analysis/transazioni.tsv \
-  --runs "$work/runs" --output "$work/analysis"
-```
-
-[Bridge parameters](bridge.json), [AXI timing bridge](axi_bridge.hpp),
-[Verilator testbench](bench.cpp), [campaign runner](run_campaign.py),
-[plotter](plot_validation.py), [verified Bambu RTL](rtl/) and
-[Ramulator YAML](profiles/) are isolated under this experiment. Existing
-`fpga/functional.py`, Bambu MDPI and Ramulator 2.1 retain their previous
-interfaces.
+The original testbench, RTL, Ramulator YAML and runner are preserved in
+the [campaign source snapshot](https://github.com/BENfrost-20/ramulator-examples/tree/9497f930e5419a4b4180f5ca306ec72dbe260663/validation/calibrated-sim-20261201).
+The [current Bambu testbench profiles](../native-dram-clock-20261211/profiles/current/README.md)
+cover new seven-case simulations.

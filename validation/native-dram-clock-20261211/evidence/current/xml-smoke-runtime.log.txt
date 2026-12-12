@@ -1,0 +1,34 @@
+MDPI driver port_interface: Interface 0: Port interface for 0x00007FFF9F50C898 64 bits.
+MDPI driver __m_memcheck: Check memory location at 0x00007FFF9F50C9C0 for 80 bytes.
+MDPI driver: Pointer parameter 0x00007FFF9F50C970 mapped at 0x0000000040000050
+MDPI driver port_interface: Interface 1: Port interface for 0x00007FFF9F50C890 64 bits.
+MDPI driver __m_memcheck: Check memory location at 0x00007FFF9F50C970 for 80 bytes.
+MDPI driver: Pointer parameter 0x00007FFF9F50C920 mapped at 0x00000000400000A0
+MDPI driver port_interface: Interface 2: Port interface for 0x00007FFF9F50C888 64 bits.
+MDPI driver __m_memcheck: Check memory location at 0x00007FFF9F50C920 for 80 bytes.
+MDPI driver mem_interface: Interface 3: Memory interface.
+MDPI driver: Interface 3: Ramulator2 successfully initialized for interface 3
+MDPI driver: Interface 3: Memory clock: 12.0048019 DRAM ticks per accelerator cycle (10 ns), DRAM tCK 0.833 ns.
+MDPI driver: Interface 3: [MDPI-CLOCK] ID=3,ACCELERATOR_PERIOD_FS=10000000,DRAM_PERIOD_FS=833000
+ERROR: producer failed (139); log: /data2/home/pelorosso/ramcal-native-clock.KC2NsKlz/native-u280.ldWguHam/xml-smoke-retry/HLS_output/simulation/verilator_backend/simulation.log
+MDPI driver __m_sim_start: Parameters memory space check...
+MDPI driver __m_sim_start: Checking parameter 0 memory space
+MDPI driver __m_memcheck: Check memory location at 0x00007FFF9F50C898 for 8 bytes.
+MDPI driver __m_sim_start: Checking parameter 1 memory space
+MDPI driver __m_memcheck: Check memory location at 0x00007FFF9F50C890 for 8 bytes.
+MDPI driver __m_sim_start: Checking parameter 2 memory space
+MDPI driver __m_memcheck: Check memory location at 0x00007FFF9F50C888 for 8 bytes.
+MDPI driver __m_sim_start: Checking parameter 3 memory space
+MDPI driver __m_sim_start: Waiting for simulator state report...
+MDPI driver __m_sig_handler: ERROR: Simulation process terminated with error.
+MDPI driver: Interface 3: [MDPI-NATIVE] ID=3,READS=0,WRITES=0
+MDPI driver: Interface 3: [MDPI-MEMORY] ID=3,CYCLES=0,DRAM_TICKS=0,READS=0,COMPLETED=0,WRITES=0,TIMEBASE=ACCELERATOR
+kill failed: No such process
+MDPI driver __ipc_exit: ERROR: Failed to signal remote process (PID: 3064553).
+MDPI driver __m_sig_handler: ERROR: Abrupt exception: Aborted
+ERROR: producer failed (1); log: HLS_output/simulation/testbench.log
+Sim: Elapsed time: 16.009041
+ERROR: producer failed (1); log: HLS_output/simulation/verilator_backend/launch.log
+error -> Returned error code!
+
+Please report bugs to <panda-info@polimi.it>

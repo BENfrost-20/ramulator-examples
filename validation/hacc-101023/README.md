@@ -154,7 +154,7 @@ empirical ClosedCAP(1) policy. The read pipeline (17 C cycles), posted B
 captures. This dataset provides no basis for changing DRAM device timings,
 the row policy, refresh parameters or address mapping.
 
-The updated [bridge configuration](u250-ddr/bridge.json) changes the C
+The updated bridge configuration changes the C
 period and transport split. Its nominal scheduled values precede edge
 quantization, so the simulator trace contains the effective handshake delays
 shown in the directional table.
@@ -180,29 +180,10 @@ This U250 result differs from the HBM split measured in booking 100939.
 Read transport is approximately 89/121 ns on this U250 DDR path versus
 roughly 45/75 ns on those HBM paths. Write channels have their own split.
 
-## Reproduce
+## Historical source
 
-From the repository root, with the archived captures and exact U250 RTL
-available locally:
-
-```bash
-python3 -B validation/hacc-101023/analyze.py
-
-toolchains="$HOME/Documents/HPC_25_26/thesis/toolchains"
-python3 -B validation/hacc-101023/replay.py \
-  --prefix "$toolchains/ramulator-2.1-macos-arm64" \
-  --verilator "$toolchains/verilator-5.30.3-macos-arm64/bin/verilator" \
-  --rtl .fpga/sim-101023/rtl-u250 \
-  --work .fpga/sim-101023/native
-
-python3 -B validation/hacc-101023/compare.py
-```
-
-The exact RTL source was recovered from
-/data2/home/pelorosso/ramcal-u250-rearm.16zM8CnG/prepared-u250-ddr/rtl
-on Ferrandi. The runner rejects RTL whose hashes differ from the hardware
-manifest and audits the pinned installed Ramulator library before replay.
-The JSON bridge file generates the numeric [AXI bridge input](u250-ddr/axi.bridge).
-The [Ramulator YAML](u250-ddr/ramulator.yaml) and [seven-case matrix](u250-ddr/suite.cases)
-complete the inputs. The prior numeric profile is preserved in
-[u250-ddr/baseline.bridge](u250-ddr/baseline.bridge).
+The analysis scripts use the archived captures. The original controller
+replay, exact RTL provenance and inputs are in the
+[historical source snapshot](https://github.com/BENfrost-20/ramulator-examples/tree/9497f930e5419a4b4180f5ca306ec72dbe260663/validation/hacc-101023).
+The [current U250 DDR profile](../native-dram-clock-20261211/profiles/current/u250-ddr.xml)
+targets the stock Bambu testbench.

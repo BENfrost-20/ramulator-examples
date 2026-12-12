@@ -18,14 +18,13 @@ and exit code record the initial combined attempt. The separate
 [transport smoke](evidence/toolchain/transport-preinstall.log.txt) measured
 11 DRAM ticks for each 27.5 ns forward and return delay, and the
 [HLS smoke retry](evidence/toolchain/hls-smoke-cxx20.log.txt) passed. Their
-respective exit-code files, rebuild scripts and build logs are in
+respective exit-code files and build logs are in
 [toolchain evidence](evidence/toolchain/).
 
-The seven functional tests ran with the stock testbench. The calibrated
-comparison needs the local timing adapter to preserve the controller and
-transport clocks represented in the ILA profiles. These results support
-keeping the upstream Bambu source as-is for both workflows. Native support
-for selecting a separate controller clock would be an upstream feature.
+The stock Bambu testbench reproduces the calibrated end-to-end timings for
+all four profiles. The archived timing adapter supports directional
+comparisons at the controller tap. Both workflows use the same native
+Ramulator clock.
 
 ## U55C functional suite with the stock Bambu testbench
 
@@ -49,34 +48,55 @@ The original run is under `~/ramcal-native-clock.KC2NsKlz/u55c-functional-vcd.mp
 - [mixed](evidence/u55c-functional-vcd/u55c-hbm-run/mixed/wave.vcd.gz)
 - [read4](evidence/u55c-functional-vcd/u55c-hbm-run/read4/wave.vcd.gz)
 
-## Replay with the current directional calibration
+## Replay with the current stock-testbench calibration
 
-`replay.py` adapts a copy of the AXI model extracted from Bambu 6103a06d6. Bambu's native memory oscillator and the MDPI Ramulator calls supply DRAM ticks at 1,111 ps for HBM2 or 833 ps for DDR4. The AXI controller clock schedules request submission and observes completion. The replay applies controller pipeline and posted-write delays in controller cycles and transport delays in the profile's exact 1/9 ps units. The AXI-Lite driver follows the archived startup sequence. Response validity is modeled at accelerator sampling edges with the archived inclusive deadline rule.
-
-The default bridge profiles are in [directional-20261211](profiles/directional-20261211/).
-U280 DDR uses booking 101050, U250 DDR uses booking 101023, and the HBM profiles
-use the qualified A/C captures from booking 100939. Use `--controller-trace` to
-record simulated controller acceptance and response timestamps.
+`replay.py` loads [the current XML and harness profiles](profiles/current/README.md)
+by default. It runs the unmodified Bambu AXI memory model with 1,111 ps DRAM
+ticks for HBM2 or 833 ps for DDR4. The U280 DDR comparison uses the [booking
+101050 reference tables](evidence/u280-ddr-101050/). U250 DDR uses booking
+101023, and both HBM targets use booking 100939.
 
 On Ferrandi, run from this directory with the simulation-only install:
 
 ```bash
 toolchain="$HOME/thesis/toolchain-ramulator21-dca0351"
 sha256sum -c evidence/toolchain/simulation.sha256 || exit 1
-work=$(mktemp -d "$HOME/ramcal-controller.XXXXXXXX")
+work=$(mktemp -d "$HOME/ramcal-native.XXXXXXXX")
 for board in u55c-hbm u280-hbm u280-ddr u250-ddr; do
   nice -n 10 python3 -B replay.py "$board" "$toolchain/PandA-bambu" \
-    "$toolchain/sim-memory-clock.gV1q9me0" "$work/$board-run" \
-    --controller-trace || exit 1
+    "$toolchain/sim-memory-clock.gV1q9me0" "$work/$board-run" || exit 1
 done
+python3 -B compare.py "$work" u55c-hbm u280-hbm u280-ddr u250-ddr
 ```
+
+### Verified stock-testbench results
+
+| Target | Core MAPE | Drain MAPE | AXI A MAPE |
+| --- | ---: | ---: | ---: |
+| U55C HBM | 1.931% | 1.922% | 1.674% |
+| U280 HBM | 1.445% | 1.434% | 1.112% |
+| U280 DDR | 1.246% | 1.238% | 0.945% |
+| U250 DDR | 0.000% | 0.000% | 0.000% |
+
+The [current results](evidence/current/) include per-case counters, paired
+transactions, and timing receipts. The HBM harness applies the measured
+three kernel cycles between AW and W. The direct configuration reproduces
+all counters and transaction latencies from the controller-traced comparison.
+For U280 DDR, the booking 101050 read4 outlier remains in MAPE.
+
+Bambu's [resolved XML](evidence/current/xml-smoke-resolved.xml) confirms the
+U280 DDR configuration generates the measured test settings. A separate
+automatic HLS smoke probe stopped before issuing AXI requests. The seven-case
+suite results use the stock RTL testbench and the calibrated parameters.
 
 ## Archived comparison with the original controller profiles
 
-To reproduce the archived profile for a case set, add
-`--bridge-profile "inputs/$board/axi.bridge"`. The historical comparisons use
-booking 100939 for U280 DDR. The current U280 DDR comparison uses the seven
-booking 101050 hardware captures.
+The original controller adapter and bridge profiles are in the
+[historical source snapshot](https://github.com/BENfrost-20/ramulator-examples/tree/9497f930e5419a4b4180f5ca306ec72dbe260663/validation/native-dram-clock-20261211).
+This archive retains the outputs, including the later
+[directional transaction table](evidence/controller-replay/directional-transactions.tsv).
+Run `compare.py` with `--archived-reference` to select the original U280 DDR
+acquisition when regenerating historical comparison tables.
 
 All 28 cases passed on Ferrandi. The corrected replay reproduced all 28 archived core and drain counter pairs and all 128 archived AXI A transaction latencies. The nine U55C reads recovered from 250 to 240 ns, matching the ILA. Raw simulation logs and build commands are under `~/ramcal-native-clock.KC2NsKlz/phase-replay.cbIs6jgo` on Ferrandi.
 

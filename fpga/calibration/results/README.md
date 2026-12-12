@@ -10,7 +10,6 @@
 | [Calibrated simulation · 1 Dec](../../../validation/calibrated-sim-20261201/VALIDATION_REPORT.md) | Same three memory paths | Matched Verilator/Ramulator results, plots and cycle metrics |
 | [Native timestamp single ILA · 9 Dec](ila-single-20261209/README.md) | U55C HBM[0], booking 100798, four isolated reads | Original capture and build receipts, aligned VCD, Bambu/Ramulator comparison and 900 MHz HBM2 profile |
 
-The [calibrated profiles](../../../validation/calibrated-sim-20261201/profiles/README.md)
-record the exact memory paths and provide links to the Ramulator 2.1 YAML and
-AXI bridge configuration. Use the corresponding run's manifest and clock
-settings when applying a profile.
+The [current Bambu profiles](../../../validation/native-dram-clock-20261211/profiles/current/README.md)
+cover the four board and memory combinations. Historical results retain
+the platform and toolchain provenance for each acquisition.

@@ -1,0 +1,6 @@
+u250-ddr-run exit=0
+u55c-hbm-run exit=0
+u55c-hbm-gap exit=0
+u280-hbm-run exit=0
+u280-hbm-gap exit=0
+hardware exit=0

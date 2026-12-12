@@ -1,6 +1,7 @@
 """Replay archived hardware cases using Bambu's production AXI memory model."""
 import argparse
 import csv
+from decimal import Decimal
 import hashlib
 import json
 import os
@@ -9,10 +10,14 @@ import re
 import shlex
 import subprocess
 import sys
+from xml.etree import ElementTree
 
-from controller_timing import MODULE, PARAMETERS, adapt
+from compare import hardware_reference
 
 HERE = Path(__file__).resolve().parent
+MODULE = "module TestbenchMEMAXIRamulatorIntegrated"
+CURRENT_PROFILES = HERE / "profiles/current"
+DELAY_NAMES = ("READ_FORWARD_FS", "READ_RETURN_FS", "WRITE_FORWARD_FS", "WRITE_RETURN_FS")
 PORTS = re.compile(r'\b(input|output) wire\s*(\[\d+:0\])?\s*(\w+)')
 
 
@@ -24,6 +29,19 @@ def data(path):
     return list(csv.DictReader(path.open(), delimiter="\t"))
 
 
+def current_profile(target):
+    profile = ElementTree.parse(CURRENT_PROFILES / f"{target}.xml").getroot()
+    delays = profile.find("delay_ns").attrib
+    result = {}
+    for name in DELAY_NAMES:
+        fs = Decimal(delays[name[:-3].lower()]) * 1000000
+        if fs < 0 or fs != fs.to_integral_value():
+            raise ValueError(f"{target}: {name} must be a nonnegative integer number of femtoseconds")
+        result[name] = int(fs)
+    gaps = json.loads((CURRENT_PROFILES / "write-gaps.json").read_text())
+    return result, gaps[target]
+
+
 def run(argv, log, **kwargs):
     argv = list(map(str, argv))
     with log.open("w") as stream:
@@ -31,18 +49,9 @@ def run(argv, log, **kwargs):
         subprocess.run(argv, check=True, stdout=stream, stderr=subprocess.STDOUT, **kwargs)
 
 
-def generate_top(rtl, models, bridge, target, native_vcd=False, native_delays=None, native_write_gap=0):
+def generate_top(rtl, models, target, native_delays, write_gap, vcd):
     ports = PORTS.findall((rtl / "fpga_kernel.sv").read_text().split(");", 1)[0])
-    profile = {}
-    params = {"index": 0, "AXI_PORT_ID": 0}
-    if native_delays is not None:
-        params.update(native_delays)
-    elif not native_vcd:
-        *timing, _ = bridge
-        if len(timing) != len(PARAMETERS):
-            raise ValueError(f"Expected {len(PARAMETERS)} controller profile fields, got {len(timing)}")
-        profile = dict(zip(PARAMETERS, timing))
-        params.update(QUEUE_SIZE=5, **profile)
+    params = {"index": 0, "AXI_PORT_ID": 0, **(native_delays or {})}
     params_available = set(re.findall(r"parameter\s+(\w+)",
                                       models.split(MODULE, 1)[1].split(")(", 1)[0]))
     declarations, rtl_pins, mem_pins = [], [], [".clock(ap_clk)", ".reset(!ap_rst_n)"]
@@ -68,26 +77,28 @@ def generate_top(rtl, models, bridge, target, native_vcd=False, native_delays=No
     assert len(ports) > 60
     body = (HERE / "control-body.sv").read_text()
     trace = []
-    if native_vcd:
+    if vcd:
         trace = ['  initial begin $dumpfile("wave.vcd"); $dumpvars(0, tb_replay); end']
     top = ["module tb_replay;", '  import "DPI-C" function int unsigned m_next(input int unsigned state);',
            "  logic [63:0] physical_base, bank_base;", "  wire memory_wready;",
            "  localparam bit MATCH_ARCHIVED_CONTROL = 1;",
-           f"  localparam A_W_GAP = {profile.get('A_WRITE_GAP', native_write_gap)};", *declarations,
+           f"  localparam A_W_GAP = {write_gap};", *declarations,
            "  fpga_kernel kernel (" + ", ".join(rtl_pins) + ");",
            "  TestbenchMEMAXIRamulatorIntegrated #(" + ", ".join(
                f".{key}({value})" for key, value in params.items()) + ") memory (" + ", ".join(mem_pins) + ");",
            *trace, body]
     (target / "tb_replay.sv").write_text("\n".join(top))
-    if native_delays is not None:
-        receipt = {"native_delays_fs": native_delays}
-        if native_write_gap:
-            receipt["native_write_gap"] = native_write_gap
-    elif native_vcd:
-        receipt = {"native_testbench_defaults": True}
-    else:
-        receipt = {"time_unit": "1/9 ps", "controller_profile": profile, "legacy_bridge": bridge}
-    (target / "delays.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    (target / "delays.json").write_text(json.dumps(timing_receipt(native_delays, write_gap), indent=2) + "\n")
+
+
+def timing_receipt(native_delays, write_gap):
+    if native_delays is None:
+        return {"native_testbench_defaults": True}
+    receipt = {"native_delays_fs": native_delays}
+    if write_gap:
+        receipt["native_write_gap"] = write_gap
+    return receipt
+
 
 
 def transactions(log):
@@ -111,30 +122,12 @@ def main():
     parser.add_argument("simulation", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--reuse-runs", action="store_true")
-    native = parser.add_mutually_exclusive_group()
-    native.add_argument("--native-vcd", action="store_true",
-                        help="Use the unmodified Bambu AXI model and write one VCD per functional case")
-    native.add_argument("--native-delay-ticks", type=int, nargs=4,
-                        metavar=("READ_FWD", "READ_RET", "WRITE_FWD", "WRITE_RET"),
-                        help="Use the unmodified Bambu AXI model with these DRAM-tick delays")
-    parser.add_argument("--native-write-gap", type=int, default=0,
-                        help="Apply a measured AW-to-W gap in the top-level harness, in accelerator cycles")
-    parser.add_argument("--bridge-profile", type=Path, help="Override the current directional bridge profile")
-    parser.add_argument("--controller-trace", action="store_true", help="Log calibrated controller edges")
+    parser.add_argument("--native-vcd", action="store_true",
+                        help="Use Bambu's default timing and write one functional VCD per case")
     args = parser.parse_args()
-    native_model = args.native_vcd or args.native_delay_ticks is not None
-    if native_model and (args.bridge_profile or args.controller_trace):
-        parser.error("Bridge profiles and controller tracing require the calibrated replay")
-    if args.native_write_gap < 0 or (args.native_write_gap and args.native_delay_ticks is None):
-        parser.error("--native-write-gap requires native delays and a nonnegative gap")
     target, src, sim, output = args.target, args.src, args.simulation, args.output.resolve()
     tck_ps = 1111 if target.endswith("hbm") else 833
-    native_delays = None
-    if args.native_delay_ticks is not None:
-        if any(tick < 0 for tick in args.native_delay_ticks):
-            parser.error("DRAM-tick delays must be nonnegative")
-        delay_names = ("READ_FORWARD_FS", "READ_RETURN_FS", "WRITE_FORWARD_FS", "WRITE_RETURN_FS")
-        native_delays = dict(zip(delay_names, (tick * tck_ps * 1000 for tick in args.native_delay_ticks)))
+    native_delays, write_gap = (None, 0) if args.native_vcd else current_profile(target)
     output.mkdir(exist_ok=args.reuse_runs)
     folder = HERE / "inputs" / target
     expected = json.loads((folder / "provenance.json").read_text())["rtl_sha256"]
@@ -149,24 +142,12 @@ def main():
     models = output / "models.sv"
     env = dict(os.environ, PATH=f"{sim/'compiler-bin'}:{os.environ['PATH']}", CC="gcc", CXX="g++")
     env.pop("LD_LIBRARY_PATH", None)
-    bridge = None
-    if not native_model:
-        profile_path = args.bridge_profile or HERE / "profiles/directional-20261211" / f"{target}.bridge"
-        bridge = list(map(int, profile_path.read_text().split()))
     if args.reuse_runs:
         assert (output / "host").is_file() and (output / "obj/Vtb_replay").is_file()
-        receipt = json.loads((output / "delays.json").read_text())
-        assert bool(receipt.get("native_testbench_defaults")) == args.native_vcd
-        assert receipt.get("legacy_bridge") == bridge
-        assert receipt.get("native_delays_fs") == native_delays
-        assert receipt.get("native_write_gap", 0) == args.native_write_gap
+        assert json.loads((output / "delays.json").read_text()) == timing_receipt(native_delays, write_gap)
     else:
-        upstream_models = models if native_model else output / "upstream-models.sv"
-        run([sys.executable, "-B", fixture / "extract.py", upstream_models], output / "extract.log")
-        if not native_model:
-            models.write_text(adapt(upstream_models.read_text()))
-        generate_top(rtl, models.read_text(), bridge, output, args.native_vcd, native_delays,
-                     args.native_write_gap)
+        run([sys.executable, "-B", fixture / "extract.py", models], output / "extract.log")
+        generate_top(rtl, models.read_text(), output, native_delays, write_gap, args.native_vcd)
         verilator = "/opt/verilator/verilator-5.030/bin/verilator"
         dpi = Path(subprocess.check_output([verilator, "-getenv", "VERILATOR_ROOT"], text=True).strip()) / "include/vltstd"
         common = ["-D__M64", "-DVERILATOR", "-D__M_OUT_LVL=4", f"-I{mdpi/'include'}",
@@ -182,9 +163,10 @@ def main():
              "-CFLAGS", "-std=c++20", "-j", "4", "--top-module", "tb_replay",
              "--Mdir", output / "obj", models, output / "tb_replay.sv", *sorted(rtl.iterdir()),
              "-LDFLAGS", output / "mdpi.o"], output / "verilator-build.log", env=env)
-    hardware = {r["mode"]: r for r in data(folder / "hardware.tsv")}
+    reference_dir = hardware_reference(target)
+    hardware = {r["mode"]: r for r in data(reference_dir / "hardware.tsv")}
     hardware_tx = {} if args.native_vcd else {
-        (r["mode"], r["kind"], int(r["index"])): r for r in data(folder / "hardware-transactions.tsv")
+        (r["mode"], r["kind"], int(r["index"])): r for r in data(reference_dir / "hardware-transactions.tsv")
     }
     bank_base = int(json.loads((folder / "provenance.json").read_text())["bank_base"])
     results, matched = [], []
@@ -197,16 +179,12 @@ def main():
         vcd = case / "wave.vcd"
         trace_exists = not args.native_vcd or (vcd.is_file() and vcd.stat().st_size > 0)
         saved_log = log_path.read_text() if args.reuse_runs and log_path.exists() else ""
-        if args.controller_trace:
-            trace_exists = "CTRL " in saved_log
         if not (trace_exists and "HOST_ORACLE_PASS" in saved_log):
             launcher = case / "simulate.sh"
             command = [output / "obj/Vtb_replay", f"+mode={mode}", f"+words={words}",
                        f"+operations={ops}", f"+stride={stride}", f"+seed={seed}", f"+base={base}",
                        f"+bank_base={bank_base}", f"+reads={reads}", f"+writes={writes}",
                        f"+checksum={row['checksum']}"]
-            if args.controller_trace:
-                command.append("+controller_trace")
             launcher.write_text("#!/bin/sh\nexec " + shlex.join(map(str, command)) + "\n")
             launcher.chmod(0o755)
             run([output / "host", words, ops, stride, seed, mode, base, bank_base], log_path, cwd=case,
@@ -217,10 +195,6 @@ def main():
         assert f"HOST_ORACLE_PASS checksum={checksum}" in log
         assert tck == tck_ps
         assert checksum == int(row["checksum"]) and (reads_actual, writes_actual) == (int(reads), int(writes))
-        if args.controller_trace:
-            for channel, count in (("AR", reads_actual), ("R", reads_actual), ("AW", writes_actual),
-                                   ("W", writes_actual), ("B", writes_actual)):
-                assert len(re.findall(rf"^CTRL {channel} \d+$", log, re.M)) == count, (name, channel)
         results.append({"mode": name, "core_cycles": core, "drain_cycles": drain,
                         "checksum": checksum, "reads": reads_actual, "writes": writes_actual, "tck_ps": tck})
         measured = transactions(log)

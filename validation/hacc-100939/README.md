@@ -38,7 +38,7 @@ Ordinary A intervals are 30 cycles for reads and 22 cycles for writes, with AW a
 
 DDR bridge settings come from the earlier U280 DDR calibration. They reproduce routine latency at A under the current test matrix. The present C captures cannot independently validate pipeline, transport or DDR command timing. Both YAMLs use resolved DDR4-2400 timing and geometry from the earlier XCI comparison and an empirical ClosedCAP(1) policy. The U250 sensitivity run with Open and the same bridge gave 132/136/132/102/102/227/134 core cycles in suite order. ClosedCAP(1) reproduces the steady A intervals better with the inherited bridge. The physical row policy remains unverified.
 
-## Configurations and reproduction
+## Historical calibration
 
 Each target has a Ramulator YAML, a numeric AXI bridge file and a seven-case matrix generated from the host CSVs. The YAML models the device and command timings. The bridge sets transport, the effective read pipeline and the AXI write response. The table reports configured transport before edge rounding.
 
@@ -51,20 +51,10 @@ Each target has a Ramulator YAML, a numeric AXI bridge file and a seven-case mat
 
 The bridge file is ordered as C period, read forward, read return, write forward, write return, read pipeline, posted B, A write gap, C write gap and C data bytes. The first five fields use ninths of a picosecond. The bank offsets in [models.json](models.json) normalize captured XRT addresses to the selected bank. The model describes typical latency and leaves isolated hardware delays as residuals.
 
-From the repo root, with the archived captures in `.fpga/hacc-results/booking-100939`:
-
-```bash
-toolchains="$HOME/Documents/HPC_25_26/thesis/toolchains"
-python3 -B validation/hacc-100939/replay.py \
-  --prefix "$toolchains/ramulator-2.1-macos-arm64" \
-  --verilator "$toolchains/verilator-5.30.3-macos-arm64/bin/verilator" \
-  --work .fpga/sim-100939
-
-python3 -B validation/hacc-100939/analyze.py
-python3 -B validation/hacc-100939/compare.py --work .fpga/sim-100939
-```
-
-The runner audits the pinned Ferrandi Ramulator 2.1 library against its receipt and checks the deployment RTL hashes. U55C and both U280 paths use exact deployment RTL. The U250 bundle contains the bitstream and manifest but no prepared RTL. Ferrandi SSH timed out during retrieval. Run with `--target u250-ddr --u250-rtl /path/to/prepared/rtl` to validate the native U250 RTL against the deployment manifest and replay the same cases. On Ferrandi the campaign candidate is `$HOME/ramcal-ila-suite.d4atkkkV/prepared-u250-ddr/rtl`.
+The original replay sources and configurations are in the
+[historical source snapshot](https://github.com/BENfrost-20/ramulator-examples/tree/9497f930e5419a4b4180f5ca306ec72dbe260663/validation/hacc-100939).
+The [current Bambu profiles](../native-dram-clock-20261211/profiles/current/README.md)
+cover new simulation runs.
 
 The [hardware inventory](evidence/hardware.tsv), [cycle comparison](evidence/cycle-comparison.tsv), [transaction comparison](evidence/transaction-comparison.tsv) and provenance JSON record the paired evidence.
 
@@ -72,5 +62,4 @@ The [hardware inventory](evidence/hardware.tsv), [cycle comparison](evidence/cyc
 
 The [repaired U250 acquisition](../hacc-101023/README.md) provides valid tap C
 measurements for all seven cases and a replay using exact U250 deployment RTL.
-Use its directional bridge calibration for the new U250 DDR captures.
 The results above remain the booking 100939 comparison.
