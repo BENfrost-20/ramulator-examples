@@ -10,7 +10,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from fpga.catalog import registry
-from fpga.deploy import export_bundle, xclbin_metadata
+from fpga.deploy import DDR_REARM_PROTOCOL, SINGLE_ILA_FILES, export_bundle, xclbin_metadata
 from fpga.hostgen import write as write_host_sources
 from fpga.prepare import ROOT, digest, layout, make_abi_header, render_wrapper, verify
 from fpga.run import link, memory_mapping
@@ -87,17 +87,6 @@ class HaccDeploymentTests(unittest.TestCase):
             args = SimpleNamespace(target='hw', memory=['m_axi_0=HBM[1]'])
             linked = prepared / 'new-link'
 
-            def fake_profile_link(argv, cwd, log):
-                if '--dump-section' in argv:
-                    debug_layout = Path(argv[-1].split(':', 2)[2])
-                    debug_layout.write_text(json.dumps({'debug_ip_layout': {'m_debug_ip_data': [
-                        {'m_name': 'fpga_kernel_1/m_axi_0-HBM[1]', 'm_type': 'AXI_MM_MONITOR'},
-                    ]}}))
-                    return 1
-                index = argv.index('--profile.data')
-                self.assertEqual(argv[index + 1], 'fpga_kernel:fpga_kernel_1:m_axi_0:counters')
-                return fake_link(argv, cwd, log)
-
             def fake_link(argv, cwd, log):
                 self.assertEqual(digest(argv[-1]), digest(xo))
                 self.assertEqual(argv[-1].parent, cwd)
@@ -129,24 +118,57 @@ class HaccDeploymentTests(unittest.TestCase):
                 self.assertIn(b'#include "oracle/', bundle.extractfile('case.hpp').read())
                 self.assertIn(b'fpga_kernel.xclbin', bundle.extractfile('SHA256SUMS').read())
 
-            profile_link = prepared / 'profile-link'
-            args.profile_counters = True
-            with patch('fpga.run.run', side_effect=fake_profile_link), \
-                 patch('fpga.run.require_tool'), patch('fpga.run.require_link_vivado'):
-                link(prepared, profile_link, info, args, Path('fixture.xpfm'), platform,
-                     ['HBM[0]', 'HBM[1]'])
-            profile_archive = Path(directory) / 'profile.tar.gz'
-            with patch('fpga.deploy.xclbin_metadata', return_value={'tool_release': '2022.2'}):
-                export_bundle(prepared, profile_link, profile_archive, 'xclbinutil')
-            with tarfile.open(profile_archive) as bundle:
-                exported = json.load(bundle.extractfile('manifest.json'))
-                self.assertEqual(exported['xrt_profile_counters'], ['fpga_kernel_1/m_axi_0-HBM[1]'])
-                self.assertEqual(bundle.extractfile('xrt.ini').read(), b'[Debug]\ndevice_counters=true\n')
-                self.assertIn(b'xrt.ini', bundle.extractfile('SHA256SUMS').read())
-
             (linked / 'fpga_kernel.xclbin').write_bytes(b'changed')
             with self.assertRaisesRegex(ValueError, 'fingerprint mismatch'):
                 export_bundle(prepared, linked, Path(directory) / 'broken.tar.gz', 'xclbinutil')
+
+    def test_exports_the_single_ila_suite_and_ddr_rearm_receipt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prepared = root / 'prepared'
+            prepared.mkdir()
+            case = registry()['memory_benchmark']
+            info = layout(case)
+            info.update(generation={'case': case['name'], 'board': 'xcu280'},
+                        rtl_sha256={'fpga_kernel.sv': 'fixture'})
+            info['host_sha256'] = write_host_sources(case, info, prepared)
+            make_abi_header(prepared)
+            manifest = prepared / 'manifest.json'
+            manifest.write_text(json.dumps(info))
+            linked = root / 'link'
+            linked.mkdir()
+            files = {}
+            for name in SINGLE_ILA_FILES:
+                artifact = linked / name
+                artifact.parent.mkdir(exist_ok=True)
+                artifact.write_text('fixture')
+                files[name] = digest(artifact)
+            xclbin = linked / 'fpga_kernel.xclbin'
+            xclbin.write_bytes(b'fixture hardware image')
+            (linked / 'timing').mkdir()
+            reports = {}
+            for name in ('route-status.rpt', 'implementation-timing.rpt', 'implementation-drc.rpt',
+                         'xclbin-info.txt'):
+                report = linked / 'timing' / name
+                report.write_text('fixture')
+                reports[name] = digest(report)
+            platform = dict(part='xcu280-fsvh2892-2L-e', kernel_mhz=100, platform_sha256='fixture',
+                            shell_vbnv='u280', tool_release='2022.2', xrt_version='2025.1')
+            build = dict(platform=platform, manifest_sha256=digest(manifest),
+                         xclbin_sha256=digest(xclbin), target='hw',
+                         memory={'m_axi_0': 'DDR[0]'}, ila_variant='u280-ddr-single-suite',
+                         ila_files_sha256=files, implementation_reports_sha256=reports,
+                         capture_protocol=DDR_REARM_PROTOCOL)
+            (linked / 'build.json').write_text(json.dumps(build))
+            archive = root / 'suite.tar.gz'
+            with patch('fpga.deploy.xclbin_metadata', return_value={'tool_release': '2022.2'}):
+                export_bundle(prepared, linked, archive, 'xclbinutil')
+            with tarfile.open(archive) as bundle:
+                receipt = json.load(bundle.extractfile('manifest.json'))
+                self.assertEqual(receipt['capture_protocol'], DDR_REARM_PROTOCOL)
+                host = 'oracle/fpga/calibration/benchmark/hacc_host.hpp'
+                self.assertEqual(receipt['capture_host_sha256'], digest(prepared / host))
+                self.assertTrue(set(SINGLE_ILA_FILES) <= set(bundle.getnames()))
 
     def test_transfer_reads_site_paths_with_spaces_and_apostrophes(self):
         with tempfile.TemporaryDirectory() as directory:

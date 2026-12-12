@@ -1,5 +1,7 @@
 # U280 DDR4 controller validation
 
+> Historical reference. Run the commands on the [archived checkout](https://github.com/BENfrost-20/ramulator-examples/blob/af5862442fa018ff9acb5c652e1e129287b1f063/fpga/hbm_reference/spaced_reads/u280_ddr_controller/README.md), which contains the original sources.
+
 This campaign extends the 1,000-read probe from `ramulator-examples` at the revision in
 `src/source-revision.txt`. It tests row locality with a single AXI read in flight.
 

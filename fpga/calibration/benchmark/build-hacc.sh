@@ -52,58 +52,22 @@ if [[ $("$FPGA_VIVADO" -version) != *'Vivado v2022.2 '* ||
     echo 'This benchmark requires Vivado and Vitis 2022.2.' >&2
     exit 2
 fi
-ila=${FPGA_BENCHMARK_ILA_AC:-0}
-if [[ "$ila" != 0 && ( "$ila" != 1 ||
-      -n ${FPGA_BENCHMARK_IP_CACHE:-} ) ]]; then
-    echo 'A/C ILA requires a supported target with fresh IP synthesis.' >&2
+single_ila=${FPGA_BENCHMARK_ILA_SINGLE:-1}
+if [[ ${FPGA_BENCHMARK_PACKAGE_ONLY:-0} == 1 && -z ${FPGA_BENCHMARK_ILA_SINGLE+x} ]]; then
+    single_ila=0
+fi
+if [[ "$single_ila" != 0 && ( "$single_ila" != 1 || -n ${FPGA_BENCHMARK_IP_CACHE:-} ||
+      "${FPGA_BENCHMARK_PACKAGE_ONLY:-0}" == 1 ) ]]; then
+    echo 'Single-ILA suite links require fresh IP synthesis. Use FPGA_BENCHMARK_ILA_SINGLE=0 for packaging only.' >&2
     exit 2
 fi
-profile=${FPGA_BENCHMARK_PROFILE_COUNTERS:-0}
-if [[ "$profile" != 0 && ( "$profile" != 1 || "$ila" == 1 ) ]]; then
-    echo 'Hardware profiling counters require a separate non-ILA image.' >&2
-    exit 2
-fi
-trace_ac=${FPGA_BENCHMARK_PROFILE_TRACE_AC:-0}
-if [[ "$trace_ac" != 0 && ( "$trace_ac" != 1 || ( "$target" != u250-ddr && "$target" != u280-ddr ) || "$profile" != 0 || "$ila" != 0 ) ]]; then
-    echo 'Native XRT A/C trace requires a dedicated U250 or U280 DDR[0] image.' >&2
-    exit 2
-fi
-trace_a=${FPGA_BENCHMARK_PROFILE_TRACE_A:-0}
-if [[ "$trace_a" != 0 && ( "$trace_a" != 1 || ( "$target" != u55c && "$target" != u280-hbm && "$target" != u250-ddr ) ||
-      "$ila" != 1 || "$profile" != 0 || "$trace_ac" != 0 ) ]]; then
-    echo 'Kernel XRT trace requires a supported A/C ILA variant.' >&2
-    exit 2
-fi
-single_ila=${FPGA_BENCHMARK_ILA_SINGLE:-0}
-timestamps=${FPGA_BENCHMARK_ILA_TIMESTAMPS:-0}
-suite=${FPGA_BENCHMARK_ILA_SUITE:-0}
-if [[ "$single_ila" != 0 && ( "$single_ila" != 1 || ( "$timestamps" != 1 && "$target" != u55c ) || "$ila" != 0 ||
-      "$profile" != 0 || "$trace_ac" != 0 || "$trace_a" != 0 ||
-      -n ${FPGA_BENCHMARK_IP_CACHE:-} || "${FPGA_BENCHMARK_PACKAGE_ONLY:-0}" == 1 ) ]]; then
-    echo 'Single ILA requires fresh IP synthesis. Select the timestamp variant on U280 or U250.' >&2
-    exit 2
-fi
-if [[ "$timestamps" != 0 && ( "$timestamps" != 1 || "$single_ila" != 1 ) ]]; then
-    echo 'Native timestamps require a single-ILA link.' >&2
-    exit 2
-fi
-if [[ "$suite" != 0 && ( "$suite" != 1 || "$timestamps" != 1 ) ]]; then
-    echo 'Suite tracing requires native timestamps.' >&2
-    exit 2
-fi
-if [[ ( "$single_ila" == 1 || "$profile" == 1 || "$trace_ac" == 1 || "$trace_a" == 1 ) && -z ${FPGA_BENCHMARK_PREPARED:-} ]]; then
+if [[ "$single_ila" == 1 && -z ${FPGA_BENCHMARK_PREPARED:-} ]]; then
     echo 'Set FPGA_BENCHMARK_PREPARED to a verified, packaged benchmark XO.' >&2
     exit 2
 fi
 mkdir -p "$root/.fpga" "$archive_dir"
 artifact_target="$target"
-if [[ "$single_ila" == 1 ]]; then artifact_target="$target-single-ila"; fi
-if [[ "$timestamps" == 1 ]]; then artifact_target="$target-single-ila-timestamps"; fi
-if [[ "$suite" == 1 ]]; then artifact_target="$target-single-ila-suite"; fi
-if [[ "$ila" == 1 ]]; then artifact_target="$target-ila-ac"; fi
-if [[ "$profile" == 1 ]]; then artifact_target="$target-xrt-counters"; fi
-if [[ "$trace_ac" == 1 ]]; then artifact_target="$target-xrt-trace-ac"; fi
-if [[ "$trace_a" == 1 ]]; then artifact_target="$target-xrt-trace-ila-ac"; fi
+if [[ "$single_ila" == 1 ]]; then artifact_target="$target-single-ila-suite"; fi
 resume_run=${FPGA_BENCHMARK_RESUME_SINGLE_ILA_RUN:-}
 if [[ -n "$resume_run" ]]; then
     if [[ "$single_ila" != 1 || "$resume_run" != /* || ! -d "$resume_run/hw" ]]; then
@@ -158,24 +122,8 @@ link="$prepared/hw"
 if [[ "$single_ila" == 1 ]]; then
     link="$run/hw"
     link_options+=(--ila-single)
-    if [[ "$timestamps" == 1 ]]; then link_options+=(--ila-timestamps); fi
-    if [[ "$suite" == 1 ]]; then link_options+=(--ila-suite); fi
     if [[ -n "$resume_run" ]]; then link_options+=(--resume-single-ila-from "$resume_step"); fi
 fi
-if [[ "$ila" == 1 ]]; then
-    # Use a new link directory for an instrumented image.
-    link="$run/hw"
-    link_options+=(--ila-ac)
-fi
-if [[ "$profile" == 1 ]]; then
-    link="$run/hw"
-    link_options+=(--profile-counters)
-fi
-if [[ "$trace_ac" == 1 ]]; then
-    link="$run/hw"
-    link_options+=(--profile-trace-ac)
-fi
-if [[ "$trace_a" == 1 ]]; then link_options+=(--profile-trace-a); fi
 if [[ -n ${FPGA_BENCHMARK_SYNTH_JOBS:-} ]]; then
     link_options+=(--synth-jobs "$FPGA_BENCHMARK_SYNTH_JOBS")
 fi
@@ -191,9 +139,6 @@ checkpoint="$link/temp/link/vivado/vpl/prj/prj.runs/impl_1/level0_wrapper_routed
 test -s "$checkpoint"
 clock_check=()
 if [[ "$target" == u250-ddr || "$single_ila" == 1 ]]; then clock_check=(10); fi
-if [[ "$trace_ac" == 1 ]]; then
-    clock_check=(10 "$root/fpga/calibration/benchmark/xrt_trace/topology.tcl" "$target")
-fi
 (
     cd "$link/timing"
     "$FPGA_VIVADO" -mode batch -nojournal -nolog -source "$root/fpga/tcl/check_implementation.tcl" \
@@ -240,9 +185,6 @@ build["implementation_timing"] = "Routed Vivado 2022.2 setup, hold and route che
 build["implementation_reports_sha256"] = {
     name: hashlib.sha256(data).hexdigest() for name, data in reports.items()
 }
-if "xrt_profile_trace_ac" in build:
-    audit = directory / "timing" / "xrt-trace-topology.tsv"
-    build["xrt_profile_trace_ac"]["topology_sha256"] = hashlib.sha256(audit.read_bytes()).hexdigest()
 updated = receipt.with_suffix(".tmp")
 updated.write_text(json.dumps(build, indent=2) + "\n")
 updated.replace(receipt)

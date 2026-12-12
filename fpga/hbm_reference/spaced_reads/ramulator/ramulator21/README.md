@@ -1,5 +1,7 @@
 # Ferrandi U55C replay with Ramulator 2.1
 
+> Historical reference. Run the commands on the [archived checkout](https://github.com/BENfrost-20/ramulator-examples/blob/af5862442fa018ff9acb5c652e1e129287b1f063/fpga/hbm_reference/spaced_reads/ramulator/ramulator21/README.md), which contains the original sources.
+
 The build uses Git, CMake, Make, GCC/G++ 13 or newer, and Python 3.10+.
 Verilator and a C++20 compiler run the replay. Bambu additionally uses Boost
 headers, zlib and the Clang/LLVM 13 HLS frontend. Ccache is optional.

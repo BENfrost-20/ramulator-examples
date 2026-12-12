@@ -89,7 +89,6 @@ proc ramcal_single_bind {connect} {
     }
     set kernel [file dirname $ila]
     set controller [file dirname $events]
-    set suite [expr {[llength [get_pins -quiet -hier -filter [format {NAME == "%s/bvalid"} $events]]] == 1}]
     set a_clk [ramcal_single_pin $ila/clk]
     ramcal_single_assert_net $a_clk [ramcal_single_pin $kernel/ap_clk]
     set debug_pin [ramcal_single_pin $events/a_clk]
@@ -111,17 +110,15 @@ proc ramcal_single_bind {connect} {
         set expected_c 2.222222
     }
     set event_ports {c_clk c_resetn arvalid arready rvalid rready rlast}
-    if {$suite} {
-        set write_ports {awvalid awready wvalid wready wlast bvalid bready}
-        foreach port $write_ports {
-            lappend event_ports $port
-            lappend endpoint_pins [expr {$memory eq "ddr" ? "s_axi_$port" : [string toupper $port]}]
-        }
+    set write_ports {awvalid awready wvalid wready wlast bvalid bready}
+    foreach port $write_ports {
+        lappend event_ports $port
+        lappend endpoint_pins [expr {$memory eq "ddr" ? "s_axi_$port" : [string toupper $port]}]
     }
     foreach event $event_ports pin $endpoint_pins {
         set sampler [ramcal_single_pin $events/$event]
         set endpoint [ramcal_single_pin $prefix$pin]
-        if {!$connect && $suite && $memory eq "ddr" && $event eq "wlast" &&
+        if {!$connect && $memory eq "ddr" && $event eq "wlast" &&
                 ![llength [get_nets -quiet -segments -of_objects $endpoint]]} {
             # Implementation can remove the unused MIG branch of the WLAST net.
             # Check the preserved signal at the VIP output that fed DDR4 MEM00.
@@ -137,27 +134,20 @@ proc ramcal_single_bind {connect} {
     if {abs($period_a - 10.0) > 0.01 || abs($period_c - $expected_c) > 0.01} {
         error "Unexpected clock periods for $board $memory: A=$period_a ns C=$period_c ns"
     }
-    set a_bits {0 1 2 3 4 6}
-    set a_ports {rlast rready rvalid arready arvalid reset}
-    if {$suite} {
-        set a_bits {0 1 2 3 4 5 6 7 8 9 10}
-        set a_ports {reset arvalid arready rvalid rready awvalid awready wvalid wready bvalid bready}
-    }
+    set a_bits {0 1 2 3 4 5 6 7 8 9 10}
+    set a_ports {reset arvalid arready rvalid rready awvalid awready wvalid wready bvalid bready}
     foreach bit $a_bits name $a_ports {
         set port m_axi_0_$name
         if {$name eq "reset"} { set port ap_rst_n }
         set probe [ramcal_single_pin [format {%s/probe1[%d]} $ila $bit]]
         set endpoint [ramcal_single_pin $kernel/$port]
-        if {$suite && $name eq "bready"} {
+        if {$name eq "bready"} {
             ramcal_single_assert_bready $probe $endpoint
         } else {
             ramcal_single_assert_net $probe $endpoint
         }
     }
-    set inputs {seen_ar seen_r invalid}
-    if {[llength [get_pins -quiet -hier -filter [format {NAME == "%s/marker"} $events]]]} {
-        set inputs {marker frame data0 data1 invalid}
-    }
+    set inputs {marker frame data0 data1 invalid}
     set number 2
     foreach port $inputs {
         set sink [ramcal_single_probe $ila $number]
@@ -184,12 +174,12 @@ proc ramcal_single_bind {connect} {
         if {![file readable $xdc]} { error "Missing AMD single ILA constraints: $xdc" }
         read_xdc -cells [get_property NAME $ila] $xdc
     }
-    if {$suite && $memory eq "ddr"} {
+    if {$memory eq "ddr"} {
         set vio_xdc [file join [file normalize $::env(FPGA_BENCHMARK_ILA_LINK)] \
             ila-single ip ramcal_sampler_control ramcal_sampler_control.xdc]
         if {[file isfile $vio_xdc]} { ramcal_single_vio_constraints $events }
     }
-    if {$connect && $suite && $memory eq "ddr"} {
+    if {$connect && $memory eq "ddr"} {
         ramcal_single_constrain_ddr_marker $events $period_c
     }
     puts "RAMCAL_SINGLE_ILA_BINDINGS_OK ila=$ila events=$events A=${period_a}ns C=${period_c}ns"

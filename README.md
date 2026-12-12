@@ -57,8 +57,7 @@ selected by the HBM board aliases), while `smoke/clock_ratio.yaml` configures th
 - [Deploy to HACC](fpga/HACC.md) with the portable hardware and host bundle.
 - [Build and capture the single-ILA benchmark suite](fpga/calibration/benchmark/ila_single/README.md)
   on U55C HBM, U280 HBM or DDR, and U250 DDR.
-- [Reproduce the measured U55C probe](fpga/hbm_reference/PROBE.md) with Bambu,
-  Ramulator, AMD VCS and hardware AXI traces.
+- [Historical U55C probe measurements](fpga/hbm_reference/PROBE.md).
 - [Configure a new memory-model experiment](validation/README.md) with the
   experimental reference generator and traffic analysis tools.
 
@@ -92,27 +91,15 @@ benchmark source dependencies and are separate from the simulator.
 
 ### Ferrandi memory replay and results
 
-Use the [U55C 1,000-read replay](fpga/hbm_reference/spaced_reads/ramulator/ramulator21/README.md)
-to build the pinned library with an existing Ferrandi toolchain and compare at
-1800 and 2000 MT/s against hardware and Ramulator 2.0. See the [Alveo memory latency report](fpga/hbm_reference/evidence/alveo-ramulator21-ferrandi-20261127/README.md)
-for the four tested board and memory combinations. The setup accepts
-`PYTHON3` to select an interpreter when the host default is older than 3.10.
+The [Alveo memory latency report](fpga/hbm_reference/evidence/alveo-ramulator21-ferrandi-20261127/README.md)
+records the earlier probe experiments. Their launchers are available in the
+[historical checkout](https://github.com/BENfrost-20/ramulator-examples/tree/af5862442fa018ff9acb5c652e1e129287b1f063/fpga/hbm_reference).
 
 ### Build on Linux x86-64
 
-Build the pinned Bambu and Ramulator 2.1 on Linux x86-64 using the
-[managed Ferrandi launcher](fpga/hbm_reference/spaced_reads/ramulator/ramulator21/README.md).
-It reuses a verified Ramulator install or writes a library receipt after a
-fresh build. Adjust the workspace and tool paths for the host as needed.
-
-```bash
-toolchain="$HOME/thesis/toolchain-ramulator21-dca0351"
-runner=fpga/hbm_reference/spaced_reads/ramulator/ramulator21/ferrandi.sh
-bash "$runner" bambu "$toolchain"
-export RAMULATOR2_DIR="$toolchain/ramulator-install"
-source "$toolchain/bambu-install/settings.sh"
-python3 -B -m tools.ramulator
-```
+Use the pinned Bambu and Ramulator 2.1 installations listed in the
+[Alveo toolchain guide](fpga/TOOLCHAIN.md). For the prior toolchain bootstrap,
+see the [historical Ferrandi launcher](https://github.com/BENfrost-20/ramulator-examples/tree/af5862442fa018ff9acb5c652e1e129287b1f063/fpga/hbm_reference/spaced_reads/ramulator/ramulator21/README.md).
 
 Run from the standalone `ramulator-examples` checkout. To persist the paths
 for future shells, copy `env.example.sh` to `env.sh` and set both prefixes.

@@ -47,7 +47,7 @@ export RAMULATOR2_DIR="$HOME/thesis/toolchain-ramulator21-dca0351/ramulator-inst
 python3 -B -m tools.ramulator
 ```
 
-Use the [pinned build and replay launcher](hbm_reference/spaced_reads/ramulator/ramulator21/README.md)
+Use the [archived toolchain bootstrap](https://github.com/BENfrost-20/ramulator-examples/tree/af5862442fa018ff9acb5c652e1e129287b1f063/fpga/hbm_reference/spaced_reads/ramulator/ramulator21/README.md)
 to reuse the verified installation or build it in a fresh workspace.
 New execution rejects Ramulator 2.0, unknown library fingerprints and
 mismatches between the linker file and runtime alias. Ramulator 2.0 traces,

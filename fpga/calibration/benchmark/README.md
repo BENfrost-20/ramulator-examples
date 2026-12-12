@@ -37,14 +37,11 @@ The final command uses one MiB per guarded test buffer, plus guards. Output
 counts describe C-level operations and are suitable as oracle inputs. The host
 test requires a little-endian machine for the byte-lane check.
 
-## Build the base, ILA or XRT image on Ferrandi
+## Build the single-ILA suite on Ferrandi
 
-The launcher builds one image for all seven modes. Verified Bambu produces the
-RTL and generation receipt. Preparation adds the wrapper and host ABI. Vivado
-2022.2 packages the RTL into an XO, and Vitis 2022.2 links that XO to the
-selected shell at a 100 MHz kernel clock. Set `FPGA_BENCHMARK_GENERATION` to
-reuse verified Bambu RTL or `FPGA_BENCHMARK_PREPARED` to reuse a packaged XO
-and its receipts. Keep the build environment and provenance checks enabled.
+[Build and capture the single-ILA suite](ila_single/README.md) to collect native
+controller timestamps for all seven modes. One image covers all modes on a
+given target.
 
 | `FPGA_BENCHMARK_TARGET` | Board and memory mapping |
 | --- | --- |
@@ -53,31 +50,13 @@ and its receipts. Keep the build environment and provenance checks enabled.
 | `u280-ddr` | U280 DDR4 on `DDR[0]` |
 | `u250-ddr` | U250 DDR4 on `DDR[0]`, fixed platform clock ID 4 |
 
-```bash
-export FPGA_BAMBU_SOURCE="$HOME/thesis/PandA-bambu-ferrandi"
-export FPGA_TOOLCHAIN_RECEIPT="$HOME/thesis/ramulator-examples/.fpga/site/toolchain-receipt.json"
-bash fpga/calibration/benchmark/build-hacc.sh "$HOME/thesis/ramulator-examples/.fpga/deploy"
-```
+For a packaging-only build, set `FPGA_BENCHMARK_ILA_SINGLE=0` and
+`FPGA_BENCHMARK_PACKAGE_ONLY=1`. Set `FPGA_BENCHMARK_GENERATION` to reuse
+verified Bambu RTL or `FPGA_BENCHMARK_PREPARED` to reuse a verified XO.
+Single-ILA links use fresh synthesis. `FPGA_BENCHMARK_SYNTH_JOBS` sets the
+number of concurrent synthesis jobs.
 
-The base image is the default. Set `FPGA_BENCHMARK_ILA_AC=1` for the
-[instrumented link and acquisition workflow](ila/README.md). Use a dedicated
-2022.2 `FPGA_BENCHMARK_IP_CACHE` for base links. The ILA variant requires
-fresh OOC synthesis for the insertion hooks. `FPGA_BENCHMARK_SYNTH_JOBS`
-sets the number of concurrent synthesis jobs.
-
-Set `FPGA_BENCHMARK_PROFILE_COUNTERS=1` and `FPGA_BENCHMARK_ILA_AC=0` for
-a hardware XRT profiling link. Set `FPGA_BENCHMARK_PREPARED` to an existing
-verified packaged XO for the chosen board. The XRT variant accepts a
-platform-specific Vivado 2022.2 `FPGA_BENCHMARK_IP_CACHE`. The link requires
-an AXI performance monitor on `fpga_kernel_1.m_axi_0` in the xclbin metadata.
-The bundle includes `xrt.ini` with `device_counters=true`.
-
-The experimental [XRT trace builds](xrt_trace/README.md) combine kernel-side
-XRT trace and A/C ILA on U55C and U280 HBM, or request two native XRT
-monitors on U250 and U280 DDR4.
-Directional measurements require qualified endpoints and a common timebase.
-
-All variants check the application interface UUID, memory mapping and
+The launcher checks the application interface UUID, memory mapping and
 clocks. The [post-routing Tcl check](../../tcl/check_implementation.tcl)
 requires nonnegative setup and hold slack and no unrouted nets. It writes
 the timing, routing and DRC reports. The launcher prints its work directory
@@ -103,12 +82,6 @@ covers three buffer sizes and up to four stride settings, for 73 scenarios per
 repetition. It reloads the initial buffer for each launch and checks the returned
 checksum, AXI response status, complete buffer and both guards after drain.
 Keep the CSVs, bundle manifest, host output and node report with the results.
-For an XRT bundle, run the smoke test from its extracted directory with the
-bundled `xrt.ini` present. Save the XRT profile report, booking ID and xclbin
-UUID. Verify that the report exposes nonzero reads and writes for
-`fpga_kernel_1.m_axi_0` consistent with the smoke traffic before a larger run.
-These counters characterize the kernel AXI port. The controller ingress
-requires the separate A/C ILA workflow.
 A timeout can leave the device active. The host retains its buffer until the
 node has been recovered.
 

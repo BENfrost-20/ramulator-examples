@@ -1,5 +1,7 @@
 # U280 DDR4 fixed-address replay
 
+> Historical reference. Run the commands on the [archived checkout](https://github.com/BENfrost-20/ramulator-examples/blob/af5862442fa018ff9acb5c652e1e129287b1f063/fpga/hbm_reference/spaced_reads/u280_ddr_vcs/README.md), which contains the original sources.
+
 New exports use [Vivado 2022.2](../../../TOOLCHAIN.md). Set `VCS_LIB_MAP`
 to a library directory generated with that release and containing
 `vivado-release.txt`. The archived comparison retains its original

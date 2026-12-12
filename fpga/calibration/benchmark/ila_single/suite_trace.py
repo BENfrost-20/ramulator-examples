@@ -2,12 +2,13 @@
 import argparse
 import csv
 import json
+import re
 from pathlib import Path
 
 if __package__:
-    from .decode import capture, probes
+    from . import probes
 else:
-    from decode import capture, probes
+    import probes
 
 
 COLUMNS = ("ramcal_suite_axi", "ramcal_single_trigger", "ramcal_c_marker", "ramcal_c_frame",
@@ -17,6 +18,23 @@ SAMPLE_COUNT = 2048
 TRIGGER_POSITION = 384
 FRAME_SYMBOLS = 13
 MODES = ("repeat", "chase", "stride", "word-write", "byte-write", "mixed", "read4")
+
+
+def capture(path, columns=COLUMNS):
+    with path.open(newline="", encoding="utf-8-sig") as stream:
+        reader = csv.reader(stream)
+        header = next(reader)
+        index = [probes.unique([i for i, value in enumerate(header)
+                  if re.search(r"(?:^|/)" + name + r"(?:\[\d+(?::\d+)?\])?$", value.strip())],
+                  f"{name} capture column") for name in columns]
+        cycle = header.index("Sample in Buffer")
+        radices = next(reader)
+        if radices[0].split(" - ", 1)[0].strip().lower() != "radix":
+            raise ValueError("Expected the Vivado radix row")
+        for expected, row in enumerate(reader):
+            if int(row[cycle]) != expected:
+                raise ValueError("Expected contiguous samples starting at zero")
+            yield tuple(probes.number(row[i], radices[i]) for i in index)
 
 
 def accelerator(samples):

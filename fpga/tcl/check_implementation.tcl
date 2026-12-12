@@ -1,6 +1,6 @@
 if {[version -short] ne "2022.2"} {error {Vivado 2022.2 required}}
 # Examine routed target design separately from OOC. Fail timing/unrouted designs.
-lassign $argv checkpoint output expected_kernel_ns trace_topology_script trace_target
+lassign $argv checkpoint output expected_kernel_ns
 open_checkpoint $checkpoint
 if {$expected_kernel_ns ne ""} {
     set kernel_pin [get_pins -quiet -hier -filter {NAME =~ "*/fpga_kernel_1/ap_clk"}]
@@ -22,8 +22,4 @@ if {[get_property SLACK [lindex $paths 0]] < 0} {error {Target implementation fa
 set hold [get_timing_paths -delay_type min -max_paths 1]
 if {![llength $hold] || [get_property SLACK [lindex $hold 0]] < 0} {error {Target implementation failed hold timing}}
 if {[llength [get_nets -hier -filter {ROUTE_STATUS == UNROUTED}]]} {error {Unrouted nets remain}}
-if {$trace_topology_script ne ""} {
-    source $trace_topology_script
-    ramcal_trace_topology $output/xrt-trace-topology.tsv $trace_target
-}
 close_design

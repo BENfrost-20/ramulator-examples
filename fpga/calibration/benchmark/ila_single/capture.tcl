@@ -45,20 +45,18 @@ set trigger [require_one [get_hw_probes -of_objects $core \
 set_property CONTROL.TRIGGER_MODE BASIC_ONLY $core
 set_property CONTROL.TRIGGER_CONDITION AND $core
 set_property CONTROL.CAPTURE_MODE ALWAYS $core
-set marker [get_hw_probes -quiet -of_objects $core -filter {NAME =~ "*ramcal_c_marker"}]
-set suite [get_hw_probes -quiet -of_objects $core -filter {NAME =~ "*ramcal_suite_axi*"}]
-set depth [expr {[llength $suite] == 1 ? 2048 : 1024}]
-set_property CONTROL.DATA_DEPTH $depth $core
+require_one [get_hw_probes -of_objects $core -filter {NAME =~ "*ramcal_suite_axi*"}] "suite AXI probe"
+require_one [get_hw_probes -of_objects $core -filter {NAME =~ "*ramcal_c_marker"}] "controller marker"
+set_property CONTROL.DATA_DEPTH 2048 $core
 set_property CONTROL.WINDOW_COUNT 1 $core
-set position [expr {[llength $marker] == 1 ? 384 : 16}]
-set_property CONTROL.TRIGGER_POSITION $position $core
+set_property CONTROL.TRIGGER_POSITION 384 $core
 set_property TRIGGER_COMPARE_VALUE {eq1'b1} $trigger
 file mkdir $output
-# U250 suite VIO creates a clean capture epoch after the host's BO sync.
+# DDR suite VIO creates a clean capture epoch after the host's BO sync.
 set arm_vio [get_hw_vios -quiet -of_objects $device -filter {CELL_NAME =~ "*ramcal_single_events_i*control"}]
 if {[llength $arm_vio] > 1} { error "Ambiguous sampler control VIO" }
 if {[info exists ::env(RAMCAL_REARM_REQUIRED)] && [llength $arm_vio] != 1} {
-    error "This acquisition requires the rearmable U250 sampler"
+    error "This acquisition requires the rearmable DDR sampler"
 }
 if {[llength $arm_vio] == 1} {
     set arm_probe [require_one [get_hw_probes -of_objects $arm_vio -filter {TYPE == vio_output}] "sampler arm"]

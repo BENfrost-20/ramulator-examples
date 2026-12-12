@@ -1,5 +1,7 @@
 # U55C AXI trace on HACC
 
+> Historical reference. Run the commands on the [archived checkout](https://github.com/BENfrost-20/ramulator-examples/blob/af5862442fa018ff9acb5c652e1e129287b1f063/fpga/hbm_reference/board_trace/README.md), which contains the original sources.
+
 This document records a historical Vivado 2024.2 experiment. Current Alveo
 builds and calibration use [Vivado/Vitis 2022.2](../../TOOLCHAIN.md).
 The [archived workflow](https://github.com/BENfrost-20/ramulator-examples/tree/6659629ae891e955d93833ca87013bf0cc2b63d9/fpga/hbm_reference/board_trace) records the original Vivado/Vitis build.

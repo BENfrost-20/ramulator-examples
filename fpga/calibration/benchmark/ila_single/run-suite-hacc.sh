@@ -24,54 +24,44 @@ sha256sum -c SHA256SUMS > "$out/bundle-verification.txt"
 sha256sum "$archive" > "$out/bundle-sha256.txt"
 cp manifest.json ila-single/marker-path.tsv ila-single/marker-{min,max}.rpt "$out/"
 
-read -r board shell uuid suite rearm < <(python3 - manifest.json <<'PY'
+read -r board shell uuid rearm < <(python3 - manifest.json <<'PY'
 import json
 import sys
 
 with open(sys.argv[1]) as stream:
     m = json.load(stream)
 supported = {
-    ("xcu55c", "u55c-hbm-single-timestamps"): "HBM[0]",
-    ("xcu280", "u280-hbm-single-timestamps"): "HBM[0]",
-    ("xcu280", "u280-ddr-single-timestamps"): "DDR[0]",
-    ("xcu250", "u250-ddr-single-timestamps"): "DDR[0]",
+    ("xcu55c", "u55c-hbm-single-suite"): "HBM[0]",
+    ("xcu280", "u280-hbm-single-suite"): "HBM[0]",
+    ("xcu280", "u280-ddr-single-suite"): "DDR[0]",
+    ("xcu250", "u250-ddr-single-suite"): "DDR[0]",
 }
-suite = m["ila_variant"].endswith("-single-suite")
-variant = m["ila_variant"]
-if suite:
-    variant = variant[:-len("-suite")] + "-timestamps"
-bank = supported.get((m["board"], variant))
+bank = supported.get((m["board"], m["ila_variant"]))
 if not bank or m["tool_release"] != "2022.2" or m["memory"] != {"m_axi_0": bank}:
     raise SystemExit("Unexpected bundle variant")
 protocol = m.get("capture_protocol")
 rearm = protocol == "vio-arm-after-prefill; hold-readback-until-capture; vio-disarm"
 if protocol and not rearm:
     raise SystemExit("Unknown capture protocol")
-if rearm and (not suite or bank != "DDR[0]" or m["board"] not in ("xcu250", "xcu280")):
+if rearm and (bank != "DDR[0]" or m["board"] not in ("xcu250", "xcu280")):
     raise SystemExit("Rearm capture requires a supported DDR suite")
-print(m["board"], m["platform_receipt_shell"], m["xclbin"]["interface_uuid"].replace("-", "").lower(), int(suite), int(rearm))
+print(m["board"], m["platform_receipt_shell"], m["xclbin"]["interface_uuid"].replace("-", "").lower(), int(rearm))
 PY
 )
 case "$board:$node" in
     xcu55c:hacc-u55c-*|xcu280:hacc-legacy-*|xcu250:hacc-legacy-*) ;;
     *) fail "Board $board is incompatible with node $node." ;;
 esac
-modes=(repeat)
-if [[ "$suite" == 1 ]]; then
-    modes=(repeat chase stride word-write byte-write mixed read4)
-    if [[ -n ${4:-} ]]; then
-        case "$4" in
-            repeat|chase|stride|word-write|byte-write|mixed|read4) modes=("$4") ;;
-            *) fail "Unknown benchmark mode: $4" ;;
-        esac
-    fi
-elif (( $# > 3 )); then
-    fail 'The repeat-only bundle does not accept a benchmark mode.'
+modes=(repeat chase stride word-write byte-write mixed read4)
+if [[ -n ${4:-} ]]; then
+    case "$4" in
+        repeat|chase|stride|word-write|byte-write|mixed|read4) modes=("$4") ;;
+        *) fail "Unknown benchmark mode: $4" ;;
+    esac
 fi
-periods=()
-if [[ -f ila-single/clock-periods.tsv ]]; then
-    cp ila-single/clock-periods.tsv "$out/"
-    read -r period_a period_c < <(python3 - manifest.json ila-single/clock-periods.tsv <<'PY'
+[[ -s ila-single/clock-periods.tsv ]] || fail 'Missing routed tap clock periods.'
+cp ila-single/clock-periods.tsv "$out/"
+read -r period_a period_c < <(python3 - manifest.json ila-single/clock-periods.tsv <<'PY'
 import csv
 import json
 import sys
@@ -86,11 +76,8 @@ if abs(periods["A"] - 10) > .01 or abs(periods["C"] - expected_c) > .01:
     raise SystemExit("Unexpected routed tap periods")
 print(periods["A"], expected_c if hbm else periods["C"])
 PY
-    )
-    periods=(--period-ns "$period_a" "$period_c")
-elif [[ "$board" != xcu55c || "$suite" == 1 ]]; then
-    fail 'Missing routed tap clock periods.'
-fi
+)
+periods=(--period-ns "$period_a" "$period_c")
 cards=()
 for management in /sys/bus/pci/devices/*.0/interface_uuids; do
     [[ -r "$management" ]] || continue
@@ -275,21 +262,14 @@ run_capture() (
     cat "$capture_dir/host.log"
     [[ -s "$capture_dir/ila/single.csv" && -s "$capture_dir/ila/single.vcd" ]] || fail 'Missing CSV or VCD capture.'
     cleanup
-    if [[ "$suite" == 1 ]]; then
-        python3 ila-single/suite_trace.py "$capture_dir/ila/single.csv" "$capture_dir/$mode.csv" \
-            "$mode" "${periods[@]}" > "$capture_dir/decoded.json" 2> "$capture_dir/decode.log"
-    else
-        python3 ila-single/timestamp_decode.py "$capture_dir/ila/single.csv" "$capture_dir/$mode.csv" \
-            "${periods[@]}" > "$capture_dir/decoded.json" 2> "$capture_dir/decode.log"
-        cat "$capture_dir/decoded.json"
-    fi
+    python3 ila-single/suite_trace.py "$capture_dir/ila/single.csv" "$capture_dir/$mode.csv" \
+        "$mode" "${periods[@]}" > "$capture_dir/decoded.json" 2> "$capture_dir/decode.log"
 )
 
 failed=0
 printf 'mode\texit_code\n' > "$out/capture-status.tsv"
 for mode in "${modes[@]}"; do
-    capture_dir="$out"
-    if [[ "$suite" == 1 ]]; then capture_dir="$out/$mode"; fi
+    capture_dir="$out/$mode"
     echo "Capturing $mode in $capture_dir"
     set +e
     run_capture "$mode" "$capture_dir"

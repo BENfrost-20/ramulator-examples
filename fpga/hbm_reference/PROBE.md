@@ -1,5 +1,7 @@
 # One-word U55C probe with the AMD HBM behavioral model
 
+> Historical reference. Run the commands on the [archived checkout](https://github.com/BENfrost-20/ramulator-examples/blob/af5862442fa018ff9acb5c652e1e129287b1f063/fpga/hbm_reference/PROBE.md), which contains the original sources.
+
 New Alveo builds and calibration use [Vivado/Vitis 2022.2](../TOOLCHAIN.md) on U55C, U280 and U250.
 
 This VCS test runs memory_probe_single with n=1 and repetition 0. It verifies
@@ -347,7 +349,7 @@ includes the full distribution and updated reference pool.
 
 ### Matched 2022.2 bitstream builds
 
-The [tmux launcher](spaced_reads/campaign-2022.2/campaign.sh) builds U280
+The [tmux launcher](https://github.com/BENfrost-20/ramulator-examples/blob/af5862442fa018ff9acb5c652e1e129287b1f063/fpga/hbm_reference/spaced_reads/campaign-2022.2/campaign.sh) builds U280
 DDR[0], U250 DDR[0] and U55C HBM[0] with a 100 MHz kernel. To reproduce
 the launch layout, set `campaign` to a fresh directory directly under
 the successful U280 HBM build. From the repository root run:

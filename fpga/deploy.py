@@ -15,6 +15,15 @@ from fpga.prepare import ROOT, digest
 from fpga.release import AMD_RELEASE
 
 
+SINGLE_ILA_FILES = ('fpga_kernel.ltx', *(
+    f'ila-single/{name}' for name in
+    ('capture.tcl', 'probes.py', 'tap-a.json', 'tap-c.json', 'routed-cdc.rpt',
+     'suite_trace.py', 'run-suite-hacc.sh', 'marker-path.tsv', 'marker-min.rpt',
+     'marker-max.rpt', 'clock-periods.tsv')
+))
+DDR_REARM_PROTOCOL = 'vio-arm-after-prefill; hold-readback-until-capture; vio-disarm'
+
+
 def xclbin_metadata(path, executable):
     result = subprocess.run([executable, '--info', '--input', str(path)],
                             capture_output=True, text=True, timeout=60, check=True)
@@ -83,26 +92,10 @@ def export_bundle(prepared, linked, archive, executable):
 
         debug = build.get('ila_files_sha256')
         if debug:
-            filenames = {'fpga_kernel.ltx', 'ila/capture.tcl', 'ila/probes.py',
-                         'ila/tap-a.json', 'ila/tap-c.json'}
-            variant = build.get('ila_variant')
-            timestamp_targets = ('u55c-hbm', 'u280-hbm', 'u280-ddr', 'u250-ddr')
-            single_suite = variant in {f'{target}-single-suite' for target in timestamp_targets}
-            single_timestamps = single_suite or variant in {
-                f'{target}-single-timestamps' for target in timestamp_targets}
-            if variant == 'u55c-hbm-single' or single_timestamps:
-                filenames = {'fpga_kernel.ltx', 'ila-single/capture.tcl', 'ila-single/decode.py',
-                             'ila-single/probes.py', 'ila-single/tap-a.json', 'ila-single/tap-c.json',
-                             'ila-single/routed-cdc.rpt'}
-            if single_timestamps:
-                decoder = 'suite_trace.py' if single_suite else 'timestamp_decode.py'
-                runner = 'run-suite-hacc.sh' if single_suite else 'run-repeat-hacc.sh'
-                filenames.update(f'ila-single/{name}' for name in
-                                 (decoder, 'marker-path.tsv', 'marker-min.rpt', 'marker-max.rpt'))
-                for name in ('ila-single/clock-periods.tsv', f'ila-single/{runner}'):
-                    if variant != 'u55c-hbm-single-timestamps' or name in debug:
-                        filenames.add(name)
-            if set(debug) != filenames:
+            targets = {'u55c-hbm', 'u280-hbm', 'u280-ddr', 'u250-ddr'}
+            if build.get('ila_variant') not in {f'{target}-single-suite' for target in targets}:
+                raise ValueError('Expected a single-ILA suite link')
+            if set(debug) != set(SINGLE_ILA_FILES):
                 raise ValueError('Unexpected ILA bundle file set')
             for name, expected in debug.items():
                 target = payload / name
@@ -162,27 +155,13 @@ def export_bundle(prepared, linked, archive, executable):
             **({'ila_variant': build['ila_variant']} if 'ila_variant' in build else {}),
             'wall_seconds': build.get('wall_seconds', {}),
         }
-        if profile_counters := build.get('xrt_profile_counters'):
-            manifest['xrt_profile_counters'] = profile_counters
-            (payload / 'xrt.ini').write_text('[Debug]\ndevice_counters=true\n')
-        if kernel_trace := build.get('xrt_profile_trace_a'):
-            layout = payload / 'debug-ip-layout.json'
-            shutil.copyfile(linked / layout.name, layout)
-            checked_digest(layout, kernel_trace['debug_ip_layout_sha256'])
-            manifest['xrt_profile_trace_a'] = kernel_trace
-            (payload / 'xrt.ini').write_text('[Debug]\ndevice_counters=true\ndevice_trace=fine\n')
-        if trace := build.get('xrt_profile_trace_ac'):
-            for name, folder, key in (
-                    ('debug-ip-layout.json', linked, 'debug_ip_layout_sha256'),
-                    ('xrt-trace-topology.tsv', linked / 'timing', 'topology_sha256')):
-                target = payload / name
-                shutil.copyfile(folder / name, target)
-                checked_digest(target, trace[key])
-            trace_source = ROOT / 'fpga/calibration/benchmark/xrt_trace'
-            for name in ('paired.py', 'capture.sh'):
-                shutil.copyfile(trace_source / name, payload / name)
-            manifest['xrt_profile_trace_ac'] = trace
-            (payload / 'xrt.ini').write_text('[Debug]\ndevice_counters=true\ndevice_trace=fine\n')
+        if protocol := build.get('capture_protocol'):
+            if (not debug or protocol != DDR_REARM_PROTOCOL or
+                    build.get('memory') != {'m_axi_0': 'DDR[0]'}):
+                raise ValueError('Unexpected single-ILA capture protocol')
+            header = payload / 'oracle/fpga/calibration/benchmark/hacc_host.hpp'
+            manifest['capture_protocol'] = protocol
+            manifest['capture_host_sha256'] = digest(header)
         (payload / 'manifest.json').write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n')
         files = sorted(p for p in payload.rglob('*') if p.is_file())
         sums = payload / 'SHA256SUMS'
