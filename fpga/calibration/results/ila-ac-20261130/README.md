@@ -23,23 +23,18 @@ one-way components require synchronized timestamps. The 40 HBM write
 transactions with backpressure are descriptive samples. The paired table
 includes `read4` only after verifying a peak depth of one read at both taps.
 
-## Build and deployment sources
+## Build and deployment provenance
 
-The [source snapshots](sources/) preserve the benchmark C, hand-authored RTL
-and wrappers, ILA and build scripts, toolchain profiles, and host sources
-recovered from the three matching Ferrandi build checkouts. The underlying
-`ramulator-examples` revision was `fcdfb26b88764aaf527422e4c04c31ab42180a1a`.
-The hardware builds used Ferrandi PandA
-`622610fd517e38cd1fb7a47f1dfc3314314a1778`, I386_CLANG13, and
-Vivado/Vitis 2022.2. For the build overlay, use the relevant `build-source/` directory
-on a checkout of that revision.
+The [exact source snapshots](https://github.com/BENfrost-20/ramulator-examples/tree/c78efff7feef122f19074e646c803b1fe8bc935d/fpga/calibration/results/ila-ac-20261130/sources) are pinned to Git commit
+`c78efff7feef122f19074e646c803b1fe8bc935d`. They contain the benchmark, RTL, build scripts, host
+sources and deployment inputs from the three matching Ferrandi checkouts.
+The underlying build revision was `fcdfb26b88764aaf527422e4c04c31ab42180a1a`.
+The original snapshot includes a checksum list for the archived files.
 
-Each `deployment/` directory contains the exact exported host inputs,
-manifest, and losslessly compressed timing reports. The [bundle provenance](bundle-provenance.json)
-records the full original archive hash, xclbin UUID and XO hash. The two
-capture snapshots agree with the corresponding deployment manifest.
-Generated FPGA images and compiled hosts are kept outside the Git archive.
-The deployment checksum list is the original full-bundle list.
+The [deployment manifests and timing reports](sources/) and
+[bundle provenance](bundle-provenance.json) record the original archive
+hashes, xclbin UUIDs, XO hashes and routed timing. The per-deployment
+checksum lists describe the original full bundles.
 
 ## Verify and regenerate
 

@@ -170,19 +170,19 @@ DDR4 row policy.
 
 ### Figures
 
-All PNGs are 300 dpi. All PDFs are vector plots. The axes use 100 MHz kernel cycles for Tap A and equivalent kernel cycles for A−C. Tap C plots use native controller cycles. The stacked breakdown expresses both terms in kernel cycles so the components can be added.
+The PDF figures use vector graphics. The axes use 100 MHz kernel cycles for Tap A and equivalent kernel cycles for A−C. Tap C plots use native controller cycles. The stacked breakdown expresses both terms in kernel cycles so the components can be added.
 
-| Plot | PNG | PDF |
-|---|---|---|
-| U280 HBM Tap A, Tap C and A−C distributions | [A](evidence/analysis/figures/u280_hbm-L_A.png) · [C](evidence/analysis/figures/u280_hbm-L_C.png) · [A−C](evidence/analysis/figures/u280_hbm-A_minus_C.png) | [A](evidence/analysis/figures/u280_hbm-L_A.pdf) · [C](evidence/analysis/figures/u280_hbm-L_C.pdf) · [A−C](evidence/analysis/figures/u280_hbm-A_minus_C.pdf) |
-| U280 DDR4 Tap A, Tap C and A−C distributions | [A](evidence/analysis/figures/u280_ddr4-L_A.png) · [C](evidence/analysis/figures/u280_ddr4-L_C.png) · [A−C](evidence/analysis/figures/u280_ddr4-A_minus_C.png) | [A](evidence/analysis/figures/u280_ddr4-L_A.pdf) · [C](evidence/analysis/figures/u280_ddr4-L_C.pdf) · [A−C](evidence/analysis/figures/u280_ddr4-A_minus_C.pdf) |
-| U55C HBM Tap A, Tap C and A−C distributions | [A](evidence/analysis/figures/u55c_hbm-L_A.png) · [C](evidence/analysis/figures/u55c_hbm-L_C.png) · [A−C](evidence/analysis/figures/u55c_hbm-A_minus_C.png) | [A](evidence/analysis/figures/u55c_hbm-L_A.pdf) · [C](evidence/analysis/figures/u55c_hbm-L_C.pdf) · [A−C](evidence/analysis/figures/u55c_hbm-A_minus_C.pdf) |
-| U280 latency decomposition | [PNG](evidence/analysis/figures/u280-latency-decomposition.png) | [PDF](evidence/analysis/figures/u280-latency-decomposition.pdf) |
-| Full sweep scatter by board | [PNG](evidence/analysis/figures/sweep-paired-scatter.png) | [PDF](evidence/analysis/figures/sweep-paired-scatter.pdf) |
-| Sweep relative error and baseline | [PNG](evidence/analysis/figures/sweep-relative-error.png) | [PDF](evidence/analysis/figures/sweep-relative-error.pdf) |
-| U280 DDR4/HBM end-to-end gap | [PNG](evidence/analysis/figures/sweep-u280-ddr4-vs-hbm.png) | [PDF](evidence/analysis/figures/sweep-u280-ddr4-vs-hbm.pdf) |
-| Repeat vs stride locality at Tap C | [PNG](evidence/analysis/figures/locality-repeat-stride.png) | [PDF](evidence/analysis/figures/locality-repeat-stride.pdf) |
-| Word vs byte write | [PNG](evidence/analysis/figures/word-write-vs-byte-write.png) | [PDF](evidence/analysis/figures/word-write-vs-byte-write.pdf) |
+| Plot | PDF |
+| --- | --- |
+| U280 HBM Tap A, Tap C and A−C distributions | [A](evidence/analysis/figures/u280_hbm-L_A.pdf) · [C](evidence/analysis/figures/u280_hbm-L_C.pdf) · [A−C](evidence/analysis/figures/u280_hbm-A_minus_C.pdf) |
+| U280 DDR4 Tap A, Tap C and A−C distributions | [A](evidence/analysis/figures/u280_ddr4-L_A.pdf) · [C](evidence/analysis/figures/u280_ddr4-L_C.pdf) · [A−C](evidence/analysis/figures/u280_ddr4-A_minus_C.pdf) |
+| U55C HBM Tap A, Tap C and A−C distributions | [A](evidence/analysis/figures/u55c_hbm-L_A.pdf) · [C](evidence/analysis/figures/u55c_hbm-L_C.pdf) · [A−C](evidence/analysis/figures/u55c_hbm-A_minus_C.pdf) |
+| U280 latency decomposition | [PDF](evidence/analysis/figures/u280-latency-decomposition.pdf) |
+| Full sweep scatter by board | [PDF](evidence/analysis/figures/sweep-paired-scatter.pdf) |
+| Sweep relative error and baseline | [PDF](evidence/analysis/figures/sweep-relative-error.pdf) |
+| U280 DDR4/HBM end-to-end gap | [PDF](evidence/analysis/figures/sweep-u280-ddr4-vs-hbm.pdf) |
+| Repeat vs stride locality at Tap C | [PDF](evidence/analysis/figures/locality-repeat-stride.pdf) |
+| Word vs byte write | [PDF](evidence/analysis/figures/word-write-vs-byte-write.pdf) |
 
 ### Historical source
 

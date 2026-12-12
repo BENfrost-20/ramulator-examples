@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare matched HACC and Verilator runs and render the validation figures."""
 import argparse
+import csv
 from collections import defaultdict
 from fractions import Fraction
 from pathlib import Path
@@ -10,7 +11,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from run_campaign import BOOKING, MODES, TARGETS, read_csv, write_tsv
+BOOKING = "ila-ramcal-99877"
+MODES = ("repeat", "chase", "stride", "word-write", "byte-write", "mixed", "read4")
+TARGETS = {"u280_hbm": "u280-hbm", "u280_ddr4": "u280-ddr", "u55c_hbm": "u55c-hbm"}
 
 TITLES = {"u280_hbm": "U280 HBM", "u280_ddr4": "U280 DDR4", "u55c_hbm": "U55C HBM"}
 HW = "#2456a6"
@@ -19,6 +22,18 @@ BASELINE = "#6b7280"
 METRICS = {"L_A_ns": ("Tap A", "L_A"), "L_C_ns": ("Tap C", "L_C"),
            "A_minus_C_ns": ("Tap A − Tap C", "A_minus_C")}
 PERIODS = {"u280_hbm": 20 / 9, "u280_ddr4": 3.332, "u55c_hbm": 20 / 9}
+
+
+def read_csv(path, delimiter=","):
+    with path.open(newline="") as stream:
+        return list(csv.DictReader(stream, delimiter=delimiter))
+
+
+def write_tsv(path, rows):
+    with path.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=rows[0].keys(), delimiter="\t", lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def clock_period(target, metric):
@@ -91,7 +106,7 @@ def compare_transactions(archive, runs):
         if row["snapshot"] == BOOKING:
             hw[row["target"], row["case"], row["kind"]].append(row)
     paired, ila_rows = [], []
-    for target, (_, label, _) in TARGETS.items():
+    for target, label in TARGETS.items():
         for variant in ("model", "baseline", "split25", "split75"):
             traces = defaultdict(list)
             for row in read_csv(runs / f"{target}-{variant}-transactions.tsv", "\t"):
@@ -158,8 +173,7 @@ def split_sensitivity(transactions, launches):
 
 
 def save(fig, directory, name):
-    for extension in ("png", "pdf"):
-        fig.savefig(directory / f"{name}.{extension}", dpi=300, bbox_inches="tight")
+    fig.savefig(directory / f"{name}.pdf", bbox_inches="tight")
     plt.close(fig)
 
 
