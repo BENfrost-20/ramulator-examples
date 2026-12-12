@@ -159,3 +159,47 @@ clock period. The file records the input SHA-256 and holds each signal
 value until the next sample. The C markers are sampled CDC notifications
 in the kernel clock domain. The native HBM AXI event timestamps, address
 and ID are unavailable in this capture.
+
+## Rearmable DDR suites
+
+U250 and U280 DDR suite builds instantiate a controller-clock VIO named
+`ramcal_sampler_control`. The output is an arm bit, initially zero.
+The four-bit input contains ready in bit 3 and sticky errors in bits 2:0.
+Bit 0 reports AXI traffic before FIFO readiness, bit 1 reports overflow,
+and bit 2 reports controller reset after startup. Disarming clears the
+FIFO, serializer and error state. Arm and FIFO status cross clock domains
+through XPM synchronizers.
+
+The host first initializes the BO. Hardware Manager disarms, checks cleared
+status, arms and waits for ready before arming the ILA. After the benchmark
+drains, the host waits for `collect` before reading the BO back. Hardware
+Manager saves status, CSV and VCD and disarms. The runner then releases the
+readback and performs the usual functional check. This prevents both host
+transfers from filling the sampler FIFO during the capture epoch.
+
+The host handshake is opt-in through `RAMCAL_TRACE_HOLD_READBACK`.
+The finalized DDR suite runner enables it through the manifest capture_protocol and requires the control VIO. It selects
+the public XVC endpoint using the card's BDF and supports Hardware Manager
+2023.2 and 2024.2. FPGA images are built with 2022.2.
+
+When linking an existing verified XO with its original host manifest,
+finalize the exported hardware bundle with the current acquisition host:
+
+```bash
+python3 -B fpga/calibration/benchmark/ila_single/finalize-rearm-bundle.py \
+  /absolute/path/hardware-bundle.tar.gz /absolute/path/ddr-rearm-suite.tar.gz
+```
+
+The finalizer requires the expected target-specific verified XO fingerprint and a rearm control
+VIO in the LTX, verifies the original bundle checksums, and records the
+acquisition source overrides separately. The xclbin remains byte-identical.
+It generates new complete checksums and an archive checksum. The original
+hardware manifest, acquisition sources and checksum list remain in
+`provenance/`.
+
+On a reserved `hacc-legacy-01`, set `booking` and `bundle`, then use the
+suite runner shown above. Pass `repeat` as its fourth argument for the
+initial control acquisition. Each successful capture records VIO status 8
+in `ila/sampler-status.txt`. A status error retains the raw acquisition
+and fails the case. The seven default modes remain repeat, chase, stride,
+word-write, byte-write, mixed and read4.

@@ -13,6 +13,8 @@ switch -- [file tail [pwd]] {
             set source_file [file join $root $source]
             if {[file isfile $source_file]} { break }
         }
+        set vio_xci [file join $root ip ramcal_sampler_control ramcal_sampler_control.xci]
+        if {[file isfile $vio_xci]} { read_ip $vio_xci }
         read_verilog $source_file
         set_property XPM_LIBRARIES {XPM_CDC XPM_FIFO XPM_MEMORY} [current_project]
     }

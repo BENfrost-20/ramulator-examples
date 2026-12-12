@@ -36,16 +36,43 @@ AMD model configuration with each simulation.
 
 ## Capture a new observation
 
-On the reserved node, the following commands print the hostname and XRT
-inventory, then the shell and memory reports for the selected user-function
-PCI address. The memory report depends on the resident `xclbin`.
+From the Mac, record the reserved node's live state before programming a
+bundle. The snapshot includes the timestamp and booking, PCI addresses and
+bound drivers, interface UUIDs, and each XRT card's platform. It is saved
+under `.fpga/hacc-node-inventory/booking-<booking>/`.
+
+```bash
+HACC_USER=your_eth_username bash fpga/hardware/record-hacc-node.sh hacc-u55c-01 100939
+```
+
+The PCI inventory and driver can change on the same node between bookings.
+For example, `hacc-u55c-01` exposed a Vitis-compatible U55C in
+[booking 99820](../calibration/results/u55c-hbm2-suite-20261129/README.md).
+At the start of booking 100939, PCI function `0000:c4:00.0` used
+`coyote_driver` and the XRT inventory was empty. The bundle requires the
+Vitis shell and the application interface UUID in its manifest. Use the
+live inventory for that check. Treat prior node observations as historical
+evidence. Record another snapshot after restoring the Vitis workflow.
+[HACC workflow and reset terminology](https://github.com/fpgasystems/hacc/blob/main/docs/terminology.md)
+
+HACC provides `hdev program revert` to restore the XRT shell on a selected
+device. Check the device index and Vivado release on the reserved node
+before using it. If the node denies the operation, record the error alongside
+the inventory and ask HACC support to restore the Vitis workflow.
+[HACC revert command](https://github.com/fpgasystems/hdev/blob/main/cli/program/revert.sh)
+
+On the reserved node, use the user-function PCI address from the XRT
+inventory to inspect the memory report. The report depends on the resident
+`xclbin`.
 [ETH cluster access](https://github.com/fpgasystems/hacc#accessing-hacc) ·
 [XRT examine reference](https://xilinx.github.io/XRT/2023.2/html/xbutil.html#xbutil-examine)
 
 ```bash
 hostname -f
-source /opt/hdev/cli/enable/xrt
-xrt_tool=$(command -v xrt-smi || command -v xbutil)
+xrt_root=/opt/xilinx/xrt
+export LD_LIBRARY_PATH="$xrt_root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+xrt_tool="$xrt_root/bin/xrt-smi"
+[[ -x "$xrt_tool" ]] || xrt_tool="$xrt_root/bin/xbutil"
 "$xrt_tool" examine
 read -r -p 'User-function BDF from the inventory: ' bdf
 "$xrt_tool" examine -d "$bdf" -r platform

@@ -1,5 +1,6 @@
 #pragma once
 #include "oracle.h"
+#include <cstdlib>
 
 struct BenchmarkCase {
  uint32_t mode, words, operations, stride, seed;
@@ -124,6 +125,12 @@ int main(int argc,char** argv) try {
    };
    const auto core=counter(abi::CORE_CYCLES), drain=counter(abi::DRAIN_CYCLES);
    const auto checksum=ip.read_register(abi::CHECKSUM);
+   if(trace && std::getenv("RAMCAL_TRACE_HOLD_READBACK")) {
+    std::cout<<"RAMCAL_TRACE_DRAINED (type collect after capture completes)"<<std::endl;
+    std::string reply;
+    if(!std::getline(std::cin,reply) || reply!="collect")
+     throw std::runtime_error("Trace cancelled before result collection");
+   }
    bo.sync(XCL_BO_SYNC_BO_FROM_DEVICE);
    bo.read(observed.data(),size*sizeof(uint32_t),0);
    const auto reads=c.mode==MEM_READ4 ? 4ULL*c.operations :

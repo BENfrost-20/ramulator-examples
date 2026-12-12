@@ -67,10 +67,11 @@ def instrument(tap, text, timestamps=False, board="xcu55c", memory="hbm", suite=
         connections = ", ".join(f".{name}(ramcal_c_{name})" for name in outputs)
         write_ports = ("awvalid", "awready", "wvalid", "wready", "wlast", "bvalid", "bready")
         writes = "".join(f".{port}({pins[port]}),\n      " for port in write_ports) if suite else ""
+        parameters = " #(.REARM(1))" if suite and board in ("xcu250", "xcu280") and memory == "ddr" else ""
         snippet = f"""
   (* dont_touch = "yes" *) wire {wires};
   (* keep_hierarchy = "yes", dont_touch = "yes" *)
-  {sampler} ramcal_single_events_i (
+  {sampler}{parameters} ramcal_single_events_i (
       .c_clk({clock}), .c_resetn({pins['resetn']}), .a_clk({debug_clock}),
       .arvalid({pins['arvalid']}), .arready({pins['arready']}),
       .rvalid({pins['rvalid']}), .rready({pins['rready']}), .rlast({pins['rlast']}),

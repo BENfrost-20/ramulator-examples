@@ -28,6 +28,16 @@ set_property -dict $props $ip
 set xci [file join $root ip $core $core.xci]
 set_property GENERATE_SYNTH_CHECKPOINT false [get_files $xci]
 generate_target all $ip
+set rearm [expr {$suite && ([string match "xcu250-*" $part] || [file isfile [file join $root rearm-enabled]])}]
+set vio_xci [file join $root ip ramcal_sampler_control ramcal_sampler_control.xci]
+if {$rearm} {
+    create_ip -name vio -vendor xilinx.com -library ip -module_name ramcal_sampler_control -dir [file join $root ip]
+    set vio [get_ips ramcal_sampler_control]
+    set_property -dict {CONFIG.C_NUM_PROBE_IN 1 CONFIG.C_PROBE_IN0_WIDTH 4
+        CONFIG.C_NUM_PROBE_OUT 1 CONFIG.C_PROBE_OUT0_WIDTH 1 CONFIG.C_PROBE_OUT0_INIT_VAL 0x0} $vio
+    set_property GENERATE_SYNTH_CHECKPOINT false [get_files $vio_xci]
+    generate_target all $vio
+}
 close_project
 
 set_param project.vivado.isBlockSynthRun true
@@ -38,6 +48,7 @@ set_param synth.vivado.isSynthRun true
 set_property ip_cache_permissions disable [current_project]
 set_property XPM_LIBRARIES {XPM_CDC XPM_FIFO XPM_MEMORY} [current_project]
 read_ip $xci
+if {$rearm} { read_ip $vio_xci }
 if {$suite} {
     read_verilog [file join $scripts suite_events.v]
 } elseif {$timestamps} {
@@ -48,20 +59,20 @@ if {$suite} {
 set rtl [file join $root single_check.v]
 set stream [open $rtl w]
 if {$suite} {
-    puts $stream {
+    puts $stream [string map [list @REARM@ $rearm] {
 module single_check(input a_clk, c_clk, resetn, input start,
     input arvalid, arready, rvalid, rready, rlast,
     input awvalid, awready, wvalid, wready, wlast, bvalid, bready,
     input [207:0] axi);
     wire marker, frame, data0, data1, bad;
-    ramcal_suite_events events(c_clk, resetn, a_clk, arvalid, arready, rvalid, rready, rlast,
+    ramcal_suite_events #(.REARM(@REARM@)) events(c_clk, resetn, a_clk, arvalid, arready, rvalid, rready, rlast,
         awvalid, awready, wvalid, wready, wlast, bvalid, bready,
         marker, frame, data0, data1, bad);
     (* dont_touch = "yes" *) ramcal_single_ila ila (
         .clk(a_clk), .probe0(start), .probe1(axi),
         .probe2(marker), .probe3(frame), .probe4(data0), .probe5(data1), .probe6(bad));
 endmodule
-    }
+    }]
 } elseif {$timestamps} {
     puts $stream {
 module single_check(input a_clk, c_clk, resetn, arvalid, arready, rvalid, rready, rlast);

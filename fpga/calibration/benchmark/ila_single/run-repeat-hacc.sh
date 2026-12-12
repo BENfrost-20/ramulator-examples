@@ -24,7 +24,7 @@ sha256sum -c SHA256SUMS > "$out/bundle-verification.txt"
 sha256sum "$archive" > "$out/bundle-sha256.txt"
 cp manifest.json ila-single/marker-path.tsv ila-single/marker-{min,max}.rpt "$out/"
 
-read -r board shell uuid suite < <(python3 - manifest.json <<'PY'
+read -r board shell uuid suite rearm < <(python3 - manifest.json <<'PY'
 import json
 import sys
 
@@ -43,7 +43,13 @@ if suite:
 bank = supported.get((m["board"], variant))
 if not bank or m["tool_release"] != "2022.2" or m["memory"] != {"m_axi_0": bank}:
     raise SystemExit("Unexpected bundle variant")
-print(m["board"], m["platform_receipt_shell"], m["xclbin"]["interface_uuid"].replace("-", "").lower(), int(suite))
+protocol = m.get("capture_protocol")
+rearm = protocol == "vio-arm-after-prefill; hold-readback-until-capture; vio-disarm"
+if protocol and not rearm:
+    raise SystemExit("Unknown capture protocol")
+if rearm and (not suite or bank != "DDR[0]" or m["board"] not in ("xcu250", "xcu280")):
+    raise SystemExit("Rearm capture requires a supported DDR suite")
+print(m["board"], m["platform_receipt_shell"], m["xclbin"]["interface_uuid"].replace("-", "").lower(), int(suite), int(rearm))
 PY
 )
 case "$board:$node" in
@@ -102,14 +108,23 @@ xrt_root=${XILINX_XRT:-/opt/xilinx/xrt}
 export LD_LIBRARY_PATH="$xrt_root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 xrt="$xrt_root/bin/xrt-smi"
 [[ -x "$xrt" ]] || xrt="$xrt_root/bin/xbutil"
-viv=${HACC_VIVADO_BIN:-/tools/Xilinx/Vivado/2024.2/bin}
+viv=${HACC_VIVADO_BIN:-}
+if [[ -z "$viv" ]]; then
+    for release in 2024.2 2023.2; do
+        if [[ -x "/tools/Xilinx/Vivado/$release/bin/vivado" ]]; then
+            viv="/tools/Xilinx/Vivado/$release/bin"
+            break
+        fi
+    done
+fi
 for executable in "$xrt" "$viv/vivado" "$viv/hw_server" "$viv/xvc_pcie"; do
     [[ -x "$executable" ]] || fail "Missing executable: $executable"
 done
 "$viv/vivado" -version > "$out/hardware-manager-version.txt"
-grep -Eiq '(^|[^0-9.])2024\.2([^0-9.]|$)' "$out/hardware-manager-version.txt" || {
+hardware_release=$(sed -nE 's/.*[Vv]ivado v(202[34]\.2).*/\1/p' "$out/hardware-manager-version.txt" | head -n 1)
+[[ "$hardware_release" == 2023.2 || "$hardware_release" == 2024.2 ]] || {
     cat "$out/hardware-manager-version.txt" >&2
-    fail 'Expected Vivado Hardware Manager 2024.2.'
+    fail 'Expected Vivado Hardware Manager 2023.2 or 2024.2.'
 }
 "$xrt" examine -d "$bdf" -r platform > "$out/platform-before.txt"
 grep -Fiwq "$shell" "$out/platform-before.txt" || fail "Unexpected shell on $bdf."
@@ -177,7 +192,11 @@ run_capture() (
     mkfifo "$work/$mode.go"
     exec 9<>"$work/$mode.go"
     rm "$work/$mode.go"
-    setsid env -u XCL_EMULATION_MODE ./host fpga_kernel.xclbin "$bdf" \
+    host_environment=()
+    if [[ "$rearm" == 1 ]]; then
+        host_environment=(RAMCAL_TRACE_HOLD_READBACK=1 RAMCAL_REARM_REQUIRED=1)
+    fi
+    setsid env -u XCL_EMULATION_MODE "${host_environment[@]}" ./host fpga_kernel.xclbin "$bdf" \
         trace "$mode" "$words" "$ops" "$stride" 12345 "$capture_dir/$mode.csv" <&9 > "$capture_dir/host.log" 2>&1 &
     host_pid=$!
     children+=("$host_pid")
@@ -187,6 +206,19 @@ run_capture() (
         printf 'XRT platform report failed. See %s/platform-loaded.txt\n' "$capture_dir" >&2
 
     xvc_device=${HACC_XVC_DEVICE:-}
+    if [[ -z "$xvc_device" && "$rearm" == 1 ]]; then
+        IFS=: read -r domain bus slot_function <<< "$bdf"
+        slot=${slot_function%.*}
+        pci_function=${slot_function##*.}
+        device_id=$((16#$domain * 65536 + 16#$bus * 256 + 16#$slot * 8 + 16#$pci_function))
+        xvc_device="/dev/xfpga/xvc_pub.u${device_id}.0"
+    fi
+    if [[ -n "$xvc_device" ]]; then
+        for _ in {1..10}; do
+            [[ -c "$xvc_device" && -r "$xvc_device" && -w "$xvc_device" ]] && break
+            sleep 1
+        done
+    fi
     if [[ -z "$xvc_device" ]]; then
         for _ in {1..10}; do
             devices=()
@@ -214,21 +246,32 @@ run_capture() (
 
     # Keep the verified build bundle intact. Run the capture copy with the
     # installed Hardware Manager and export both formats from one upload.
-    capture="$capture_dir/capture-2024.2.tcl"
-    sed -E 's/2022\.2/2024.2/g; s/^set_property (CONTROL\.[^ ]+) ([^ ]+) (\$core)$/if {![string equal -nocase [get_property \1 \3] \2]} {set_property \1 \2 \3}/' \
-        ila-single/capture.tcl > "$capture"
+    capture="$capture_dir/capture-$hardware_release.tcl"
+    capture_source=${HACC_CAPTURE_TCL:-ila-single/capture.tcl}
+    [[ -r "$capture_source" ]] || fail "Missing capture source: $capture_source"
+    sha256sum "$capture_source" > "$capture_dir/capture-source.sha256"
+    sed -E "s/2022\.2/$hardware_release/g" "$capture_source" |
+        sed -E 's/^set_property (CONTROL\.[^ ]+) ([^ ]+) (\$core)$/if {![string equal -nocase [get_property \1 \3] \2]} {set_property \1 \2 \3}/' \
+        > "$capture"
     if ! grep -Fq -- '-vcd_file' "$capture"; then
         sed -i '/^write_hw_ila_data -csv_file/a write_hw_ila_data -vcd_file [file join $output single.vcd] $data' "$capture"
     fi
-    setsid "$viv/vivado" -mode batch -nolog -nojournal -source "$capture" \
+    setsid env "${host_environment[@]}" "$viv/vivado" -mode batch -nolog -nojournal -source "$capture" \
         -tclargs "127.0.0.1:$hw_port" "${HACC_HW_DEVICE:-debug_bridge_0}" "$PWD/fpga_kernel.ltx" "$capture_dir/ila" > "$capture_dir/vivado.log" 2>&1 &
     vivado_pid=$!
     children+=("$vivado_pid")
     wait_marker "$vivado_pid" '^RAMCAL_SINGLE_ILA_ARMED[[:space:]]*$' "$capture_dir/vivado.log"
     kill -0 "$vivado_pid"
     printf 'go\n' >&9
-    if ! wait "$host_pid"; then cat "$capture_dir/host.log"; exit 1; fi
-    if ! wait "$vivado_pid"; then tail -n 40 "$capture_dir/vivado.log"; exit 1; fi
+    if [[ "$rearm" == 1 ]]; then
+        wait_marker "$host_pid" '^RAMCAL_TRACE_DRAINED ' "$capture_dir/host.log"
+        if ! wait "$vivado_pid"; then tail -n 40 "$capture_dir/vivado.log"; exit 1; fi
+        printf 'collect\n' >&9
+        if ! wait "$host_pid"; then cat "$capture_dir/host.log"; exit 1; fi
+    else
+        if ! wait "$host_pid"; then cat "$capture_dir/host.log"; exit 1; fi
+        if ! wait "$vivado_pid"; then tail -n 40 "$capture_dir/vivado.log"; exit 1; fi
+    fi
     cat "$capture_dir/host.log"
     [[ -s "$capture_dir/ila/single.csv" && -s "$capture_dir/ila/single.vcd" ]] || fail 'Missing CSV or VCD capture.'
     cleanup

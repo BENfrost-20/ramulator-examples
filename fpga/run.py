@@ -287,7 +287,7 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
     ila_single = getattr(args, 'ila_single', False)
     ila_timestamps = getattr(args, 'ila_timestamps', False)
     ila_suite = getattr(args, 'ila_suite', False)
-    resume_opt = getattr(args, 'resume_single_ila_opt', False)
+    resume_step = getattr(args, 'resume_single_ila_from', None)
     profile_counters = getattr(args, 'profile_counters', False)
     profile_trace_ac = getattr(args, 'profile_trace_ac', False)
     profile_trace_a = getattr(args, 'profile_trace_a', False)
@@ -344,13 +344,19 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
     connectivity = ('[connectivity]\nnk=fpga_kernel:1:fpga_kernel_1\n' +
                     ''.join(f'sp=fpga_kernel_1.{port}:{resource}\n'
                             for port, resource in mapping.items()))
-    if resume_opt:
+    if resume_step:
         if ('Step synth: Completed' not in (dest / 'link.log').read_text() or
                 (dest / 'fpga_kernel.xclbin').exists() or (dest / 'build.json').exists()):
             raise ValueError('Resume requires completed synthesis in an unfinished single-ILA link')
         if cfg.read_text() != connectivity:
             raise ValueError('Existing link connectivity differs from the requested mapping')
         checked_digest(dest / 'ila-single/prepared-manifest.json', source_hash)
+        if resume_step == 'write_bitstream':
+            impl = dest / 'temp/link/vivado/vpl/prj/prj.runs/impl_1'
+            checkpoint = impl / 'level0_wrapper_routed.dcp'
+            if (not (impl / '.route_design.end.rst').is_file() or
+                    not checkpoint.is_file() or not checkpoint.stat().st_size):
+                raise ValueError('Bitstream resume requires a completed routed checkpoint')
     else:
         dest.mkdir(parents=True, exist_ok=False)
         shutil.copyfile(xo, linked_xo)
@@ -423,7 +429,10 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
     if ila_single:
         scripts = ROOT / 'fpga/calibration/benchmark/ila_single'
         aid = dest / 'ila-single'
-        if resume_opt:
+        if resume_step:
+            if ((aid / 'suite_events.v').is_file() != ila_suite or
+                    (aid / 'timestamps.v').is_file() != (ila_timestamps and not ila_suite)):
+                raise ValueError('Existing single-ILA synthesis used a different capture variant')
             for name in ('opt.tcl', 'routed.tcl', 'tap-a.json', 'tap-c.json'):
                 if not (aid / name).stat().st_size:
                     raise ValueError(f'Missing original single-ILA link input: {name}')
@@ -444,6 +453,8 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
             for name in ('probes.py', 'gate.tcl'):
                 shutil.copyfile(dual_scripts / name, aid / name)
             shutil.copyfile(prepared / 'manifest.json', aid / 'prepared-manifest.json')
+            if ila_suite and memory == 'ddr':
+                (aid / 'rearm-enabled').write_text('1\n')
             run([tool('vivado'), '-mode', 'batch', '-nojournal', '-nolog',
                  '-source', aid / 'preflight.tcl', '-tclargs', platform_receipt['part']],
                 aid, aid / 'preflight.log')
@@ -461,8 +472,10 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
     clock_id = platform_receipt.get('kernel_clock_id')
     clock = (['--clock.id', f'{clock_id}:fpga_kernel_1.ap_clk'] if clock_id is not None
              else ['--kernel_frequency', str(1000 / info['generation']['period_ns'])])
-    resume_args = ['--from_step', 'vpl.impl.opt_design'] if resume_opt else []
-    link_log = 'link-opt-resume.log' if resume_opt else 'link.log'
+    resume_labels = {'opt_design': 'opt', 'write_bitstream': 'bitstream'}
+    resume_label = resume_labels.get(resume_step)
+    resume_args = ['--from_step', f'vpl.impl.{resume_step}'] if resume_step else []
+    link_log = f'link-{resume_label}-resume.log' if resume_step else 'link.log'
     seconds = run([tool('v++'), '--link', *resume_args, '--target', args.target, '--platform', platform_path,
                    '--config', cfg, *clock,
                    '--save-temps', '--temp_dir', dest / 'temp', '--log_dir', dest / 'logs',
@@ -503,9 +516,9 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
     times = {'generate': info['generation'].get('wall_seconds'),
              'prepare': info.get('wall_seconds'), 'package': package_receipt.get('wall_seconds'),
              'link': seconds}
-    if resume_opt:
+    if resume_step:
         times['link'] = None
-        times['link_opt_resume'] = seconds
+        times[f'link_{resume_label}_resume'] = seconds
     if args.target == 'hw_emu':
         times['emconfig'] = run(['emconfigutil', '--platform', platform_path, '--od', dest],
                                  dest, dest / 'emconfig.log')
@@ -572,10 +585,14 @@ def main():
                     help='Remap a prepared port during link; repeat for additional groups')
     ap.add_argument('--ila-ac', action='store_true', help='Build the U55C, U280 or U250 benchmark with A/C ILA probes')
     ap.add_argument('--ila-single', action='store_true', help='Build the single-ILA memory benchmark')
-    ap.add_argument('--ila-timestamps', action='store_true', help='Add native controller timestamps to a fresh single-ILA link')
+    ap.add_argument('--ila-timestamps', action='store_true', help='Use native controller timestamps in the single-ILA link')
     ap.add_argument('--ila-suite', action='store_true', help='Trace all AXI channels and trigger on benchmark start')
-    ap.add_argument('--resume-single-ila-opt', action='store_true',
-                    help='Resume an unfinished single-ILA link from opt_design')
+    resume = ap.add_mutually_exclusive_group()
+    resume.add_argument('--resume-single-ila-from', choices=('opt_design', 'write_bitstream'),
+                        help='Resume an unfinished single-ILA link from completed synthesis or routing')
+    resume.add_argument('--resume-single-ila-opt', dest='resume_single_ila_from',
+                        action='store_const', const='opt_design',
+                        help='Resume an unfinished single-ILA link from opt_design')
     ap.add_argument('--profile-counters', action='store_true',
                     help='Add XRT AXI counters to fpga_kernel_1.m_axi_0 on a hardware link')
     ap.add_argument('--profile-trace-ac', action='store_true',
@@ -603,10 +620,10 @@ def main():
     if args.ila_single and (args.command != 'link' or args.target != 'hw' or args.ip_cache or
                             args.ila_ac or args.profile_counters or args.profile_trace_ac or args.profile_trace_a):
         ap.error('--ila-single requires a dedicated link --target hw with fresh IP synthesis')
-    if args.resume_single_ila_opt and (not args.ila_single or not args.link_dir):
-        ap.error('--resume-single-ila-opt requires --ila-single and the existing --link-dir')
-    if args.ila_timestamps and (not args.ila_single or args.resume_single_ila_opt):
-        ap.error('--ila-timestamps requires a fresh --ila-single link')
+    if args.resume_single_ila_from and (not args.ila_single or not args.link_dir):
+        ap.error('Single-ILA resume requires --ila-single and the existing --link-dir')
+    if args.ila_timestamps and not args.ila_single:
+        ap.error('--ila-timestamps requires --ila-single')
     if args.ila_suite and not args.ila_timestamps:
         ap.error('--ila-suite requires --ila-timestamps')
     if args.profile_counters and (args.command != 'link' or args.target != 'hw' or args.ila_ac):

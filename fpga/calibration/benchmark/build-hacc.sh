@@ -83,9 +83,8 @@ if [[ "$single_ila" != 0 && ( "$single_ila" != 1 || ( "$timestamps" != 1 && "$ta
     echo 'Single ILA requires fresh IP synthesis. Select the timestamp variant on U280 or U250.' >&2
     exit 2
 fi
-if [[ "$timestamps" != 0 && ( "$timestamps" != 1 || "$single_ila" != 1 ||
-      -n ${FPGA_BENCHMARK_RESUME_SINGLE_ILA_RUN:-} ) ]]; then
-    echo 'Native timestamps require a fresh single-ILA link.' >&2
+if [[ "$timestamps" != 0 && ( "$timestamps" != 1 || "$single_ila" != 1 ) ]]; then
+    echo 'Native timestamps require a single-ILA link.' >&2
     exit 2
 fi
 if [[ "$suite" != 0 && ( "$suite" != 1 || "$timestamps" != 1 ) ]]; then
@@ -112,7 +111,11 @@ if [[ -n "$resume_run" ]]; then
         exit 2
     fi
     run=$resume_run
-    campaign_log=campaign-opt-resume.log
+    case ${FPGA_BENCHMARK_RESUME_SINGLE_ILA_STEP:-opt_design} in
+        opt_design) resume_step=opt_design; campaign_log=campaign-opt-resume.log ;;
+        write_bitstream) resume_step=write_bitstream; campaign_log=campaign-bitstream-resume.log ;;
+        *) echo 'Single-ILA resume step must be opt_design or write_bitstream.' >&2; exit 2 ;;
+    esac
 else
     run=$(mktemp -d "$root/.fpga/hacc-memory-benchmark-$artifact_target.XXXXXXXX")
     campaign_log=campaign-build.log
@@ -157,7 +160,7 @@ if [[ "$single_ila" == 1 ]]; then
     link_options+=(--ila-single)
     if [[ "$timestamps" == 1 ]]; then link_options+=(--ila-timestamps); fi
     if [[ "$suite" == 1 ]]; then link_options+=(--ila-suite); fi
-    if [[ -n "$resume_run" ]]; then link_options+=(--resume-single-ila-opt); fi
+    if [[ -n "$resume_run" ]]; then link_options+=(--resume-single-ila-from "$resume_step"); fi
 fi
 if [[ "$ila" == 1 ]]; then
     # Use a new link directory for an instrumented image.

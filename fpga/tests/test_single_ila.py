@@ -84,6 +84,29 @@ endmodule
                     self.assertEqual(patched.count("ramcal_timestamp_events ramcal_single_events_i"), 1)
                     self.assertEqual(instrument.instrument("c", patched, True, board, "ddr"), patched)
 
+    def test_rearm_enabled_for_ddr_suites_and_disabled_for_hbm(self):
+        ddr = """module bd_b35e(aclk,aclk4);
+  input aclk;
+  input aclk4;
+  memory_imp_abc memory(.example(1'b0));
+endmodule
+module memory_imp_abc(example);
+  input example;
+endmodule
+"""
+        for board in ("xcu250", "xcu280"):
+            pins = {name: name for name, _ in instrument.probes.fields("c", board, "ddr")}
+            with self.subTest(board=board), patch.object(
+                    instrument.probes, "bindings", return_value=("ui_clk", pins)):
+                result = instrument.instrument("c", ddr, True, board, "ddr", True)
+                self.assertIn("ramcal_suite_events #(.REARM(1))", result)
+        hbm = "module bd_85ad;\ninput aclk1;\nendmodule\n"
+        pins = {name: name for name, _ in instrument.probes.fields("c", "xcu280", "hbm")}
+        with patch.object(instrument.probes, "bindings", return_value=("c_clk", pins)):
+            result = instrument.instrument("c", hbm, True, "xcu280", "hbm", True)
+            self.assertIn("ramcal_suite_events ramcal_single_events_i", result)
+            self.assertNotIn(".REARM(1)", result)
+
     def test_suite_write_only_captures_independent_channels_and_native_timestamps(self):
         fields = instrument.probes.suite_a_fields()
 
