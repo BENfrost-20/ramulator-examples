@@ -1,51 +1,4 @@
-cat <<'EOF' > scripts/01_local_tests.sh
 #!/usr/bin/env bash
-set -euo pipefail
-
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$REPO_ROOT"
-
-REQUIRE_SUBMODULES=0
-if [[ "${1:-}" == "--all-submodules" ]]; then
-  REQUIRE_SUBMODULES=1
-fi
-
-failed=0
-for suite in tools/tests fpga/tests validation/tests; do
-  echo "=== Running $suite ==="
-  python3 -B -m unittest discover -s "$suite" -v || failed=1
-done
-
-for pair in "machsuite/tests:machsuite/sources" "polybench/tests:polybench/sources"; do
-  suite="${pair%%:*}"
-  src_dir="${pair##*:}"
-  if [[ -d "$src_dir" ]] && [[ -n "$(ls -A "$src_dir" 2>/dev/null)" ]]; then
-    echo "=== Running $suite ==="
-    python3 -B -m unittest discover -s "$suite" -v || failed=1
-  elif [[ "$REQUIRE_SUBMODULES" -eq 1 ]]; then
-    echo "ERROR: $src_dir is not initialized (required by --all-submodules)" >&2
-    failed=1
-  else
-    echo "=== Skipping $suite ($src_dir submodule not initialized) ==="
-  fi
-done
-
-echo "=== Running memory_benchmark C self-test ==="
-tmp_dir="$(mktemp -d)"
-trap 'rm -rf "$tmp_dir"' EXIT
-cc -std=c11 -O2 -Wall -Wextra -Werror -Wno-unknown-pragmas \
-  fpga/calibration/benchmark/memory_benchmark.c \
-  fpga/calibration/benchmark/test_memory_benchmark.c \
-  -o "$tmp_dir/memory-bench"
-"$tmp_dir/memory-bench" --self-test || failed=1
-
-if [[ "$failed" -ne 0 ]]; then
-  echo "FAIL: local test suite failed" >&2
-  exit 1
-fi
-echo "PASS: all active local tests passed"
-EOF
-chmod +x scripts/01_local_tests.sh#!/usr/bin/env bash
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -115,11 +68,14 @@ def main():
     parser = argparse.ArgumentParser(description="Inspect environment and emit a provenance manifest.")
     parser.add_argument("--out", help="Write manifest JSON to this path instead of stdout")
     parser.add_argument("--require-sim", action="store_true", help="Fail if bambu, verilator, or ramulator lib is missing")
-    parser.add_argument("--strict-pin", action="store_true", help="Fail if installed versions do not match fpga/toolchain.json")
+    parser.add_argument("--strict-pin", action="store_true", help="Fail if either tool does not match the pin")
+    parser.add_argument("--pin-file", type=Path, default=repo_root / "scripts/toolchain-pin.json")
     args = parser.parse_args(sys.argv[2:])
 
-    toolchain_path = repo_root / "fpga" / "toolchain.json"
-    toolchain = json.loads(toolchain_path.read_text()) if toolchain_path.exists() else {}
+    try:
+        toolchain = json.loads(args.pin_file.read_text())
+    except (OSError, ValueError) as exc:
+        parser.error(f"Cannot read pin file {args.pin_file}: {exc}")
     pinned_bambu = toolchain.get("bambu", {}).get("revision")
     pinned_ramulator = toolchain.get("ramulator2", {}).get("revision")
 
@@ -128,12 +84,12 @@ def main():
     _, git_porcelain = run_cmd(["git", "status", "--porcelain"], cwd=repo_root)
 
     bambu_bin = shutil.which("bambu")
-    bambu_info = {"found": False, "pinned_revision": pinned_bambu}
+    bambu_info = {"found": False, "revision": None, "matches_pin": False, "pinned_revision": pinned_bambu}
     if bambu_bin:
         resolved = Path(bambu_bin).resolve()
         rc, banner = run_cmd([str(resolved), "--version"])
         rev, branch = parse_bambu_revision(banner)
-        pin_match = bool(rev and pinned_bambu and pinned_bambu.startswith(rev))
+        pin_match = bool(rc == 0 and rev and pinned_bambu and pinned_bambu.startswith(rev))
         bambu_info = {
             "found": True,
             "path": str(resolved),
@@ -161,8 +117,45 @@ def main():
     ram_dir = os.environ.get("RAMULATOR2_DIR", "")
     ram_libs = find_ramulator_libs(ram_dir)
     receipt_env = os.environ.get("FPGA_RAMULATOR_RECEIPT", "")
-    receipt_path = Path(receipt_env) if receipt_env else (Path(ram_dir) / "provenance.json" if ram_dir else None)
+    receipt_path = Path(receipt_env) if receipt_env else (Path(ram_dir) / "ramulator-receipt.json" if ram_dir else None)
     receipt_exists = bool(receipt_path and receipt_path.is_file())
+    receipt = {}
+    receipt_error = None
+    try:
+        if receipt_path is None:
+            raise ValueError("receipt path is missing")
+        receipt = json.loads(receipt_path.read_text())
+        if not isinstance(receipt, dict) or not receipt.get("revision"):
+            raise ValueError("receipt revision is missing")
+    except (OSError, ValueError) as exc:
+        receipt_error = f"Ramulator receipt missing or unreadable: {receipt_path}: {exc}"
+        receipt = {}
+    ram_pin = toolchain.get("ramulator2", {})
+    prefix = Path(ram_dir)
+    libdir = os.environ.get("RAMULATOR2_LIBDIR")
+    candidates = ([Path(libdir) / "libramulator.so"] if libdir else
+                  [prefix / "lib/libramulator.so", prefix / "lib64/libramulator.so",
+                   *sorted((prefix / "lib").glob("*/libramulator.so"))]) if ram_dir or libdir else []
+    library = next((p for p in candidates if p.is_file()), None)
+    fingerprint = sha256_file(library) if library else None
+    ram_match = bool(not receipt_error and library
+                     and receipt.get("revision") == pinned_ramulator
+                     and receipt.get("repository") == ram_pin.get("repository")
+                     and receipt.get("version", "2.1") == ram_pin.get("version")
+                     and receipt.get("library_sha256") == fingerprint
+                     and receipt.get("build_evidence")
+                     and "REPLACE" not in str(receipt["build_evidence"]))
+    hash_errors = []
+    for name, actual, expected in (
+        ("bambu", bambu_info.get("sha256"), toolchain.get("bambu", {}).get("binary_sha256")),
+        ("ramulator2", fingerprint, ram_pin.get("library_sha256")),
+    ):
+        if expected is not None and actual != expected:
+            hash_errors.append(f"{name} SHA256 does not match pin")
+            if name == "bambu":
+                bambu_info["matches_pin"] = False
+            else:
+                ram_match = False
 
     results_dir = os.environ.get("RESULTS_DIR", "")
     manifest = {
@@ -190,6 +183,9 @@ def main():
             "bambu": bambu_info,
             "verilator": verilator_info,
             "ramulator2": {
+                "revision": receipt.get("revision"),
+                "matches_pin": ram_match,
+                "receipt_error": receipt_error,
                 "pinned_revision": pinned_ramulator,
                 "libraries": ram_libs,
                 "receipt_path": str(receipt_path) if receipt_path else "",
@@ -207,7 +203,7 @@ def main():
     else:
         print(payload, end="")
 
-    errors = []
+    errors = list(hash_errors)
     if args.require_sim:
         if not bambu_info["found"]:
             errors.append("bambu not found in PATH")
@@ -221,6 +217,8 @@ def main():
                 f"bambu revision {bambu_info.get('revision')} does not match pinned {pinned_bambu}"
             )
 
+    if args.strict_pin and not ram_match:
+        errors.append(receipt_error or f"Ramulator revision/receipt/library does not match pinned {pinned_ramulator}")
     if errors:
         for err in errors:
             print(f"ERROR: {err}", file=sys.stderr)
