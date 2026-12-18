@@ -1,0 +1,10 @@
+{
+  "repository": "ferrandi/PandA-bambu",
+  "source_revision": "6103a06d60b10b47a9e398d450a804ba4ffb2b95",
+  "binary_sha256": "348eb9c062e98ccdcc3a87031d4fc30f69b07544bbb3f5f42b3c44054841e701",
+  "build_evidence": "Verified from pinned PandA-bambu dev/ramulator-memory-clock install (bambu-revision, build.log, simulation.sha256)",
+  "artifacts": {
+    "bin/bambu": "348eb9c062e98ccdcc3a87031d4fc30f69b07544bbb3f5f42b3c44054841e701",
+    "lib/panda/ramulator/lib/libramulator.so.2.1": "2582d748b1aacee8bca69f6a73f77cb40e89e23a36ae14d78067bd114bf4f348"
+  }
+}

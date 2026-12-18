@@ -150,6 +150,31 @@ class BuildTests(unittest.TestCase):
         import ast
         ast.parse((ROOT / 'scripts/build_fpga.py').read_text(), feature_version=(3, 8))
 
+    def test_receipt_and_source_exports(self):
+        cases = [
+            ('default', {}, str(ROOT / 'fpga/bambu-receipt.json')),
+            ('override', {'FPGA_TOOLCHAIN_RECEIPT': str(self.root / 'custom receipt.json')},
+             str(self.root / 'custom receipt.json')),
+            ('source', {'FPGA_BAMBU_SOURCE': str(self.root / 'custom source')}, None),
+            ('both', {'FPGA_BAMBU_SOURCE': str(self.root / 'custom source'),
+                      'FPGA_TOOLCHAIN_RECEIPT': str(self.root / 'custom receipt.json')},
+             str(self.root / 'custom receipt.json')),
+        ]
+        for tag, settings, expected in cases:
+            with self.subTest(tag=tag), mock.patch.dict(os.environ):
+                os.environ.pop('FPGA_TOOLCHAIN_RECEIPT', None)
+                os.environ.pop('FPGA_BAMBU_SOURCE', None)
+                os.environ.update(settings)
+                self.build('--tag', tag)
+                config = next((self.root / 'work/vivado').glob('*-' + tag + '/build.env.sh'))
+                result = self.real_run(
+                    ['bash', '-c', 'source "$1"; printf "%s\\n%s" "${FPGA_TOOLCHAIN_RECEIPT-unset}" "${FPGA_BAMBU_SOURCE-unset}"',
+                     'receipt-test', str(config)],
+                    env=dict(os.environ), stdout=subprocess.PIPE, text=True, check=True)
+                receipt, source = result.stdout.split('\n')
+                self.assertEqual(receipt, expected if expected is not None else 'unset')
+                self.assertEqual(source, settings.get('FPGA_BAMBU_SOURCE', 'unset'))
+
 
 if __name__ == '__main__':
     unittest.main()

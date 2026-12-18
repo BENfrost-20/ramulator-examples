@@ -73,6 +73,10 @@ def configure(a):
     if not platform or not Path(platform).expanduser().is_file():
         raise ValueError('Set --platform or FPGA_PLATFORM_' + a.board.upper() + ' to a development .xpfm')
     env = dict(os.environ)
+    default_receipt = ROOT / 'fpga/bambu-receipt.json'
+    if ('FPGA_TOOLCHAIN_RECEIPT' not in env and not env.get('FPGA_BAMBU_SOURCE')
+            and default_receipt.is_file()):
+        env['FPGA_TOOLCHAIN_RECEIPT'] = str(default_receipt)
     env['FPGA_PLATFORM_' + a.board.upper()] = str(Path(platform).expanduser().resolve())
     profiles = read(os.environ.get('FPGA_PROFILE', ROOT / 'fpga/profiles/boards.json'))
     profile = profiles[a.board]

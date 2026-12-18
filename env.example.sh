@@ -13,6 +13,9 @@ source "/path/to/Xilinx/Vivado/2022.2/settings64.sh"
 source "/path/to/Xilinx/Vitis/2022.2/settings64.sh"
 export BAMBU_HLS="/path/to/PandA-bambu-ramulator21/install"
 source "$BAMBU_HLS/settings.sh"
+# Default receipt verifies the pinned install; override for a custom installation.
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export FPGA_TOOLCHAIN_RECEIPT="${FPGA_TOOLCHAIN_RECEIPT:-$REPO_ROOT/fpga/bambu-receipt.json}"
 # Use an install from the pinned launcher or a registered library.
 # Set FPGA_RAMULATOR_RECEIPT if its receipt lives outside the prefix.
 export RAMULATOR2_DIR="/path/to/ramulator21/install"
