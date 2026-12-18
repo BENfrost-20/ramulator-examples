@@ -27,3 +27,12 @@
 - Never report cycle counts, latencies, or MAPE from memory or ad-hoc log scraping. Every reported metric must cite the exact command run, its `manifest.json`, and the generated `.tsv`/`.json` artifact.
 - Before editing, state the exact files to be touched and why. Keep changes scoped to one concern; do not reformat or modify unrelated files.
 - Run the relevant unit tests (and `memory_benchmark --self-test` when touching benchmark code) before finishing any code change.
+
+## HACC execution workspace
+- Load HACC account, domain, build node and workspace from `scripts/remotes.env`.
+- Default `HACC_REMOTE_WORK="hacc-workspace"` is separate from legacy `hacc-ramcal`.
+- Under `$HOME/$HACC_REMOTE_WORK/`, use `bin/hacc_node_runner.sh`, immutable
+  `staged/<build_id>/` bundles shared over NFS between the configured build node
+  and FPGA nodes, and `runs/booking-<booking_id>/<hw_run_id>/` outputs.
+- Keep per-node execution locks on local `/tmp`, never on NFS. Collect outputs
+  into `$THESIS_STORE/hw_runs/` before local catalog registration.

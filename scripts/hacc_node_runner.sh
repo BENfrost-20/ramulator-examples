@@ -1,0 +1,218 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export XILINX_XRT="${HACC_XRT_ROOT:-/opt/xilinx/xrt}"
+export PATH="$XILINX_XRT/bin:$PATH"
+export LD_LIBRARY_PATH="$XILINX_XRT/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+if [[ ${1:-} == exec ]]; then
+    exec 9>"/tmp/hacc-runner-${USER:-user}-$(hostname -s).lock"
+    flock -n 9 || { echo 'Another execution owns this node.' >&2; exit 1; }
+fi
+python3 - "$@" <<'PY'
+import argparse
+import csv
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import socket
+import subprocess
+import sys
+import time
+
+
+def call(args):
+    return subprocess.check_output(args, stderr=subprocess.STDOUT, universal_newlines=True)
+
+
+def norm(value):
+    return str(value).replace('-', '').lower()
+
+
+def build(path):
+    data = json.loads((Path(path) / 'manifest.json').read_text())
+    result = {k: data.get(k) for k in ('board', 'memory')}
+    result['platform_shell'] = data.get('platform_shell') or data.get('platform_receipt_shell')
+    result['interface_uuid'] = norm(data.get('interface_uuid') or data.get('xclbin', {}).get('interface_uuid', ''))
+    if not result['platform_shell'] or not result['interface_uuid']:
+        info = call(['xclbinutil', '--info', '--input', str(Path(path) / 'fpga_kernel.xclbin')])
+        for key, label in [('platform_shell', 'Platform VBNV'), ('interface_uuid', 'UUID (IINTF)')]:
+            match = re.search(re.escape(label) + r':\s*(\S+)', info)
+            if match:
+                result[key] = norm(match[1]) if key == 'interface_uuid' else match[1]
+    if not all(result.values()):
+        raise ValueError('Build requires board, memory, platform_shell and interface_uuid')
+    return result
+
+
+def cards(tool, device=None):
+    # Both XRT CLI generations support a JSON output file.
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        output = Path(tmp) / 'inventory.json'
+        command = [tool, 'examine', '--format', 'JSON', '--output', str(output)]
+        if device:
+            command += ['-d', device, '-r', 'platform']
+        text = call(command)
+        data = json.loads(output.read_text() if output.exists() else text)
+    found = []
+    def walk(obj):
+        if isinstance(obj, list):
+            for item in obj:
+                walk(item)
+        if not isinstance(obj, dict):
+            return
+        bdf = obj.get('bdf') or obj.get('device_id')
+        if device and not bdf and 'platforms' in obj:
+            bdf = device
+        if bdf and re.fullmatch(r'[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.1', bdf):
+            flat = {}
+            def flatten(value):
+                if isinstance(value, dict):
+                    for k, v in value.items():
+                        if not isinstance(v, (dict, list)):
+                            flat[k.lower()] = v
+                        flatten(v)
+                elif isinstance(value, list):
+                    for v in value:
+                        flatten(v)
+            flatten(obj)
+            found.append(dict(bdf=bdf.lower(), platform_shell=flat.get('platform_shell') or flat.get('vbnv') or flat.get('shell') or flat.get('name') or flat.get('platform'), interface_uuid=norm(flat.get('interface_uuid') or flat.get('interface_uuids') or flat.get('interface') or ''), status=str(flat.get('status') or flat.get('device_status') or ('ready' if flat.get('is_ready') is True else 'unknown')).lower()))
+        else:
+            for value in obj.values():
+                walk(value)
+    walk(data)
+    if not device:
+        for index, card in enumerate(found):
+            if not card['platform_shell'] or not card['interface_uuid']:
+                detail = cards(tool, card['bdf'])
+                if detail:
+                    found[index] = dict(card, **{k: v for k, v in detail[0].items() if v and v != 'unknown'})
+    return found
+
+
+def select(tool, metadata, explicit=None):
+    available = cards(tool)
+    matches = [c for c in available if all(c[k] == metadata[k] for k in ('platform_shell', 'interface_uuid')) and (not explicit or c['bdf'] == explicit.lower())]
+    if len(matches) != 1:
+        raise ValueError('Expected unique matching card; available cards: ' + json.dumps(available))
+    return matches[0]
+
+
+def reset(tool, bdf):
+    start = time.monotonic()
+    help_text = call([tool, 'reset', '--help'])
+    force = '--force' if '--force' in help_text else '-f'
+    call([tool, 'reset', '-d', bdf, force])
+    for attempt in range(30):
+        try:
+            if any(c['bdf'] == bdf and c['status'] in ('ready', 'online', 'normal') for c in cards(tool)):
+                return time.monotonic() - start
+        except (ValueError, subprocess.CalledProcessError):
+            pass
+        time.sleep(1)
+    raise ValueError('Card did not return online and ready after reset: ' + bdf)
+
+
+p = argparse.ArgumentParser()
+p.add_argument('command', choices=['inventory', 'inspect-build', 'select-bdf', 'reset', 'exec'])
+p.add_argument('staged_dir', nargs='?')
+p.add_argument('--staged')
+p.add_argument('--bdf')
+p.add_argument('--out')
+p.add_argument('--action', choices=['run', 'trace', 'ila'])
+p.add_argument('--no-reset', action='store_true')
+p.add_argument('--extra-args', default='')
+a = p.parse_args()
+try:
+    if a.command == 'inspect-build':
+        print(json.dumps(build(a.staged_dir)))
+        sys.exit(0)
+    tool = shutil.which('xrt-smi') or shutil.which('xbutil')
+    if not tool:
+        raise ValueError('XRT CLI not found')
+    version = call([tool, '--version']).strip()
+    if a.command == 'inventory':
+        print(json.dumps(dict(hostname=socket.gethostname(), xrt_tool=tool, xrt_version=version, cards=cards(tool))))
+    elif a.command == 'select-bdf':
+        print(select(tool, build(a.staged_dir), a.bdf)['bdf'])
+    elif a.command == 'reset':
+        if not a.bdf:
+            raise ValueError('--bdf is required')
+        print(json.dumps(dict(reset_s=reset(tool, a.bdf))))
+    else:
+        if not a.staged or not a.out or not a.action:
+            raise ValueError('exec requires --staged, --out and --action')
+        start = time.monotonic()
+        out = Path(a.out).resolve()
+        out.mkdir(parents=True, exist_ok=False)
+        receipt = dict(hostname=socket.gethostname(), xrt_tool=tool, xrt_version=version, action=a.action, reset_performed=False, reset_s=0, exec_s=0, exit_code=1)
+        exec_start = None
+        try:
+            metadata = build(a.staged)
+            receipt.update(select(tool, metadata, a.bdf))
+            if not a.no_reset:
+                receipt['reset_s'] = reset(tool, receipt['bdf'])
+                receipt['reset_performed'] = True
+            exec_start = time.monotonic()
+            shutil.copytree(a.staged, str(out / 'payload'))
+            work = out / 'payload'
+            os.chdir(str(work))
+            os.environ.pop('XCL_EMULATION_MODE', None)
+            def logged(command, name):
+                with (out / name).open('w') as log:
+                    subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
+            if not (work / 'host').is_file():
+                logged(['python3', 'build.py'], 'host-build.log')
+            host = ['./host', 'fpga_kernel.xclbin', receipt['bdf']]
+            extra = shlex.split(a.extra_args)
+            if a.action == 'run':
+                for mode, repeat, count in [('smoke', '1', 7), ('sweep', '3', 219)]:
+                    dest = out / (mode + '.csv')
+                    logged(host + [mode, repeat, str(dest)] + extra, mode + '.log')
+                    with dest.open() as stream:
+                        rows = list(csv.DictReader(stream))
+                    if len(rows) != count or any(r.get('status') != 'pass' for r in rows):
+                        raise ValueError('Incorrect passing row count: ' + mode)
+            else:
+                command = host + ['trace', 'read4', '65536', '1', '0', '12345', str(out / 'host.csv')]
+                if a.action == 'trace':
+                    logged(command + extra, 'host.log')
+                else:
+                    if len(extra) not in (2, 3):
+                        raise ValueError('ILA --extra-args requires hardware-server device [vivado]')
+                    with (out / 'host.log').open('w') as log:
+                        proc = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
+                        try:
+                            for attempt in range(120):
+                                if 'RAMCAL_TRACE_READY ' in (out / 'host.log').read_text():
+                                    break
+                                if proc.poll() is not None:
+                                    raise ValueError('Trace host ended before ILA readiness')
+                                time.sleep(1)
+                            else:
+                                raise ValueError('Timed out waiting for ILA readiness')
+                            logged([extra[2] if len(extra) == 3 else 'vivado', '-mode', 'batch', '-nolog', '-nojournal', '-source', 'ila/capture.tcl', '-tclargs', extra[0], extra[1], 'fpga_kernel.ltx', str(out / 'raw')], 'vivado.log')
+                            for tap in ('a', 'c'):
+                                logged(['python3', 'ila/probes.py', 'decode', tap, str(out / 'raw' / (tap + '.csv')), str(out / (tap + '.jsonl')), '--expect-reads', '4', '--expect-writes', '0'], 'decode-' + tap + '.log')
+                            proc.wait(timeout=120)
+                            if proc.returncode:
+                                raise ValueError('Trace host failed')
+                        finally:
+                            if proc.poll() is None:
+                                proc.terminate()
+                                proc.wait()
+            receipt['exit_code'] = 0
+        except Exception as exc:
+            (out / 'error.log').write_text(str(exc) + '\n')
+            print(str(exc), file=sys.stderr)
+        finally:
+            receipt['exec_s'] = time.monotonic() - exec_start if exec_start else 0
+            receipt['total_node_s'] = time.monotonic() - start
+            (out / 'node_receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
+        sys.exit(receipt['exit_code'])
+except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+    print('ERROR: ' + str(exc), file=sys.stderr)
+    sys.exit(1)
+PY
