@@ -3,6 +3,11 @@
 Examples and longer benchmark suites for [Bambu](https://github.com/ferrandi/PandA-bambu)
 with [Ramulator memory timing](https://github.com/ferrandi/ramulator2).
 
+## Reproducible Pipeline (Quick Start)
+
+See [RUNBOOK.md](RUNBOOK.md) for daily Mac/Ferrandi/HACC commands, storage
+rules, recovery procedures, and operational CLI references.
+
 ## Credits and provenance
 
 - [@jesunsahariar](https://github.com/jesunsahariar) developed the original Bambu/Ramulator
@@ -24,6 +29,9 @@ configuration. Run a suite directly or use `run_tests.sh` to execute several sui
 
 | Directory | Contents |
 |---|---|
+| [scripts/](scripts/) | Operational runners, synchronization and catalog tools |
+| [analysis/](analysis/README.md) | Offline accuracy, speedup and trace comparisons |
+| [ledger/](ledger/) | Committed summary tables generated from the external artifact catalog |
 | `smoke/` | Vector-add channel variants, clock-ratio and memory diagnostics |
 | `micro/` | Memory access patterns and reference checker |
 | `openmp/` | Functional kernels and the original test list |
@@ -306,7 +314,8 @@ repository Actions variable `BAMBU_RUNNER_ENABLED` to `true`. The job runs the
 real Bambu/Ramulator smoke cases on pushes to `main`. To run every benchmark,
 use **Run workflow** on `main` and select the full benchmark option.
 
-To run the benchmark runner and golden-result tests locally:
+Before committing, run the offline suite with `./scripts/01_local_tests.sh`.
+To run only the benchmark runner and golden-result tests locally:
 
 ```sh
 python3 -m unittest discover -s tools/tests -v
