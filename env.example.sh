@@ -3,6 +3,10 @@
 export WORKSPACE_ROOT="$HOME/thesis-workspace"
 export THESIS_STORE="$WORKSPACE_ROOT/thesis-store"
 export WORK_ROOT="$WORKSPACE_ROOT/work"
+# Optional status.sh --remote target and external paths (or use CLI overrides).
+# export FERRANDI_HOST="<user>@<ferrandi-host>"
+# export FERRANDI_STORE="/path/to/remote/thesis-store"
+# export FERRANDI_WORK_ROOT="/path/to/remote/work"
 export VCS_HOME="/path/to/vcs"
 export FPGA_PLATFORM_XCU55C="/path/to/xcu55c/platform.xpfm"
 export FPGA_PLATFORM_XCU280="/path/to/xcu280/platform.xpfm"

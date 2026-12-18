@@ -238,7 +238,7 @@ class CatalogTests(unittest.TestCase):
         self.assertIn('SHA256 mismatch', self.cli('verify', entry, success=False).stderr)
         data.unlink()
         self.assertIn('Missing artifact', self.cli('verify', entry, success=False).stderr)
-        self.cli('sync')
+        self.cli('sync', '--refresh-artifacts')
         self.cli('verify', entry)
         row = next(r for r in self.rows(entry / 'artifacts.tsv') if r['rel_path'] == 'output.log')
         self.assertEqual(row['present_local'], '0')
@@ -295,6 +295,55 @@ class CatalogTests(unittest.TestCase):
         self.cli('register', entry, '--kind', 'sim_runs', '--no-ledger')
         self.cli('sync', '--no-ledger')
         self.assertEqual((sentinel.read_bytes(), sentinel.stat().st_mtime_ns), before)
+
+    def test_sync_preserves_producer_inventory_and_indexes_local_availability(self):
+        entry = self.entry('builds')
+        for name in ('kernel.xclbin', 'wave.vcd', 'bundle.tar.gz'):
+            (entry / name).write_bytes(b'producer payload')
+        self.cli('register', entry, '--kind', 'builds')
+        index = entry / 'artifacts.tsv'
+        os.utime(index, ns=(1234567890000000000, 1234567890000000000))
+        before = (index.read_bytes(), index.stat().st_mtime_ns)
+        for name in ('kernel.xclbin', 'wave.vcd', 'bundle.tar.gz'):
+            (entry / name).unlink()
+        (entry / 'new.log').write_text('not yet registered')
+        for unused in range(2):
+            self.cli('sync')
+            self.assertEqual((index.read_bytes(), index.stat().st_mtime_ns), before)
+            rows = self.query("SELECT sha256,size_bytes,present_local FROM artifacts "
+                              "WHERE rel_path IN ('kernel.xclbin','wave.vcd','bundle.tar.gz')")
+            self.assertEqual(rows, [(hashlib.sha256(b'producer payload').hexdigest(), 16, 0)] * 3)
+            self.assertEqual(self.query("SELECT COUNT(*) FROM artifacts WHERE rel_path='new.log'"), [(0,)])
+        self.cli('verify', entry)
+        self.cli('sync', '--refresh-artifacts')
+        self.assertNotEqual(index.read_bytes(), before[0])
+        self.assertEqual(self.query("SELECT present_local FROM artifacts WHERE rel_path='new.log'"), [(1,)])
+        self.cli('register', entry, '--kind', 'builds')
+        self.assertTrue(index.exists())
+
+    def test_consecutive_metadata_pulls_transfer_no_files(self):
+        entry = self.entry('builds')
+        (entry / 'kernel.xclbin').write_bytes(b'heavy payload')
+        self.cli('register', entry, '--kind', 'builds')
+        destination = self.root / 'mirror'
+        config = self.root / 'empty.env'
+        config.write_text('# Offline configuration\n')
+        command = ['bash', str(SCRIPT.with_name('pull_store.sh')), '--remotes-env', str(config),
+                   '--local-source', str(self.store), '--local-store', str(destination),
+                   '--ledger-dir', str(self.root / 'mirror-ledger')]
+        for unused in range(2):
+            result = subprocess.run(command, env=self.env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        index = destination / 'builds' / entry.name / 'artifacts.tsv'
+        self.assertEqual(index.read_bytes(), (entry / 'artifacts.tsv').read_bytes())
+        self.assertEqual(index.stat().st_mtime_ns // 1000000000,
+                         (entry / 'artifacts.tsv').stat().st_mtime_ns // 1000000000)
+        # A third dry transfer itemizes every file rsync would send after both syncs.
+        result = subprocess.run(['rsync', '-rltni', '--include=*/', '--include=*.tsv',
+                                 '--include=*.json', '--exclude=*', str(self.store) + '/',
+                                 str(destination) + '/'], text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(any(line.startswith('>f') for line in result.stdout.splitlines()), result.stdout)
 
 
 if __name__ == '__main__':

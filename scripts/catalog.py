@@ -163,7 +163,7 @@ def schema(db):
                    f'PRIMARY KEY (entry_kind, entry_id, {key}))')
 
 
-def prepare(entry, kind, store):
+def prepare(entry, kind, store, refresh_artifacts=True):
     entry = entry.resolve()
     if entry.parent != store / kind:
         raise ValueError(f'Entry must be a direct child of {store / kind}')
@@ -173,7 +173,12 @@ def prepare(entry, kind, store):
         raise ValueError(f'manifest must contain {columns[0]} matching directory name {entry.name}')
     if not isinstance(manifest.get('date_utc'), str) or not manifest['date_utc'].strip():
         raise ValueError('manifest must contain a nonempty date_utc string')
-    artifacts = inventory(entry)
+    if refresh_artifacts or not (entry / 'artifacts.tsv').exists():
+        artifacts = inventory(entry)
+    else:
+        artifacts = read_rows(entry / 'artifacts.tsv')
+        for row in artifacts:
+            row['present_local'] = int(safe_file(entry, row['rel_path']).is_file())
     present = sum(int(row['present_local']) for row in artifacts)
     derived = dict(manifest, artifacts_count=len(artifacts), store_rel_path=f'{kind}/{entry.name}',
                    local_state='local' if present == len(artifacts) else 'partial' if present else 'remote')
@@ -216,9 +221,18 @@ def export(db, ledger, kinds):
 
 def verify(entry):
     errors = []
+    # Producer inventories remain immutable on partial mirrors. Consult the
+    # local index for availability, but retain the producer's expected hashes.
+    availability = {}
+    database = entry.parent.parent / 'catalog.sqlite'
+    if database.is_file():
+        with sqlite3.connect(database.as_uri() + '?mode=ro', uri=True) as db:
+            availability = dict(db.execute(
+                'SELECT rel_path, present_local FROM artifacts WHERE entry_kind=? AND entry_id=?',
+                (entry.parent.name, entry.name)))
     for row in read_rows(entry / 'artifacts.tsv'):
         path = safe_file(entry, row['rel_path'])
-        if row['present_local'] != '1':
+        if not path.is_file() and not int(availability.get(row['rel_path'], row['present_local'])):
             continue
         if not path.is_file():
             errors.append(f'Missing artifact: {path}')
@@ -253,6 +267,9 @@ def main(argv=None):
                                  help='Update the external catalog without exporting Git-tracked ledgers')
         if name == 'query':
             command.add_argument('--sql', required=True)
+        if name == 'sync':
+            command.add_argument('--refresh-artifacts', action='store_true',
+                                 help='Refresh and rewrite existing artifact inventories')
     args = parser.parse_args(argv)
     store = args.store.expanduser().resolve()
     ledger = args.ledger_dir.expanduser().resolve()
@@ -281,7 +298,7 @@ def main(argv=None):
         elif args.command == 'sync':
             for kind in TABLES:
                 for path in sorted((store / kind).glob('*/manifest.json')):
-                    prepared.append((kind, prepare(path.parent, kind, store)))
+                    prepared.append((kind, prepare(path.parent, kind, store, args.refresh_artifacts)))
         for kind in TABLES:
             (store / kind).mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(database) as db:
@@ -294,8 +311,10 @@ def main(argv=None):
                 for kind, item in prepared:
                     upsert(db, kind, item)
             for kind, (entry, _, artifacts, _) in prepared:
-                write_tsv(entry / 'artifacts.tsv', ARTIFACTS,
-                          [[row[key] for key in ARTIFACTS] for row in artifacts])
+                if (args.command == 'register' or args.refresh_artifacts
+                        or not (entry / 'artifacts.tsv').exists()):
+                    write_tsv(entry / 'artifacts.tsv', ARTIFACTS,
+                              [[row[key] for key in ARTIFACTS] for row in artifacts])
             if args.command == 'init':
                 for kind, columns in TABLES.items():
                     if not (ledger / f'{kind}.tsv').exists():
