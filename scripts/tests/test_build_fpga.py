@@ -32,11 +32,13 @@ class BuildTests(unittest.TestCase):
         self.addCleanup(self.env.stop)
         self.real_run = subprocess.run
         self.commands = []
+        self.command_envs = []
         self.fail_phase = None
 
     def fake_run(self, command, **kwargs):
         command = list(map(str, command))
         self.commands.append(command)
+        self.command_envs.append(dict(kwargs.get('env', {})))
         if 'register' in command:
             return self.real_run(command, **kwargs)
         if '--out' in command:
@@ -87,6 +89,39 @@ class BuildTests(unittest.TestCase):
         for args in ([], ['--board', 'unknown'], ['--board', 'xcu55c', '--memory', 'ddr', '--case', 'memory_benchmark']):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises((SystemExit, ValueError)):
                 module.main(args)
+
+    def test_platform_receipt_defaults_and_override(self):
+        profiles = json.loads((ROOT / 'fpga/profiles/boards.json').read_text())
+        profiles['xcu280']['resources'].append('DDR[0]')
+        profile_path = self.root / 'verified-profiles.json'
+        profile_path.write_text(json.dumps(profiles))
+        cases = [('xcu55c', 'hbm', 'u55c-2022.2.json'),
+                 ('xcu280', 'hbm', 'u280-hbm-2022.2.json'),
+                 ('xcu280', 'ddr', 'u280-ddr-2022.2.json'),
+                 ('xcu250', 'ddr', 'u250-ddr-2022.2.json')]
+        for board, memory, receipt in cases:
+            for override in (False, True):
+                with self.subTest(board=board, memory=memory, override=override), mock.patch.dict(os.environ):
+                    os.environ.pop('FPGA_PLATFORM_RECEIPT', None)
+                    os.environ['FPGA_PROFILE'] = str(profile_path)
+                    expected = str(self.root / 'custom receipt.json') if override else str(ROOT / 'fpga/profiles' / receipt)
+                    if override:
+                        os.environ['FPGA_PLATFORM_RECEIPT'] = expected
+                    args = self.args[:]
+                    args[args.index('--board') + 1] = board
+                    args[args.index('--memory') + 1] = memory
+                    tag = board + '-' + memory + ('-override' if override else '-default')
+                    self.commands = []
+                    self.command_envs = []
+                    with mock.patch.object(module.subprocess, 'run', side_effect=self.fake_run):
+                        self.assertEqual(module.main(args + ['--tag', tag]), 0)
+                    for command, env in zip(self.commands, self.command_envs):
+                        if 'link' in command or 'bundle' in command:
+                            self.assertEqual(env['FPGA_PLATFORM_RECEIPT'], expected)
+                    config = next((self.root / 'work/vivado').glob('*-' + tag + '/build.env.sh'))
+                    result = self.real_run(['bash', '-c', 'source "$1"; printf "%s" "$FPGA_PLATFORM_RECEIPT"',
+                                            'receipt-test', str(config)], stdout=subprocess.PIPE, text=True, check=True)
+                    self.assertEqual(result.stdout, expected)
 
     def test_dry_run_no_writes_or_tools(self):
         before = sorted((ROOT / '.fpga').glob('*'))

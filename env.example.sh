@@ -6,6 +6,9 @@ export WORK_ROOT="$WORKSPACE_ROOT/work"
 export VCS_HOME="/path/to/vcs"
 export FPGA_PLATFORM_XCU55C="/path/to/xcu55c/platform.xpfm"
 export FPGA_PLATFORM_XCU280="/path/to/xcu280/platform.xpfm"
+# The build wrapper auto-selects FPGA_PLATFORM_RECEIPT from fpga/profiles/
+# for the selected board and memory. An explicit environment value overrides it.
+# export FPGA_PLATFORM_RECEIPT="/path/to/verified-platform-receipt.json"
 export J=8
 
 # Source AMD 2022.2 first, then the pinned Bambu/Ramulator/Verilator environment.

@@ -75,6 +75,14 @@ def configure(a):
     if not platform or not Path(platform).expanduser().is_file():
         raise ValueError('Set --platform or FPGA_PLATFORM_' + a.board.upper() + ' to a development .xpfm')
     env = dict(os.environ)
+    platform_receipts = {
+        ('xcu55c', 'hbm'): 'u55c-2022.2.json',
+        ('xcu280', 'hbm'): 'u280-hbm-2022.2.json',
+        ('xcu280', 'ddr'): 'u280-ddr-2022.2.json',
+        ('xcu250', 'ddr'): 'u250-ddr-2022.2.json',
+    }
+    env.setdefault('FPGA_PLATFORM_RECEIPT', str(
+        ROOT / 'fpga/profiles' / platform_receipts[(a.board, a.memory)]))
     default_receipt = ROOT / 'fpga/bambu-receipt.json'
     if ('FPGA_TOOLCHAIN_RECEIPT' not in env and not env.get('FPGA_BAMBU_SOURCE')
             and default_receipt.is_file()):
