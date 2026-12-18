@@ -23,3 +23,8 @@ export FPGA_TOOLCHAIN_RECEIPT="${FPGA_TOOLCHAIN_RECEIPT:-$REPO_ROOT/fpga/bambu-r
 # Set FPGA_RAMULATOR_RECEIPT if its receipt lives outside the prefix.
 export RAMULATOR2_DIR="/path/to/ramulator21/install"
 export PATH="/path/to/pinned/verilator/bin:$PATH"
+
+# Optional independent vendor-reference simulator installation and library cache.
+# export VCS_VIVADO="/path/to/Xilinx/Vivado/2024.2/bin/vivado"
+# export FPGA_VCS="/path/to/vcs/bin"
+# export VCS_SIMLIB_DIR="/path/to/reusable/vcs-simlib"

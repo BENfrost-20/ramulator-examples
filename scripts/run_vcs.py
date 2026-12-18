@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Run vendor-owned VCS exports, retaining only compact external evidence."""
+import argparse
+import csv
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def external(path):
+    path = Path(path).expanduser().resolve()
+    if path == ROOT or ROOT in path.parents:
+        raise ValueError('Store, scratch and simlib must be outside the repository')
+    return path
+
+
+def parser():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--board', required=True, choices=['xcu250', 'xcu280', 'xcu55c'])
+    p.add_argument('--memory', required=True, choices=['hbm', 'ddr'])
+    p.add_argument('--case', required=True)
+    p.add_argument('--mode', choices=['hbm-reference', 'export-dir'])
+    for key in ('prepared', 'export-dir', 'simlib', 'vivado', 'vcs-bin', 'hw-ref', 'session', 'tag', 'notes', 'store', 'work-root'):
+        p.add_argument('--' + key)
+    for key in ('compile-simlib', 'vcd', 'detach', 'dry-run', 'skip-pin-check', 'update-ledger'):
+        p.add_argument('--' + key, action='store_true')
+    p.add_argument('--timeout', type=float, default=3600)
+    p.add_argument('--jobs', type=int, default=int(os.environ.get('J', '8')))
+    return p
+
+
+def resolve(a):
+    if (a.board == 'xcu250' and a.memory == 'hbm') or (a.board == 'xcu55c' and a.memory == 'ddr'):
+        raise ValueError('Impossible board/memory combination')
+    for value in (a.case, a.tag or 'untagged', a.session or 'vcs'):
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', value):
+            raise ValueError('Case, tag and session must be safe filename labels')
+    if a.jobs < 1 or not 0 < a.timeout <= 86400:
+        raise ValueError('Invalid jobs or timeout')
+    a.mode = a.mode or ('hbm-reference' if (a.board, a.memory) == ('xcu55c', 'hbm') else 'export-dir')
+    if a.mode == 'hbm-reference' and (a.board, a.memory) != ('xcu55c', 'hbm'):
+        raise ValueError('HBM reference requires xcu55c/hbm')
+    if a.mode == 'export-dir' and not a.export_dir:
+        raise ValueError('--export-dir is required')
+    if a.prepared:
+        raise ValueError('Prepared RTL override requires the missing reviewed integration exporter; use a prepared Vivado export')
+    a.store = external(a.store or os.environ.get('THESIS_STORE', '~/thesis-store'))
+    a.work_root = external(a.work_root or os.environ.get('WORK_ROOT') or os.environ.get('TMPDIR') or tempfile.gettempdir())
+    lib = a.simlib or os.environ.get('VCS_SIMLIB_DIR')
+    if not lib:
+        raise ValueError('--simlib or VCS_SIMLIB_DIR is required')
+    a.simlib = external(lib)
+    if not a.compile_simlib and not (a.simlib / 'synopsys_sim.setup').is_file():
+        raise ValueError('Missing synopsys_sim.setup in --simlib')
+    a.vivado = a.vivado or os.environ.get('VCS_VIVADO') or os.environ.get('FPGA_VIVADO') or 'vivado'
+    a.vcs_bin = a.vcs_bin or os.environ.get('FPGA_VCS') or str(Path(shutil.which('vcs') or 'vcs').parent)
+    stamp = datetime.datetime.now(datetime.timezone.utc)
+    ident = stamp.strftime('%Y%m%d_%H%M%S') + '_%s_%s_vcs_%s' % (a.board, a.memory, a.case)
+    if a.tag:
+        ident += '-' + a.tag
+    scratch = a.work_root / 'vcs' / ident
+    entry = a.store / 'vendor_sims' / ident
+    if (a.store == a.work_root or a.store in a.work_root.parents
+            or a.work_root in a.store.parents):
+        raise ValueError('Store and work root must not overlap')
+    source = Path(a.export_dir).expanduser().resolve() if a.export_dir else None
+    if source and (source / 'vcs').is_dir():
+        source = source / 'vcs'
+    commands = []
+    if source:
+        split = ['compile.sh', 'elaborate.sh', 'simulate.sh']
+        if all((source / name).is_file() for name in split):
+            commands = list(zip(['compile', 'elaborate', 'simulate'], [['bash', name] for name in split]))
+        else:
+            scripts = sorted(source.glob('*.sh'))
+            if len(scripts) != 1:
+                raise ValueError('Expected compile/elaborate/simulate.sh or one opaque exported launcher')
+            commands = [('opaque', ['bash', scripts[0].name])]
+    return stamp, ident, scratch, entry, source, commands
+
+
+def execute(command, cwd, log, env, timeout):
+    """Terminate the entire vendor process group on timeout."""
+    with log.open('wb') as handle:
+        proc = subprocess.Popen(command, cwd=str(cwd), env=env, stdout=handle,
+                                stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            return proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait()
+            return 124
+
+
+def identity(command, env):
+    result = subprocess.run(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            timeout=30, universal_newlines=True)
+    if result.returncode:
+        raise ValueError('Tool identity command failed: ' + command[0])
+    return result.stdout.strip()
+
+
+def main(argv=None):
+    a = parser().parse_args(argv)
+    try:
+        stamp, ident, scratch, entry, source, commands = resolve(a)
+    except (ValueError, OSError) as exc:
+        print('ERROR: ' + str(exc), file=sys.stderr)
+        return 2
+    plan = dict(mode=a.mode, vivado=a.vivado, vcs_bin=a.vcs_bin, simlib=str(a.simlib),
+                scratch=str(scratch), entry=str(entry), commands=commands,
+                limitation=None if source else 'Reviewed HBM exporter absent from this checkpoint')
+    if a.dry_run:
+        print(json.dumps(plan, indent=2))
+        return 0
+    if a.detach:
+        session = a.session or ident
+        if subprocess.run(['tmux', 'has-session', '-t', session], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+            print('ERROR: tmux session already exists', file=sys.stderr)
+            return 2
+        dest = a.work_root / 'vcs' / 'tmux'
+        dest.mkdir(parents=True, exist_ok=True)
+        args = list(sys.argv[1:] if argv is None else argv)
+        args.remove('--detach')
+        command = ' '.join(shlex.quote(x) for x in [sys.executable, str(Path(__file__).resolve())] + args)
+        command += ' > ' + shlex.quote(str(dest / (session + '.log'))) + ' 2>&1'
+        return subprocess.call(['tmux', 'new-session', '-d', '-s', session, command])
+    if entry.exists() or scratch.exists():
+        print('ERROR: Run ID collision', file=sys.stderr)
+        return 2
+    entry.mkdir(parents=True)
+    scratch.mkdir(parents=True)
+    env = os.environ.copy()
+    env['PATH'] = str(a.vcs_bin) + os.pathsep + env.get('PATH', '')
+    env['J'] = str(a.jobs)
+    env['VCS_VCD'] = '1' if a.vcd else '0'
+    env['VCS_SIMLIB_DIR'] = str(a.simlib)
+    timing = dict(total_time_s=None, compile_time_s=None, elab_time_s=None, sim_time_s=None,
+                  jobs=a.jobs, phases_s={})
+    manifest = dict(vendor_sim_id=ident, date_utc=stamp.isoformat(), simulator='vcs',
+                    simulator_ver=None, vivado_ver=None, board=a.board, memory=a.memory,
+                    case_name=a.case, mode=a.mode, code_commit=None, hw_ref_id=a.hw_ref,
+                    has_vcd=False, simlib_setup_sha256=None, core_cycles=None, drain_cycles=None,
+                    status='failed', exit_code=1, local_state='full_local', timing=timing,
+                    notes=a.notes or '', simlib=str(a.simlib), pin_check_skipped=a.skip_pin_check,
+                    license_env_set=any(env.get(k) for k in ('LM_LICENSE_FILE', 'SNPSLMD_LICENSE_FILE', 'XILINXD_LICENSE_FILE')))
+    started = time.monotonic()
+    rows = []
+    code = 1
+    error = None
+    try:
+        manifest['code_commit'] = identity(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], env)
+        manifest['simulator_ver'] = identity([str(Path(a.vcs_bin) / 'vcs'), '-ID'], env)
+        manifest['vivado_ver'] = identity([a.vivado, '-version'], env)
+        if a.mode == 'hbm-reference' and source is None:
+            raise ValueError('Reviewed config/export_example_vcs.tcl and integration exporter are absent; supply --mode export-dir --export-dir')
+        if a.mode == 'hbm-reference' and not a.skip_pin_check:
+            pins = json.loads((ROOT / 'fpga/hbm_reference/config/software-versions.json').read_text())
+            if (pins['vivado']['version'] not in manifest['vivado_ver']
+                    or pins['vcs']['version'] not in manifest['simulator_ver']):
+                raise ValueError('Historical reference tool versions do not match reviewed pins')
+        if not a.skip_pin_check and not a.compile_simlib:
+            receipt = a.simlib / 'vivado-release.txt'
+            if not receipt.is_file() or receipt.read_text().strip() not in manifest['vivado_ver']:
+                raise ValueError('Simlib Vivado release receipt missing or mismatched; use --skip-pin-check only after review')
+        if a.compile_simlib:
+            a.simlib.mkdir(parents=True, exist_ok=True)
+            tcl = scratch / 'compile_simlib.tcl'
+            tcl.write_text('lassign $argv bin output\ncompile_simlib -simulator vcs -simulator_exec_path $bin -directory $output -family all -language all -library all -force\n')
+            code = execute([a.vivado, '-mode', 'batch', '-source', str(tcl), '-tclargs', a.vcs_bin, str(a.simlib)], scratch, entry / 'simlib.log', env, a.timeout)
+            if code:
+                raise ValueError('Simlib compilation failed')
+            release = re.search(r'20\d\d\.\d+', manifest['vivado_ver'])
+            if release:
+                (a.simlib / 'vivado-release.txt').write_text(release.group(0) + '\n')
+        setup = a.simlib / 'synopsys_sim.setup'
+        manifest['simlib_setup_sha256'] = hashlib.sha256(setup.read_bytes()).hexdigest()
+        shutil.copytree(str(source), str(scratch / 'export'), symlinks=False)
+        cwd = scratch / 'export'
+        with (cwd / 'synopsys_sim.setup').open('a') as handle:
+            handle.write('\nOTHERS=' + str(setup) + '\n')
+        code = 0
+        for phase, command in commands:
+            begin = time.monotonic()
+            code = execute(command, cwd, entry / (phase + '.log'), env, a.timeout)
+            elapsed = time.monotonic() - begin
+            timing['phases_s'][phase] = elapsed
+            key = dict(compile='compile_time_s', elaborate='elab_time_s', simulate='sim_time_s').get(phase)
+            if key:
+                timing[key] = elapsed
+            if code:
+                break
+        for names, output in [(['vcs-results.jsonl', 'results.jsonl'], 'results.jsonl'), (['vcs-axi.jsonl', 'axi_trace.jsonl'], 'axi_trace.jsonl')]:
+            matches = [p for p in cwd.rglob('*') if p.name in names and p.is_file()]
+            if len(matches) > 1:
+                raise ValueError('Ambiguous simulation output: ' + output)
+            if matches:
+                shutil.copyfile(str(matches[0]), str(entry / output))
+        if (entry / 'results.jsonl').exists():
+            rows = [json.loads(line) for line in (entry / 'results.jsonl').read_text().splitlines() if line.strip()]
+        if not rows or any(r.get('functional_status', r.get('status')) not in ('pass', 'passed') for r in rows):
+            code = code or 1
+        if a.vcd:
+            for i, wave in enumerate(cwd.rglob('*.vcd')):
+                target = entry / 'waveforms' / ('%d-' % i + wave.name)
+                target.parent.mkdir(exist_ok=True)
+                shutil.copyfile(str(wave), str(target))
+                manifest['has_vcd'] = True
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        code = code or 1
+        error = str(exc)
+    timing['total_time_s'] = time.monotonic() - started
+    timing['build_time_s'] = (timing['compile_time_s'] + timing['elab_time_s']
+                              if timing['compile_time_s'] is not None and timing['elab_time_s'] is not None else None)
+    timing['exec_time_s'] = timing['sim_time_s']
+    manifest.update(status='passed' if code == 0 else 'failed', exit_code=code, error=error,
+                    cases_total=len(rows), cases_passed=sum(r.get('functional_status', r.get('status')) in ('pass', 'passed') for r in rows))
+    if len(rows) == 1:
+        for key in ('core_cycles', 'drain_cycles'):
+            manifest[key] = rows[0].get(key)
+    columns = 'case_name status core_cycles drain_cycles axi_reads axi_writes total_time_s compile_time_s elab_time_s sim_time_s extra_json'.split()
+    with (entry / 'case_metrics.tsv').open('w', newline='') as handle:
+        writer = csv.DictWriter(handle, fieldnames=columns, delimiter='\t')
+        writer.writeheader()
+        for row in rows or [{}]:
+            metric = {k: row.get(k) for k in columns}
+            metric.update(case_name=row.get('case', a.case), status=manifest['status'], extra_json=json.dumps(row))
+            metric.update({k: timing[k] for k in columns if k in timing})
+            writer.writerow(metric)
+    (entry / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+    (entry / 'env_check.json').write_text(json.dumps({k: manifest[k] for k in ('simulator_ver', 'vivado_ver', 'license_env_set', 'error')}, indent=2))
+    logs = sorted(entry.glob('*.log'))
+    (entry / 'vcs.log').write_bytes(b'\n'.join(p.read_bytes() for p in logs) + (error or '').encode())
+    register = [sys.executable, str(ROOT / 'scripts/catalog.py'), 'register', str(entry), '--kind', 'vendor_sims', '--store', str(a.store)]
+    if not a.update_ledger:
+        register.append('--no-ledger')
+    registered = subprocess.call(register)
+    print(entry)
+    return code or registered
+
+
+if __name__ == '__main__':
+    sys.exit(main())
