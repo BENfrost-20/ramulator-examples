@@ -10,7 +10,7 @@ if [[ "${1:-}" == "--all-submodules" ]]; then
 fi
 
 failed=0
-for suite in scripts/tests tools/tests fpga/tests validation/tests; do
+for suite in scripts/tests tools/tests fpga/tests validation/tests analysis/tests; do
   echo "=== Running $suite ==="
   python3 -B -m unittest discover -s "$suite" -v || failed=1
 done
