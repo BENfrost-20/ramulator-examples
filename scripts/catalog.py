@@ -248,6 +248,9 @@ def main(argv=None):
             command.add_argument('entry_dir', type=Path)
         if name in ('register', 'list'):
             command.add_argument('--kind', choices=TABLES, required=True)
+        if name in ('register', 'sync'):
+            command.add_argument('--no-ledger', action='store_true',
+                                 help='Update the external catalog without exporting Git-tracked ledgers')
         if name == 'query':
             command.add_argument('--sql', required=True)
     args = parser.parse_args(argv)
@@ -297,7 +300,7 @@ def main(argv=None):
                 for kind, columns in TABLES.items():
                     if not (ledger / f'{kind}.tsv').exists():
                         export(db, ledger, [kind])
-            else:
+            elif not args.no_ledger:
                 export(db, ledger, [args.kind] if args.command == 'register' else TABLES)
         return 0
     except (OSError, ValueError, KeyError, TypeError, IndexError, sqlite3.Error, sqlite3.Warning) as exc:

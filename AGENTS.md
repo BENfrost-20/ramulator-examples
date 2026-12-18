@@ -7,6 +7,13 @@
 - This repository contains active code, tests, configurations, minimal golden references, and Git-tracked summary tables in `ledger/`. Historical campaigns and promoted results belong outside this repo (`$THESIS_STORE`, default `$HOME/thesis-store`). Do not commit raw run directories, VCDs, or ad-hoc reports here.
 - `ledger/` contains reviewable summary tables generated from the external artifact catalog. `analysis/` contains statistical analysis and HW-vs-simulation VCD alignment/comparison scripts, not raw experiment artifacts.
 
+## Fixed server workspace
+- Under `$WORKSPACE_ROOT`, keep the Git clone in `code/ramulator-examples/`. Update it with `git pull --ff-only` and keep its provenance `dirty: false`.
+- `$WORK_ROOT` is `$WORKSPACE_ROOT/work`, with `vivado/`, `verilator/`, and `vcs/` scratch subdirectories. Never mirror scratch to the Mac. Managed runners may place generated execution artifacts here instead of repository-local ignored build directories.
+- `$THESIS_STORE` is `$WORKSPACE_ROOT/thesis-store`, with `builds/`, `hw_runs/`, `sim_runs/`, and `vendor_sims/`. Mirror this store to the Mac using `scripts/pull_store.sh`.
+- Remote runners register with `catalog.py register --no-ledger` (or rebuild with `sync --no-ledger`) so the server Git tree stays clean. Update and commit Git-tracked `ledger/*.tsv` from the Mac after pulling the store.
+- All code in `scripts/` must support Python 3.8+ on Linux and Bash 3.2+ on macOS. Avoid newer typing syntax and Bash 4-only features.
+
 ## Toolchain and provenance
 - Use Vivado and Vitis 2022.2 for all new Alveo hardware builds and calibration. Verify tool banners and reused XO provenance before running vendor tools (`fpga/TOOLCHAIN.md`).
 - Use the pinned Ferrandi Ramulator 2.1 revision for all new simulation runs. Verify the installed library before launching a replay or co-simulation.

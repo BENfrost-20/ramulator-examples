@@ -280,6 +280,22 @@ class CatalogTests(unittest.TestCase):
         self.assertTrue((self.root / 'thesis-store/catalog.sqlite').is_file())
         self.assertFalse((Path.home() / 'thesis-store') == (self.root / 'thesis-store'))
 
+    def test_no_ledger_register_and_sync(self):
+        entry = self.entry('sim_runs')
+        self.cli('register', entry, '--kind', 'sim_runs', '--no-ledger')
+        self.assertFalse(self.ledger.exists())
+        self.assertTrue((entry / 'artifacts.tsv').exists())
+        self.assertEqual(self.query('SELECT COUNT(*) FROM sim_runs'), [(1,)])
+        self.cli('sync', '--no-ledger')
+        self.assertFalse(self.ledger.exists())
+        self.ledger.mkdir()
+        sentinel = self.ledger / 'sim_runs.tsv'
+        sentinel.write_text('leave this ledger unchanged\n')
+        before = (sentinel.read_bytes(), sentinel.stat().st_mtime_ns)
+        self.cli('register', entry, '--kind', 'sim_runs', '--no-ledger')
+        self.cli('sync', '--no-ledger')
+        self.assertEqual((sentinel.read_bytes(), sentinel.stat().st_mtime_ns), before)
+
 
 if __name__ == '__main__':
     unittest.main()
