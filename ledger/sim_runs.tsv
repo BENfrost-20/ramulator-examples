@@ -1,1 +1,1 @@
-sim_run_id	date_utc	sim_kind	board	memory	code_commit	bambu_rev	ramulator_rev	verilator_ver	yaml_config	hw_ref_id	has_vcd	cases_passed	cases_total	mape_core	mape_axi	local_state	artifacts_count	store_rel_path	notes
+sim_run_id	date_utc	sim_kind	board	memory	code_commit	bambu_rev	ramulator_rev	verilator_ver	yaml_config	hw_ref_id	has_vcd	cases_passed	cases_total	mape_core	mape_axi	local_state	artifacts_count	store_rel_path	notes	total_time_s	build_time_s	exec_time_s	jobs

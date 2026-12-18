@@ -19,9 +19,20 @@ TABLES = {
     'vendor_sims': 'vendor_sim_id date_utc simulator board memory build_id code_commit has_vcd cases_passed cases_total local_state artifacts_count store_rel_path notes'.split(),
 }
 ARTIFACTS = 'rel_path role size_bytes sha256 present_local'.split()
-METRICS = 'case_name status core_cycles drain_cycles dram_reads dram_writes mape extra_json'.split()
-INTEGERS = set('ila_enabled timing_ok has_vcd cases_passed cases_total artifacts_count core_cycles drain_cycles dram_reads dram_writes size_bytes present_local'.split())
-REALS = {'clock_ns', 'mape_core', 'mape_axi', 'mape'}
+TIMING_COLUMNS = {
+    'builds': 'total_time_s hls_time_s impl_time_s jobs'.split(),
+    'hw_runs': 'total_time_s exec_time_s'.split(),
+    'sim_runs': 'total_time_s build_time_s exec_time_s jobs'.split(),
+    'vendor_sims': 'total_time_s build_time_s exec_time_s jobs'.split(),
+}
+for kind, columns in TIMING_COLUMNS.items():
+    TABLES[kind] += columns + ['timing_phases_json']
+LEDGER_COLUMNS = {kind: [name for name in columns if name != 'timing_phases_json']
+                  for kind, columns in TABLES.items()}
+METRICS = 'case_name status core_cycles drain_cycles dram_reads dram_writes mape extra_json wall_time_s build_time_s exec_time_s'.split()
+INTEGERS = set('ila_enabled timing_ok has_vcd cases_passed cases_total artifacts_count core_cycles drain_cycles dram_reads dram_writes size_bytes present_local jobs'.split())
+REALS = {'clock_ns', 'mape_core', 'mape_axi', 'mape', 'total_time_s', 'hls_time_s',
+         'impl_time_s', 'build_time_s', 'exec_time_s', 'wall_time_s'}
 
 
 def digest(path):
@@ -166,6 +177,18 @@ def prepare(entry, kind, store):
     present = sum(int(row['present_local']) for row in artifacts)
     derived = dict(manifest, artifacts_count=len(artifacts), store_rel_path=f'{kind}/{entry.name}',
                    local_state='local' if present == len(artifacts) else 'partial' if present else 'remote')
+    timing = manifest.get('timing', {})
+    if not isinstance(timing, dict):
+        raise ValueError('timing must be a JSON object')
+    for key in TIMING_COLUMNS[kind]:
+        if key not in manifest:
+            derived[key] = timing.get(key)
+    if 'phases_s' in manifest or 'phases_s' in timing:
+        phases = manifest.get('phases_s', timing.get('phases_s'))
+        if phases is not None and not isinstance(phases, dict):
+            raise ValueError('phases_s must be a JSON object or null')
+        derived['timing_phases_json'] = (json.dumps(phases, sort_keys=True, separators=(',', ':'))
+                                         if phases is not None else None)
     values = [typed(key, derived.get(key)) for key in columns]
     metrics = case_metrics(entry)
     return entry, values, artifacts, metrics
@@ -186,8 +209,8 @@ def upsert(db, kind, prepared):
 
 def export(db, ledger, kinds):
     for kind in kinds:
-        columns = TABLES[kind]
-        rows = db.execute(f'SELECT * FROM {kind} ORDER BY date_utc, {columns[0]}').fetchall()
+        columns = LEDGER_COLUMNS[kind]
+        rows = db.execute(f'SELECT {", ".join(columns)} FROM {kind} ORDER BY date_utc, {columns[0]}').fetchall()
         write_tsv(ledger / f'{kind}.tsv', columns, rows)
 
 

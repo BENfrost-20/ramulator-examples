@@ -1,1 +1,1 @@
-vendor_sim_id	date_utc	simulator	board	memory	build_id	code_commit	has_vcd	cases_passed	cases_total	local_state	artifacts_count	store_rel_path	notes
+vendor_sim_id	date_utc	simulator	board	memory	build_id	code_commit	has_vcd	cases_passed	cases_total	local_state	artifacts_count	store_rel_path	notes	total_time_s	build_time_s	exec_time_s	jobs

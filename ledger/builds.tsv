@@ -1,1 +1,1 @@
-build_id	date_utc	kernel	board	memory	clock_ns	ila_enabled	variant	code_commit	bambu_rev	vivado_ver	timing_ok	xclbin_sha256	local_state	artifacts_count	store_rel_path	notes
+build_id	date_utc	kernel	board	memory	clock_ns	ila_enabled	variant	code_commit	bambu_rev	vivado_ver	timing_ok	xclbin_sha256	local_state	artifacts_count	store_rel_path	notes	total_time_s	hls_time_s	impl_time_s	jobs

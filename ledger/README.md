@@ -37,6 +37,21 @@ object). Otherwise `summary.csv` in the execution runner's format is ingested,
 mapping `test_name`, `total_sim_cycles`, `dram_read_reqs`, and `dram_write_reqs`.
 Additional columns are retained in `extra_json`; missing metrics remain null.
 
+## Execution timing
+
+Timing values are seconds, supplied either as top-level manifest keys or in a
+`timing` object; top-level keys take precedence, including explicit nulls.
+All ledgers include `total_time_s`. Builds also include `hls_time_s`,
+`impl_time_s`, and integer `jobs`; hardware runs include `exec_time_s`;
+simulation and vendor-simulation runs include `build_time_s`, `exec_time_s`,
+and `jobs`. Missing values remain null (empty TSV cells), not zero.
+`phases_s` (top-level or nested under `timing`) is stored as deterministic `timing_phases_json` in
+SQLite only. Per-case `wall_time_s`, `build_time_s`, and `exec_time_s` from
+either metrics input format are first-class REAL columns in SQLite.
+Compare matching workloads and timing scopes for speedup analysis, recording
+parallelism via `jobs`; do not mix execution-only and total elapsed times.
+Run `sync` to rebuild an older catalog schema from the source manifests.
+
 `verify` checks only files marked local; run it before registration when auditing
 existing hashes, since registration intentionally refreshes hashes from disk.
 `sync` rebuilds all catalog tables from manifests and inventories and rewrites
