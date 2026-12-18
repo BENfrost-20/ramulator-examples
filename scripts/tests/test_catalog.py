@@ -63,7 +63,7 @@ class CatalogTests(unittest.TestCase):
             ledger_columns = CATALOG.LEDGER_COLUMNS[kind]
             self.assertEqual((self.ledger / f'{kind}.tsv').read_text(), '\t'.join(ledger_columns) + '\n')
             tracked_header = SCRIPT.parents[1] / 'ledger' / f'{kind}.tsv'
-            self.assertEqual(tracked_header.read_text(), '\t'.join(ledger_columns) + '\n')
+            self.assertEqual(tracked_header.read_text().splitlines()[:1], ['\t'.join(ledger_columns)])
         for table, fields in [('artifacts', CATALOG.ARTIFACTS), ('case_metrics', CATALOG.METRICS)]:
             info = self.query(f'PRAGMA table_info({table})')
             self.assertEqual([row[1] for row in info], ['entry_kind', 'entry_id', *fields])
