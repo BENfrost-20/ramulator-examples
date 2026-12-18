@@ -19,7 +19,7 @@ cp fpga/deploy.env.example fpga/deploy.env
 
 ## 2. Build and export on Ferrandi
 
-Use the Bambu environment and platform receipt described in the [FPGA deployment guide](README.md). For the U55C smoke test on HACC, the tested hardware image was linked against `xilinx_u55c_gen3x16_xdma_3_202210_1`. Use the actual `.xpfm` and verified platform receipt for the destination board. The hardware generator also accepts the Ferrandi build at `622610fd` with the existing source or build receipt checks. The locally patched Ferrandi toolchain needs its verified build/install receipt. Make `xclbinutil` available on the build machine for export. Set `FPGA_XCLBINUTIL` to its full path if it is outside `PATH`.
+Use the Bambu environment and platform receipt described in the [FPGA deployment guide](README.md). For the U55C smoke test on HACC, the tested hardware image was linked against `xilinx_u55c_gen3x16_xdma_3_202210_1`. Use the actual `.xpfm` and verified platform receipt for the destination board. New hardware generation accepts only the Ferrandi revision selected in [toolchain.json](toolchain.json), with the existing source or build receipt checks. A locally patched Ferrandi toolchain needs its verified build/install receipt. Make `xclbinutil` available on the build machine for export. Set `FPGA_XCLBINUTIL` to its full path if it is outside `PATH`.
 
 From the Ferrandi checkout, set `archive_dir` to the path configured as `FPGA_FERRANDI_ARTIFACT_DIR` on the Mac. These commands use a unique local build directory and keep the output of each phase together. Run each phase after the previous one succeeds.
 

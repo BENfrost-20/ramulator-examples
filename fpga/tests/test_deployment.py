@@ -166,14 +166,23 @@ bool failed=false;try{unpack({Bytes(1),Bytes(1)},513);}catch(...){failed=true;}a
 class ProvenanceTests(unittest.TestCase):
     def test_actual_banner_shape_abbreviated_full_and_unknown(self):
         from fpga.provenance import banner_revision
-        self.assertEqual(banner_revision('Version: PandA 2026.11 - Revision d1975e817-feature/ramulator'),'d1975e817')
+        self.assertEqual(banner_revision('Version: PandA 2026.11 - Revision 6103a06d6-dev/ramulator-memory-clock'),'6103a06d6')
         self.assertEqual(banner_revision('Version: PandA - Revision '+('a'*40)+'-main'),'a'*40)
         self.assertIsNone(banner_revision('Version: PandA - Revision unknown-trunk'))
-    def test_hardware_not_coupled_to_ramulator_revision(self):
+    def test_single_active_ferrandi_pin(self):
         config=json.loads((ROOT/'fpga/toolchain.json').read_text())
-        self.assertIn('cda4db2e724df357f749c0c41b12bdc065462ced',config['hardware_accepted_revisions'])
-        self.assertEqual(config['bambu']['ref'],'upgrade/ramulator-2.1-platform-calibration')
-        self.assertEqual(config['ramulator2']['revision'],'3fec8f1cbddf75f4005426fd206342096612d100')
-        self.assertIn(config['bambu']['revision'],config['hardware_accepted_revisions'])
+        revision='6103a06d60b10b47a9e398d450a804ba4ffb2b95'
+        self.assertEqual(config['bambu']['revision'],revision)
+        self.assertEqual(config['hardware_accepted_revisions'],[revision])
+        self.assertEqual(config['bambu']['ref'],'dev/ramulator-memory-clock')
+        self.assertEqual(config['ramulator2']['revision'],'8a4abd44eb03e0cb1b4a2aa2034888b92330de37')
+        self.assertEqual(config['ramulator2']['version'],'2.1')
+        self.assertIsNone(config['bambu']['binary_sha256'])
+        self.assertIsNone(config['ramulator2']['library_sha256'])
+        self.assertEqual(config['ramulator2']['verified_installs'],{
+            '2582d748b1aacee8bca69f6a73f77cb40e89e23a36ae14d78067bd114bf4f348': {
+                'build_evidence': 'Verified from sim-memory-clock.gV1q9me0/ramulator-revision and simulation.sha256 on ferrandi-1'}})
+        self.assertNotIn('files',config['bambu'])
+        self.assertNotIn('files',config['ramulator2'])
 
 if __name__=='__main__': unittest.main()

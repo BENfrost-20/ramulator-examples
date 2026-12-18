@@ -15,6 +15,7 @@
 - All code in `scripts/` must support Python 3.8+ on Linux and Bash 3.2+ on macOS. Avoid newer typing syntax and Bash 4-only features.
 
 ## Toolchain and provenance
+- `fpga/toolchain.json` is the single source of truth for active Ferrandi Bambu/Ramulator revisions and verified installations. Historical reference evidence does not authorize legacy toolchains for new runs.
 - Use Vivado and Vitis 2022.2 for all new Alveo hardware builds and calibration. Verify tool banners and reused XO provenance before running vendor tools (`fpga/TOOLCHAIN.md`).
 - Use the pinned Ferrandi Ramulator 2.1 revision for all new simulation runs. Verify the installed library before launching a replay or co-simulation.
 - Never identify a toolchain run from the generic `2026.11` banner alone: record exact repo commit, Bambu commit/binary path and SHA256, Ramulator shared-library SHA256, Verilator version, and YAML config in a `manifest.json`.

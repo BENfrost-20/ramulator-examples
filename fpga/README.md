@@ -22,7 +22,7 @@ separate from the prepared build.
 ```bash
 cd "$HOME/thesis/ramulator-examples"
 prepared="$PWD/.fpga/bitstream-xfTkobFQ/probe-single"
-export RAMULATOR2_DIR="$HOME/thesis/toolchain-ramulator21-dca0351/ramulator-install"
+export RAMULATOR2_DIR="/path/to/pinned/ramulator-install"
 python3 -B -m tools.ramulator
 export FPGA_VERILATOR=/opt/verilator/verilator-5.030/bin/verilator
 export FPGA_VERILATOR_CXX=/usr/bin/g++-13

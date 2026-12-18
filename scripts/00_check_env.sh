@@ -69,7 +69,7 @@ def main():
     parser.add_argument("--out", help="Write manifest JSON to this path instead of stdout")
     parser.add_argument("--require-sim", action="store_true", help="Fail if bambu, verilator, or ramulator lib is missing")
     parser.add_argument("--strict-pin", action="store_true", help="Fail if either tool does not match the pin")
-    parser.add_argument("--pin-file", type=Path, default=repo_root / "scripts/toolchain-pin.json")
+    parser.add_argument("--pin-file", type=Path, default=repo_root / "fpga/toolchain.json")
     args = parser.parse_args(sys.argv[2:])
 
     try:

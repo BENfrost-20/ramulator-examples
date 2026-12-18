@@ -159,6 +159,13 @@ class RamulatorHostTests(unittest.TestCase):
                 receipt["version"] = "2.1"
                 receipt_path.write_text(json.dumps(receipt))
 
+                receipt["revision"] = "0" * 40
+                receipt_path.write_text(json.dumps(receipt))
+                _, _, _, _, errors = execution.inspect_host()
+                self.assertIn("Expected pinned Ferrandi Ramulator 2.1 receipt", errors[0])
+                receipt["revision"] = selected["revision"]
+                receipt_path.write_text(json.dumps(receipt))
+
                 loader_alias = library.with_name("libramulator.so.2")
                 loader_alias.unlink()
                 loader_alias.write_bytes(b"different runtime binary")

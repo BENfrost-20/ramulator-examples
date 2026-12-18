@@ -1,7 +1,7 @@
 # Copy to fpga/build.env.sh. This file is sourced by fpga/build.sh.
 # Precedence: command-line flags > existing environment > these defaults.
 # Paths are site settings; this file contains no license credentials.
-ferrandi_toolchain="$HOME/thesis/toolchain-ramulator21-dca0351"
+ferrandi_toolchain="${FERRANDI_TOOLCHAIN_ROOT:-$HOME/toolchains/ferrandi-memory-clock}"
 if [[ -n "${FPGA_BAMBU_SOURCE:-}" && "$FPGA_BAMBU_SOURCE" != "$ferrandi_toolchain/PandA-bambu" ]]; then
     ferrandi_bambu_install="$FPGA_BAMBU_SOURCE/install"
 else

@@ -19,13 +19,14 @@ class CheckEnvironmentTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         scripts = self.root / 'scripts'
         scripts.mkdir()
-        for name in ('00_check_env.sh', 'toolchain-pin.json'):
-            shutil.copyfile(ROOT / 'scripts' / name, scripts / name)
+        shutil.copyfile(ROOT / 'scripts/00_check_env.sh', scripts / '00_check_env.sh')
+        (self.root / 'fpga').mkdir()
+        shutil.copyfile(ROOT / 'fpga/toolchain.json', self.root / 'fpga/toolchain.json')
         self.bin = self.root / 'bin'
         self.bin.mkdir()
         for name, target in [('python3', sys.executable), ('dirname', shutil.which('dirname'))]:
             (self.bin / name).symlink_to(target)
-        self.pin = json.loads((scripts / 'toolchain-pin.json').read_text())
+        self.pin = json.loads((self.root / 'fpga/toolchain.json').read_text())
         self.ram = self.root / 'ramulator'
         (self.ram / 'lib').mkdir(parents=True)
         self.env = dict(os.environ, PATH=str(self.bin), RAMULATOR2_DIR=str(self.ram))

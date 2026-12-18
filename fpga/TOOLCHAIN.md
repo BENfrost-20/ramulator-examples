@@ -34,8 +34,8 @@ XRT have their own recorded versions.
 ## Ramulator 2.1
 
 New Bambu/MDPI co-simulations and standalone replays use Ferrandi Ramulator
-**2.1** at `3fec8f1cbddf75f4005426fd206342096612d100`. The
-[dependency manifest](toolchain.json) records the source pin and the verified
+**2.1** at the revision selected in the single active
+[dependency manifest](toolchain.json). It records the source pin and the verified
 Ferrandi installation fingerprint. The pinned build writes
 `ramulator-receipt.json` in its install prefix. A separate
 `FPGA_RAMULATOR_RECEIPT` can identify another build of the same pin.
@@ -43,7 +43,7 @@ Ferrandi installation fingerprint. The pinned build writes
 Before starting a simulator, verify the library and its loader alias:
 
 ```bash
-export RAMULATOR2_DIR="$HOME/thesis/toolchain-ramulator21-dca0351/ramulator-install"
+export RAMULATOR2_DIR="/path/to/pinned/ramulator-install"
 python3 -B -m tools.ramulator
 ```
 
