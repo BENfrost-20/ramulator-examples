@@ -54,6 +54,25 @@ class CheckEnvironmentTests(unittest.TestCase):
         for message in ('bambu not found', 'verilator not found', 'no Ramulator shared library'):
             self.assertIn(message, result.stderr)
 
+    def test_thesis_store_environment(self):
+        store = self.root / 'external-store'
+        self.env['THESIS_STORE'] = str(store)
+        for exists in (False, True):
+            if exists:
+                store.mkdir()
+            result = self.run_check()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            env = json.loads(result.stdout)['env']
+            self.assertEqual(env['THESIS_STORE'], str(store))
+            self.assertEqual(env['thesis_store_exists'], exists)
+            self.assertNotIn('RESULTS_DIR', env)
+            self.assertNotIn('results_dir_exists', env)
+        self.env.pop('THESIS_STORE')
+        self.env['HOME'] = str(self.root)
+        env = json.loads(self.run_check().stdout)['env']
+        self.assertEqual(env['THESIS_STORE'], str(self.root / 'thesis-store'))
+        self.assertFalse(env['thesis_store_exists'])
+
     def test_strict_matching(self):
         self.mock_install()
         result = self.run_check('--strict-pin', '--require-sim')

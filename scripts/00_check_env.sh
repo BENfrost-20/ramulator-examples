@@ -157,7 +157,7 @@ def main():
             else:
                 ram_match = False
 
-    results_dir = os.environ.get("RESULTS_DIR", "")
+    thesis_store = str(Path(os.environ.get("THESIS_STORE") or "~/thesis-store").expanduser())
     manifest = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "host": {
@@ -176,8 +176,8 @@ def main():
             "BAMBU_HLS": os.environ.get("BAMBU_HLS", ""),
             "RAMULATOR2_DIR": ram_dir,
             "FPGA_RAMULATOR_RECEIPT": receipt_env,
-            "RESULTS_DIR": results_dir,
-            "results_dir_exists": bool(results_dir and Path(results_dir).is_dir()),
+            "THESIS_STORE": thesis_store,
+            "thesis_store_exists": Path(thesis_store).is_dir(),
         },
         "tools": {
             "bambu": bambu_info,
