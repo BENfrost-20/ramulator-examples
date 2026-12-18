@@ -137,6 +137,24 @@ class BuildTests(unittest.TestCase):
         with sqlite3.connect(str(self.root / 'store/catalog.sqlite')) as db:
             self.assertEqual(db.execute('select count(*) from builds').fetchone()[0], 1)
 
+    def test_adapter_log2_flag_forwarding_and_manifest(self):
+        for enabled in (False, True):
+            self.commands = []
+            tag = 'fixed' if enabled else 'unfixed'
+            flags = ['--tag', tag] + (['--fix-adapter-log2'] if enabled else [])
+            code, _, _ = self.build(*flags)
+            self.assertEqual(code, 0)
+            entry = next((self.root / 'store/builds').glob('*-' + tag))
+            data = json.loads((entry / 'manifest.json').read_text())
+            self.assertIs(data['fix_adapter_log2'], enabled)
+            driver_commands = [cmd for cmd in self.commands if str(ROOT / 'fpga/build.sh') in cmd]
+            self.assertEqual(len(driver_commands), 3)
+            self.assertEqual([cmd[cmd.index('--stop-after') + 1] for cmd in driver_commands],
+                             ['generate', 'prepare', 'package'])
+            for command in self.commands:
+                self.assertEqual('--fix-adapter-log2' in command,
+                                 enabled and command in driver_commands)
+
     def test_job_precedence_and_thread_cap(self):
         a = module.parser().parse_args(self.args + ['--jobs', '16'])
         env, maps, extra = module.configure(a)
@@ -187,14 +205,30 @@ class TmuxTests(BuildTests):
         def fake(command, **kwargs):
             commands.append(command)
             return subprocess.CompletedProcess(command, 1 if 'has-session' in command else 0)
+        stale = self.root / 'work/vivado/tmux/offline-test-launch.sh'
+        stale.parent.mkdir(parents=True)
+        stale.write_text('STALE LAUNCHER CONTENT\n')
         with mock.patch.object(module.subprocess, 'run', side_effect=fake), mock.patch.object(sys, 'argv', ['build_fpga.py'] + self.args[:-1] + ['--detach', '--session', 'offline-test']):
             self.assertEqual(module.execute(a, env, maps, extra), 0)
         launcher = (self.root / 'work/vivado/tmux/offline-test-launch.sh').read_text()
         self.assertIn('04_build_fpga.sh', launcher)
         self.assertIn('--no-tmux', launcher)
+        self.assertNotIn('STALE LAUNCHER CONTENT', launcher)
         self.assertNotIn('--detach', launcher)
         self.assertIn('new-session', commands[-1])
         self.assertFalse((self.root / 'store').exists())
+
+    def test_live_session_preserves_launcher(self):
+        a = module.parser().parse_args([arg for arg in self.args if arg != '--no-tmux'] + ['--session', 'offline-test'])
+        env, maps, extra = module.configure(a)
+        launcher = self.root / 'work/vivado/tmux/offline-test-launch.sh'
+        launcher.parent.mkdir(parents=True)
+        launcher.write_text('ACTIVE LAUNCHER\n')
+        with mock.patch.object(module.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0)) as run:
+            with self.assertRaisesRegex(ValueError, 'tmux session already exists'):
+                module.execute(a, env, maps, extra)
+        self.assertEqual(run.call_args[0][0][1:], ['has-session', '-t', '=offline-test'])
+        self.assertEqual(launcher.read_text(), 'ACTIVE LAUNCHER\n')
 
     def test_pin_failure_registered(self):
         original = self.fake_run

@@ -39,6 +39,8 @@ def parser():
     p.add_argument('--case', required=True)
     p.add_argument('--period-ns', type=float, default=10)
     p.add_argument('--jobs', type=int)
+    p.add_argument('--fix-adapter-log2', action='store_true',
+                   help='Opt in to the adapter log2 fix during generation/preparation/packaging')
     for key in ('memory-maps', 'platform', 'tag', 'notes', 'session'):
         p.add_argument('--' + key)
     for key in ('ila', 'detach', 'no-tmux', 'skip-pin-check', 'update-ledger', 'dry-run'):
@@ -121,6 +123,8 @@ def execute(a, env, maps, extra, now=None):
     config = scratch / 'build.env.sh'
     env.update(FPGA_BUILD_ROOT=str(out), FPGA_IP_CACHE=str(a.work_root / 'vivado/ip-cache/2022.2' / (a.board + '-' + a.memory)), FPGA_TMUX_ROOT=str(a.work_root / 'vivado/tmux'), FPGA_JOBS=str(a.jobs), FPGA_SYNTH_JOBS=str(a.jobs), FPGA_IMPL_JOBS=str(a.jobs), FPGA_THREADS=str(min(a.jobs, 8)), FPGA_TMUX_MODE='off')
     base = ['bash', str(ROOT / 'fpga/build.sh'), '--no-tmux', '--env', str(config), '--board', a.board, '--case', a.case, '--period', str(a.period_ns), '--platform', env['FPGA_PLATFORM_' + a.board.upper()], '--jobs', str(a.jobs), '--synth-jobs', str(a.jobs), '--impl-jobs', str(a.jobs), '--threads', str(min(a.jobs, 8)), '--target', 'hw', '--output', str(out)] + extra
+    if a.fix_adapter_log2:
+        base.append('--fix-adapter-log2')
     for mapping in maps:
         base += ['--memory', mapping]
     prepared = out / 'prepared-1'
@@ -147,7 +151,7 @@ def execute(a, env, maps, extra, now=None):
         logs = a.work_root / 'vivado/tmux'
         logs.mkdir(parents=True, exist_ok=True)
         launcher = logs / (session + '-launch.sh')
-        with launcher.open('x') as handle:
+        with launcher.open('w') as handle:
             handle.write('#!/usr/bin/env bash\nset -o pipefail\n')
             for key, value in env.items():
                 if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', key):
@@ -222,6 +226,7 @@ def execute(a, env, maps, extra, now=None):
         shutil.copy2(str(prepared / 'host'), str(entry / 'host'))
     if (prepared / 'fpga_kernel.xo').is_file():
         shutil.copy2(str(prepared / 'fpga_kernel.xo'), str(entry / 'fpga_kernel.xo'))
+    info['fix_adapter_log2'] = bool(a.fix_adapter_log2)
     for key in ('wns_ns', 'fmax_mhz', 'lut_used', 'ff_used', 'bram_used', 'uram_used', 'dsp_used'):
         info.setdefault(key, None)
     # Only extract explicitly labeled report values; absent evidence stays null.
