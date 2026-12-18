@@ -8,6 +8,7 @@
 
 __pycache__/
 /env.sh
+/scripts/remotes.env
 build/
 bambu_results/
 HLS_output/
