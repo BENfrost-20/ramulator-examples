@@ -8,6 +8,7 @@ export WORK_ROOT="$WORKSPACE_ROOT/work"
 # export FERRANDI_STORE="/path/to/remote/thesis-store"
 # export FERRANDI_WORK_ROOT="/path/to/remote/work"
 export VCS_HOME="/path/to/vcs"
+export VCS_TARGET_ARCH="amd64"
 export FPGA_PLATFORM_XCU55C="/path/to/xcu55c/platform.xpfm"
 export FPGA_PLATFORM_XCU280="/path/to/xcu280/platform.xpfm"
 # The build wrapper auto-selects FPGA_PLATFORM_RECEIPT from fpga/profiles/
@@ -29,6 +30,7 @@ export RAMULATOR2_DIR="/path/to/ramulator21/install"
 export PATH="/path/to/pinned/verilator/bin:$PATH"
 
 # Optional independent vendor-reference simulator installation and library cache.
-# export VCS_VIVADO="/path/to/Xilinx/Vivado/2024.2/bin/vivado"
+# VCS_VIVADO should point to the Vivado 2022.2 binary used by the hardware build.
+# export VCS_VIVADO="/path/to/Xilinx/Vivado/2022.2/bin/vivado"
 # export FPGA_VCS="/path/to/vcs/bin"
 # export VCS_SIMLIB_DIR="/path/to/reusable/vcs-simlib"

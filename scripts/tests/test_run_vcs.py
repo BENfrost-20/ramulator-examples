@@ -1,5 +1,6 @@
 """Offline vendor runner acceptance tests."""
 import importlib.util
+import csv
 import json
 from pathlib import Path
 import sqlite3
@@ -85,3 +86,81 @@ class RunnerTests(unittest.TestCase):
         code, entry, manifest = self.run_mock(fail=True)
         self.assertEqual(code, 7)
         self.assertEqual(manifest['status'], 'failed')
+
+    def matrix_args(self):
+        return self.args + ['--matrix', str(runner.ROOT / 'scripts/matrices/calibration_matrix.json'),
+                            '--case', 'memory_benchmark_repeat']
+
+    def test_supported_targets(self):
+        for board, memory in [('xcu55c', 'hbm'), ('xcu280', 'hbm'),
+                              ('xcu280', 'ddr'), ('xcu250', 'ddr')]:
+            with self.subTest(board=board, memory=memory):
+                runner.resolve(runner.parser().parse_args(self.args + ['--board', board, '--memory', memory]))
+
+    def test_matrix_selection(self):
+        args = self.matrix_args()
+        selected = runner.resolve(runner.parser().parse_args(args))
+        self.assertIsNotNone(selected)
+        for extra in (['--case', 'missing'], ['--kernel', 'memory_probe_single'],
+                      ['--cases', 'memory_benchmark_repeat']):
+            self.assertEqual(runner.main(args + extra + ['--dry-run']), 2)
+
+    def test_matrix_compile_once(self):
+        args = self.args[:]
+        index = args.index('--case')
+        del args[index:index + 2]
+        args += ['--matrix', str(runner.ROOT / 'scripts/matrices/calibration_matrix.json'),
+                 '--kernel', 'memory_benchmark']
+        calls = []
+        identities = []
+
+        def identity(command, env):
+            identities.append(command)
+            return 'mock-version'
+
+        def execute(command, cwd, log, env, timeout):
+            calls.append(command)
+            self.assertEqual(env['VCS_TARGET_ARCH'], 'amd64')
+            self.assertTrue(env['VCS_HOME'])
+            log.write_text('mock phase\n')
+            (cwd / 'csrc').mkdir(exist_ok=True)
+            (cwd / 'simv.daidir').mkdir(exist_ok=True)
+            (cwd / 'simv').write_text('heavy')
+            if command[1] == 'simulate.sh':
+                plusargs = dict(arg[1:].split('=', 1) for arg in command[2:])
+                self.assertEqual(plusargs['KERNEL'], 'memory_benchmark')
+                self.assertEqual(plusargs['WORDS'], '128')
+                self.assertEqual(plusargs['OPS'], '128')
+                result = dict(case=plusargs['CASE_NAME'], functional_status='pass',
+                              core_cycles=12, drain_cycles=3, axi_reads=2, axi_writes=1)
+                (cwd / plusargs['RESULTS_FILE']).write_text(json.dumps(result) + '\n')
+            return 0
+
+        with mock.patch.dict(runner.os.environ, {'VCS_TARGET_ARCH': 'amd64'}), \
+                mock.patch.object(runner, 'identity', side_effect=identity), \
+                mock.patch.object(runner, 'execute', side_effect=execute):
+            self.assertEqual(runner.main(args), 0)
+        self.assertEqual(sum(call[1] == 'compile.sh' for call in calls), 1)
+        self.assertEqual(sum(call[1] == 'elaborate.sh' for call in calls), 1)
+        self.assertEqual(sum(call[1] == 'simulate.sh' for call in calls), 7)
+        self.assertTrue(any(command[-2:] == ['-full64', '-ID'] for command in identities))
+        entry = next((self.root / 'store/vendor_sims').iterdir())
+        results = [json.loads(line) for line in (entry / 'results.jsonl').read_text().splitlines()]
+        matrix = json.loads((runner.ROOT / 'scripts/matrices/calibration_matrix.json').read_text())
+        self.assertEqual([row['case'] for row in results],
+                         [row['case_name'] for row in matrix['cases'] if row['kernel'] == 'memory_benchmark'])
+        manifest = json.loads((entry / 'manifest.json').read_text())
+        timing = manifest['timing']
+        self.assertEqual(timing['build_time_s'], timing['compile_time_s'] + timing['elab_time_s'])
+        self.assertEqual(timing['sim_time_s'], sum(row['sim_time_s'] for row in results))
+        self.assertEqual(timing['exec_time_s'], timing['sim_time_s'])
+        with (entry / 'case_metrics.tsv').open() as handle:
+            metrics = list(csv.DictReader(handle, delimiter='\t'))
+        self.assertEqual(len(metrics), 7)
+        for metric, result in zip(metrics, results):
+            self.assertEqual(float(metric['sim_time_s']), result['sim_time_s'])
+            self.assertEqual(metric['status'], 'passed')
+        for heavy in ('csrc', 'simv.daidir', 'simv'):
+            self.assertFalse((entry / heavy).exists())
+        with sqlite3.connect(str(self.root / 'store/catalog.sqlite')) as db:
+            self.assertEqual(db.execute('select count(*) from vendor_sims').fetchone()[0], 1)

@@ -30,7 +30,11 @@ def parser():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--board', required=True, choices=['xcu250', 'xcu280', 'xcu55c'])
     p.add_argument('--memory', required=True, choices=['hbm', 'ddr'])
-    p.add_argument('--case', required=True)
+    p.add_argument('--case')
+    p.add_argument('--matrix')
+    p.add_argument('--cases', help='Comma-separated canonical matrix case names')
+    p.add_argument('--kernel', choices=['memory_benchmark', 'memory_probe_single'],
+                   help='Kernel implemented by a plusargs-compatible export')
     p.add_argument('--mode', choices=['hbm-reference', 'export-dir'])
     for key in ('prepared', 'export-dir', 'simlib', 'vivado', 'vcs-bin', 'hw-ref', 'session', 'tag', 'notes', 'store', 'work-root'):
         p.add_argument('--' + key)
@@ -44,6 +48,8 @@ def parser():
 def resolve(a):
     if (a.board == 'xcu250' and a.memory == 'hbm') or (a.board == 'xcu55c' and a.memory == 'ddr'):
         raise ValueError('Impossible board/memory combination')
+    a.selected_cases = select_cases(a)
+    a.case = a.case or (a.selected_cases[0]['case_name'] if len(a.selected_cases) == 1 else 'matrix')
     for value in (a.case, a.tag or 'untagged', a.session or 'vcs'):
         if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', value):
             raise ValueError('Case, tag and session must be safe filename labels')
@@ -88,7 +94,70 @@ def resolve(a):
             if len(scripts) != 1:
                 raise ValueError('Expected compile/elaborate/simulate.sh or one opaque exported launcher')
             commands = [('opaque', ['bash', scripts[0].name])]
+        if a.selected_cases and [phase for phase, _ in commands] != ['compile', 'elaborate', 'simulate']:
+            raise ValueError('Matrix execution requires split compile/elaborate/simulate.sh exports')
     return stamp, ident, scratch, entry, source, commands
+
+
+def select_cases(a):
+    """Select canonical cases before creating any run artifacts."""
+    if not a.matrix:
+        if a.cases or a.kernel:
+            raise ValueError('--cases and --kernel require --matrix')
+        if not a.case:
+            raise ValueError('--case or --matrix is required')
+        return []
+    matrix = json.loads(Path(a.matrix).expanduser().read_text())
+    if a.board + '/' + a.memory not in matrix['supported_targets']:
+        raise ValueError('Target not supported by matrix')
+    cases = matrix['cases']
+    names = [row['case_name'] for row in cases]
+    if len(set(names)) != len(names):
+        raise ValueError('Duplicate matrix case names')
+    kernel = a.kernel
+    requested = a.cases.split(',') if a.cases else ([a.case] if a.case else [])
+    if a.case and a.cases:
+        raise ValueError('Use --case or --cases, not both')
+    if requested:
+        if len(set(requested)) != len(requested) or any(name not in names for name in requested):
+            raise ValueError('Unknown or duplicate matrix cases')
+        kernels = {row['kernel'] for row in cases if row['case_name'] in requested}
+        if len(kernels) != 1:
+            raise ValueError('One export can execute only one kernel')
+        selected_kernel = next(iter(kernels))
+        if kernel and kernel != selected_kernel:
+            raise ValueError('Selected cases do not match --kernel')
+        kernel = selected_kernel
+    if kernel not in ('memory_benchmark', 'memory_probe_single'):
+        raise ValueError('--kernel is required when the matrix contains multiple kernels')
+    selected = [row for row in cases if row['kernel'] == kernel and
+                (not requested or row['case_name'] in requested)]
+    if not selected:
+        raise ValueError('No matching matrix cases')
+    for row in selected:
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', row['case_name']):
+            raise ValueError('Unsafe matrix case name')
+        if any(isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= 0xffffffff
+               for v in row['parameters'].values()):
+            raise ValueError('Matrix parameters must be unsigned 32-bit integers')
+        case_plusargs(row)
+    a.kernel = kernel
+    return selected
+
+
+def case_plusargs(row, vcd=False):
+    """Paths are relative to the copied export; subprocess never uses a shell."""
+    name = row['case_name']
+    result = ['+CASE_NAME=' + name, '+KERNEL=' + row['kernel'],
+              '+RESULTS_FILE=results.jsonl', '+AXI_FILE=' + name + '-axi.jsonl']
+    mapping = dict(mode='MODE', words='WORDS', operations='OPS', stride='STRIDE', seed='SEED', n='N')
+    for key, value in row['parameters'].items():
+        if key not in mapping:
+            raise ValueError('Unsupported matrix parameter: ' + key)
+        result.append('+%s=%d' % (mapping[key], value))
+    if vcd:
+        result.append('+VCD_FILE=' + name + '.vcd')
+    return result
 
 
 def execute(command, cwd, log, env, timeout):
@@ -116,11 +185,12 @@ def main(argv=None):
     a = parser().parse_args(argv)
     try:
         stamp, ident, scratch, entry, source, commands = resolve(a)
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, KeyError, TypeError) as exc:
         print('ERROR: ' + str(exc), file=sys.stderr)
         return 2
     plan = dict(mode=a.mode, vivado=a.vivado, vcs_bin=a.vcs_bin, simlib=str(a.simlib),
                 scratch=str(scratch), entry=str(entry), commands=commands,
+                cases=a.selected_cases,
                 limitation=None if source else 'Reviewed HBM exporter absent from this checkpoint')
     if a.dry_run:
         print(json.dumps(plan, indent=2))
@@ -147,6 +217,8 @@ def main(argv=None):
     env['J'] = str(a.jobs)
     env['VCS_VCD'] = '1' if a.vcd else '0'
     env['VCS_SIMLIB_DIR'] = str(a.simlib)
+    env.setdefault('VCS_TARGET_ARCH', 'amd64')
+    env.setdefault('VCS_HOME', str(Path(a.vcs_bin).expanduser().resolve().parent))
     timing = dict(total_time_s=None, compile_time_s=None, elab_time_s=None, sim_time_s=None,
                   jobs=a.jobs, phases_s={})
     manifest = dict(vendor_sim_id=ident, date_utc=stamp.isoformat(), simulator='vcs',
@@ -162,7 +234,7 @@ def main(argv=None):
     error = None
     try:
         manifest['code_commit'] = identity(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], env)
-        manifest['simulator_ver'] = identity([str(Path(a.vcs_bin) / 'vcs'), '-ID'], env)
+        manifest['simulator_ver'] = identity([str(Path(a.vcs_bin) / 'vcs'), '-full64', '-ID'], env)
         manifest['vivado_ver'] = identity([a.vivado, '-version'], env)
         if a.mode == 'hbm-reference' and source is None:
             raise ValueError('Reviewed config/export_example_vcs.tcl and integration exporter are absent; supply --mode export-dir --export-dir')
@@ -178,7 +250,7 @@ def main(argv=None):
         if a.compile_simlib:
             a.simlib.mkdir(parents=True, exist_ok=True)
             tcl = scratch / 'compile_simlib.tcl'
-            tcl.write_text('lassign $argv bin output\ncompile_simlib -simulator vcs -simulator_exec_path $bin -directory $output -family all -language all -library all -force\n')
+            tcl.write_text('lassign $argv bin output\ncompile_simlib -simulator vcs -simulator_exec_path $bin -directory $output -family virtexuplus -no_systemc_compile -language all -library all -force\n')
             code = execute([a.vivado, '-mode', 'batch', '-source', str(tcl), '-tclargs', a.vcs_bin, str(a.simlib)], scratch, entry / 'simlib.log', env, a.timeout)
             if code:
                 raise ValueError('Simlib compilation failed')
@@ -193,6 +265,40 @@ def main(argv=None):
             handle.write('\nOTHERS=' + str(setup) + '\n')
         code = 0
         for phase, command in commands:
+            if phase == 'simulate' and a.selected_cases:
+                # Reject stale results from the source export before any case runs.
+                for stale in cwd.rglob('*'):
+                    if stale.is_file() and stale.name in ('results.jsonl', 'vcs-results.jsonl'):
+                        stale.unlink()
+                timing['sim_time_s'] = 0.0
+                for row in a.selected_cases:
+                    name = row['case_name']
+                    result_path = cwd / 'results.jsonl'
+                    if result_path.exists():
+                        result_path.unlink()
+                    begin = time.monotonic()
+                    case_code = execute(command + case_plusargs(row, a.vcd), cwd,
+                                        entry / ('simulate-' + name + '.log'), env, a.timeout)
+                    elapsed = time.monotonic() - begin
+                    timing['sim_time_s'] += elapsed
+                    timing['phases_s']['simulate:' + name] = elapsed
+                    if result_path.is_file():
+                        case_rows = [json.loads(line) for line in result_path.read_text().splitlines() if line.strip()]
+                    else:
+                        case_rows = []
+                    if len(case_rows) != 1 or case_rows[0].get('case') != name:
+                        raise ValueError('Expected exactly one fresh result for ' + name)
+                    result = case_rows[0]
+                    result['exec_time_s'] = elapsed
+                    result['sim_time_s'] = elapsed
+                    result['exit_code'] = case_code
+                    rows.append(result)
+                    (entry / 'results.jsonl').write_text(''.join(json.dumps(item) + '\n' for item in rows))
+                    if case_code or result.get('functional_status') not in ('pass', 'passed'):
+                        code = code or case_code or 1
+                for trace in cwd.glob('*-axi.jsonl'):
+                    shutil.copyfile(str(trace), str(entry / trace.name))
+                break
             begin = time.monotonic()
             code = execute(command, cwd, entry / (phase + '.log'), env, a.timeout)
             elapsed = time.monotonic() - begin
@@ -202,7 +308,7 @@ def main(argv=None):
                 timing[key] = elapsed
             if code:
                 break
-        for names, output in [(['vcs-results.jsonl', 'results.jsonl'], 'results.jsonl'), (['vcs-axi.jsonl', 'axi_trace.jsonl'], 'axi_trace.jsonl')]:
+        for names, output in ([] if a.selected_cases else [(['vcs-results.jsonl', 'results.jsonl'], 'results.jsonl'), (['vcs-axi.jsonl', 'axi_trace.jsonl'], 'axi_trace.jsonl')]):
             matches = [p for p in cwd.rglob('*') if p.name in names and p.is_file()]
             if len(matches) > 1:
                 raise ValueError('Ambiguous simulation output: ' + output)
@@ -226,11 +332,13 @@ def main(argv=None):
                               if timing['compile_time_s'] is not None and timing['elab_time_s'] is not None else None)
     timing['exec_time_s'] = timing['sim_time_s']
     manifest.update(status='passed' if code == 0 else 'failed', exit_code=code, error=error,
-                    cases_total=len(rows), cases_passed=sum(r.get('functional_status', r.get('status')) in ('pass', 'passed') for r in rows))
+                    cases_total=len(rows), cases_passed=sum(
+                        r.get('functional_status', r.get('status')) in ('pass', 'passed')
+                        and r.get('exit_code', 0) == 0 for r in rows))
     if len(rows) == 1:
         for key in ('core_cycles', 'drain_cycles'):
             manifest[key] = rows[0].get(key)
-    columns = 'case_name status core_cycles drain_cycles axi_reads axi_writes total_time_s compile_time_s elab_time_s sim_time_s extra_json'.split()
+    columns = 'case_name status core_cycles drain_cycles axi_reads axi_writes total_time_s compile_time_s elab_time_s sim_time_s exec_time_s extra_json'.split()
     with (entry / 'case_metrics.tsv').open('w', newline='') as handle:
         writer = csv.DictWriter(handle, fieldnames=columns, delimiter='\t')
         writer.writeheader()
@@ -238,6 +346,10 @@ def main(argv=None):
             metric = {k: row.get(k) for k in columns}
             metric.update(case_name=row.get('case', a.case), status=manifest['status'], extra_json=json.dumps(row))
             metric.update({k: timing[k] for k in columns if k in timing})
+            if a.selected_cases and row:
+                passed = row.get('functional_status') in ('pass', 'passed') and row.get('exit_code') == 0
+                metric.update(status='passed' if passed else 'failed',
+                              sim_time_s=row.get('sim_time_s'), exec_time_s=row.get('exec_time_s'))
             writer.writerow(metric)
     (entry / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     (entry / 'env_check.json').write_text(json.dumps({k: manifest[k] for k in ('simulator_ver', 'vivado_ver', 'license_env_set', 'error')}, indent=2))
