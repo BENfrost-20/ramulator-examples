@@ -17,6 +17,8 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+import export_vcs_kernel as exporter
 
 
 def external(path):
@@ -28,15 +30,15 @@ def external(path):
 
 def parser():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--board', required=True, choices=['xcu250', 'xcu280', 'xcu55c'])
-    p.add_argument('--memory', required=True, choices=['hbm', 'ddr'])
+    p.add_argument('--board', required=True)
+    p.add_argument('--memory', required=True)
     p.add_argument('--case')
     p.add_argument('--matrix')
     p.add_argument('--cases', help='Comma-separated canonical matrix case names')
     p.add_argument('--kernel', choices=['memory_benchmark', 'memory_probe_single'],
                    help='Kernel implemented by a plusargs-compatible export')
-    p.add_argument('--mode', choices=['hbm-reference', 'export-dir'])
-    for key in ('prepared', 'export-dir', 'simlib', 'vivado', 'vcs-bin', 'hw-ref', 'session', 'tag', 'notes', 'store', 'work-root'):
+    p.add_argument('--mode', choices=['hbm-reference', 'export-dir', 'kernel-export'])
+    for key in ('prepared', 'profile', 'ddr-xci', 'export-dir', 'simlib', 'vivado', 'vcs-bin', 'hw-ref', 'session', 'tag', 'notes', 'store', 'work-root'):
         p.add_argument('--' + key)
     for key in ('compile-simlib', 'vcd', 'detach', 'dry-run', 'skip-pin-check', 'update-ledger'):
         p.add_argument('--' + key, action='store_true')
@@ -46,8 +48,28 @@ def parser():
 
 
 def resolve(a):
-    if (a.board == 'xcu250' and a.memory == 'hbm') or (a.board == 'xcu55c' and a.memory == 'ddr'):
-        raise ValueError('Impossible board/memory combination')
+    a.target_profile, a.profile_path = exporter.load_profile(a.board, a.memory, a.profile)
+    a.mode = a.mode or ('kernel-export' if a.prepared else
+                        'export-dir' if a.export_dir else 'hbm-reference')
+    if a.prepared and a.mode != 'kernel-export':
+        raise ValueError('--prepared requires --mode kernel-export')
+    if a.mode == 'kernel-export':
+        if not a.prepared or a.export_dir:
+            raise ValueError('kernel-export requires --prepared and does not accept --export-dir')
+        prepared = Path(a.prepared).expanduser().resolve()
+        if prepared.is_file():
+            with tempfile.TemporaryDirectory() as temp:
+                info = exporter.inspect_prepared(exporter.unpack_prepared(prepared, Path(temp) / 'prepared'))
+        else:
+            info = exporter.inspect_prepared(prepared)
+        if a.kernel and a.kernel != info['kernel']:
+            raise ValueError('--kernel differs from prepared RTL')
+        a.kernel = info['kernel']
+        a.case = a.case or (None if a.matrix else a.kernel)
+        if a.ddr_xci:
+            exporter.validate_ddr_xci(a.ddr_xci, a.target_profile)
+    elif a.ddr_xci:
+        raise ValueError('--ddr-xci requires kernel-export')
     a.selected_cases = select_cases(a)
     a.case = a.case or (a.selected_cases[0]['case_name'] if len(a.selected_cases) == 1 else 'matrix')
     for value in (a.case, a.tag or 'untagged', a.session or 'vcs'):
@@ -55,13 +77,10 @@ def resolve(a):
             raise ValueError('Case, tag and session must be safe filename labels')
     if a.jobs < 1 or not 0 < a.timeout <= 86400:
         raise ValueError('Invalid jobs or timeout')
-    a.mode = a.mode or ('hbm-reference' if (a.board, a.memory) == ('xcu55c', 'hbm') else 'export-dir')
     if a.mode == 'hbm-reference' and (a.board, a.memory) != ('xcu55c', 'hbm'):
         raise ValueError('HBM reference requires xcu55c/hbm')
     if a.mode == 'export-dir' and not a.export_dir:
         raise ValueError('--export-dir is required')
-    if a.prepared:
-        raise ValueError('Prepared RTL override requires the missing reviewed integration exporter; use a prepared Vivado export')
     a.store = external(a.store or os.environ.get('THESIS_STORE', '~/thesis-store'))
     a.work_root = external(a.work_root or os.environ.get('WORK_ROOT') or os.environ.get('TMPDIR') or tempfile.gettempdir())
     lib = a.simlib or os.environ.get('VCS_SIMLIB_DIR')
@@ -71,7 +90,8 @@ def resolve(a):
     if not a.compile_simlib and not (a.simlib / 'synopsys_sim.setup').is_file():
         raise ValueError('Missing synopsys_sim.setup in --simlib')
     a.vivado = a.vivado or os.environ.get('VCS_VIVADO') or os.environ.get('FPGA_VIVADO') or 'vivado'
-    a.vcs_bin = a.vcs_bin or os.environ.get('FPGA_VCS') or str(Path(shutil.which('vcs') or 'vcs').parent)
+    a.vcs_bin = a.vcs_bin or os.environ.get('FPGA_VCS') or (str(Path(os.environ['VCS_HOME']) / 'bin')
+                 if os.environ.get('VCS_HOME') else str(Path(shutil.which('vcs') or 'vcs').parent))
     stamp = datetime.datetime.now(datetime.timezone.utc)
     ident = stamp.strftime('%Y%m%d_%H%M%S') + '_%s_%s_vcs_%s' % (a.board, a.memory, a.case)
     if a.tag:
@@ -85,6 +105,9 @@ def resolve(a):
     if source and (source / 'vcs').is_dir():
         source = source / 'vcs'
     commands = []
+    if a.mode == 'kernel-export':
+        commands = [(phase, ['bash', name]) for phase, name in
+                    zip(('compile', 'elaborate', 'simulate'), ('compile.sh', 'elaborate.sh', 'simulate.sh'))]
     if source:
         split = ['compile.sh', 'elaborate.sh', 'simulate.sh']
         if all((source / name).is_file() for name in split):
@@ -102,11 +125,11 @@ def resolve(a):
 def select_cases(a):
     """Select canonical cases before creating any run artifacts."""
     if not a.matrix:
-        if a.cases or a.kernel:
+        if a.cases or (a.kernel and not a.prepared):
             raise ValueError('--cases and --kernel require --matrix')
         if not a.case:
             raise ValueError('--case or --matrix is required')
-        return []
+        return [dict(case_name=a.case, kernel=a.kernel, parameters={})] if a.prepared else []
     matrix = json.loads(Path(a.matrix).expanduser().read_text())
     if a.board + '/' + a.memory not in matrix['supported_targets']:
         raise ValueError('Target not supported by matrix')
@@ -191,7 +214,8 @@ def main(argv=None):
     plan = dict(mode=a.mode, vivado=a.vivado, vcs_bin=a.vcs_bin, simlib=str(a.simlib),
                 scratch=str(scratch), entry=str(entry), commands=commands,
                 cases=a.selected_cases,
-                limitation=None if source else 'Reviewed HBM exporter absent from this checkpoint')
+                profile_path=str(a.profile_path), profile_id=a.target_profile['profile_id'],
+                limitation=None if source or a.prepared else 'Legacy HBM reference exporter unavailable')
     if a.dry_run:
         print(json.dumps(plan, indent=2))
         return 0
@@ -219,7 +243,7 @@ def main(argv=None):
     env['VCS_SIMLIB_DIR'] = str(a.simlib)
     env.setdefault('VCS_TARGET_ARCH', 'amd64')
     env.setdefault('VCS_HOME', str(Path(a.vcs_bin).expanduser().resolve().parent))
-    timing = dict(total_time_s=None, compile_time_s=None, elab_time_s=None, sim_time_s=None,
+    timing = dict(total_time_s=None, export_time_s=None, compile_time_s=None, elab_time_s=None, sim_time_s=None,
                   jobs=a.jobs, phases_s={})
     manifest = dict(vendor_sim_id=ident, date_utc=stamp.isoformat(), simulator='vcs',
                     simulator_ver=None, vivado_ver=None, board=a.board, memory=a.memory,
@@ -236,6 +260,8 @@ def main(argv=None):
         manifest['code_commit'] = identity(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], env)
         manifest['simulator_ver'] = identity([str(Path(a.vcs_bin) / 'vcs'), '-full64', '-ID'], env)
         manifest['vivado_ver'] = identity([a.vivado, '-version'], env)
+        if a.mode == 'kernel-export' and not re.search(r'Vivado\s+v?2022\.2\b', manifest['vivado_ver']):
+            raise ValueError('Vivado 2022.2 required for kernel-export')
         if a.mode == 'hbm-reference' and source is None:
             raise ValueError('Reviewed config/export_example_vcs.tcl and integration exporter are absent; supply --mode export-dir --export-dir')
         if a.mode == 'hbm-reference' and not a.skip_pin_check:
@@ -259,10 +285,30 @@ def main(argv=None):
                 (a.simlib / 'vivado-release.txt').write_text(release.group(0) + '\n')
         setup = a.simlib / 'synopsys_sim.setup'
         manifest['simlib_setup_sha256'] = hashlib.sha256(setup.read_bytes()).hexdigest()
-        shutil.copytree(str(source), str(scratch / 'export'), symlinks=False)
         cwd = scratch / 'export'
-        with (cwd / 'synopsys_sim.setup').open('a') as handle:
-            handle.write('\nOTHERS=' + str(setup) + '\n')
+        if a.mode == 'kernel-export':
+            command = [sys.executable, str(ROOT / 'scripts/export_vcs_kernel.py'),
+                       '--board', a.board, '--memory', a.memory, '--prepared', a.prepared,
+                       '--simlib', str(a.simlib), '--vivado', a.vivado, '--vcs-bin', a.vcs_bin,
+                       '--profile', str(a.profile_path), '--out', str(cwd)]
+            if a.ddr_xci:
+                command += ['--ddr-xci', a.ddr_xci]
+            begin = time.monotonic()
+            code = execute(command, scratch, entry / 'export.log', env, a.timeout)
+            timing['export_time_s'] = time.monotonic() - begin
+            timing['phases_s']['export'] = timing['export_time_s']
+            if code:
+                raise ValueError('Vendor kernel export failed; see export.log')
+            exported = json.loads((cwd / 'export_manifest.json').read_text())
+            if exported['profile_sha256'] != exporter.digest(a.profile_path) or exported['kernel'] != a.kernel:
+                raise ValueError('Export provenance differs from selected profile/kernel')
+            for key in ('profile_path', 'profile_sha256', 'profile_id', 'part', 'memory_ip'):
+                manifest[key] = exported[key]
+            shutil.copyfile(str(cwd / 'export_manifest.json'), str(entry / 'export_manifest.json'))
+        else:
+            shutil.copytree(str(source), str(cwd), symlinks=False)
+            with (cwd / 'synopsys_sim.setup').open('a') as handle:
+                handle.write('\nOTHERS=' + str(setup) + '\n')
         code = 0
         for phase, command in commands:
             if phase == 'simulate' and a.selected_cases:
@@ -338,7 +384,7 @@ def main(argv=None):
     if len(rows) == 1:
         for key in ('core_cycles', 'drain_cycles'):
             manifest[key] = rows[0].get(key)
-    columns = 'case_name status core_cycles drain_cycles axi_reads axi_writes total_time_s compile_time_s elab_time_s sim_time_s exec_time_s extra_json'.split()
+    columns = 'case_name status core_cycles drain_cycles axi_reads axi_writes total_time_s export_time_s compile_time_s elab_time_s build_time_s sim_time_s exec_time_s extra_json'.split()
     with (entry / 'case_metrics.tsv').open('w', newline='') as handle:
         writer = csv.DictWriter(handle, fieldnames=columns, delimiter='\t')
         writer.writeheader()

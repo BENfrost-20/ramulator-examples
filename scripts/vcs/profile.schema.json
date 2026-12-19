@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Standalone Vivado VCS target profile",
+  "type": "object",
+  "required": ["profile_id", "board", "memory", "vivado_release", "part", "provenance", "clocks", "memory_ip", "smartconnect", "address_map"],
+  "properties": {
+    "profile_id": {"type": "string"}, "board": {"type": "string"},
+    "memory": {"enum": ["hbm", "ddr"]}, "vivado_release": {"enum": ["2022.2"]}, "part": {"type": "string"},
+    "provenance": {"type": "object", "required": ["sources", "notes"], "properties": {"sources": {"type": "array"}, "notes": {"type": "string"}}},
+    "clocks": {
+      "type": "object", "required": ["kernel_mhz", "kernel_period_ps", "ref_mhz", "ref_period_ps", "memory_mhz", "memory_period_ps"],
+      "properties": {"kernel_mhz": {"type": "number", "minimum": 1}, "kernel_period_ps": {"type": "integer", "minimum": 1}, "ref_mhz": {"type": "number", "minimum": 1}, "ref_period_ps": {"type": "integer", "minimum": 1}, "memory_mhz": {"type": "number", "minimum": 1}, "memory_period_ps": {"type": ["integer", "null"]}}
+    },
+    "memory_ip": {
+      "type": "object", "required": ["backend", "vlnv", "component_name", "use_example_project", "axi_protocol", "axi_data_width", "axi_addr_width", "axi_id_width", "beat_align_bytes", "axi_size_code", "config"],
+      "properties": {
+        "backend": {"enum": ["hbm", "ddr4"]}, "vlnv": {"enum": ["xilinx.com:ip:hbm:1.0", "xilinx.com:ip:ddr4:2.2"]},
+        "component_name": {"type": "string"}, "use_example_project": {"type": "boolean"}, "axi_protocol": {"enum": ["AXI3", "AXI4"]},
+        "axi_data_width": {"type": "integer", "minimum": 1}, "axi_addr_width": {"type": "integer", "minimum": 1}, "axi_id_width": {"type": "integer", "minimum": 1},
+        "beat_align_bytes": {"type": "integer", "minimum": 1}, "axi_size_code": {"type": "integer", "minimum": 1},
+        "config": {"type": "object", "additionalProperties": {"type": "string"}},
+        "simulation": {"type": "object", "required": ["parameter", "value"], "properties": {"parameter": {"type": "string"}, "value": {"type": "string"}}}
+      }
+    },
+    "smartconnect": {
+      "type": "object", "required": ["vlnv", "slave_data_width", "slave_addr_width", "master_data_width", "master_addr_width", "master_protocol", "memory_clock_hz"],
+      "properties": {"vlnv": {"enum": ["xilinx.com:ip:smartconnect:1.0"]}, "slave_data_width": {"type": "integer", "minimum": 1}, "slave_addr_width": {"type": "integer", "minimum": 1}, "master_data_width": {"type": "integer", "minimum": 1}, "master_addr_width": {"type": "integer", "minimum": 1}, "master_protocol": {"enum": ["AXI3", "AXI4"]}, "memory_clock_hz": {"type": "integer", "minimum": 1}}
+    },
+    "address_map": {
+      "type": "object", "required": ["kernel_base_addr", "memory_base_addr", "guard_words", "adaptation_note"],
+      "properties": {"kernel_base_addr": {"type": "integer", "minimum": 0}, "memory_base_addr": {"type": "integer", "minimum": 0}, "guard_words": {"type": "integer", "minimum": 1}, "adaptation_note": {"type": "string"}}
+    }
+  }
+}

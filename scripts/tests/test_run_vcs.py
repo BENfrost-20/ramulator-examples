@@ -11,6 +11,7 @@ from unittest import mock
 SPEC = importlib.util.spec_from_file_location('run_vcs', Path(__file__).resolve().parents[1] / 'run_vcs.py')
 runner = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(runner)
+from test_export_vcs_kernel import prepared_fixture
 
 
 class RunnerTests(unittest.TestCase):
@@ -164,3 +165,70 @@ class RunnerTests(unittest.TestCase):
             self.assertFalse((entry / heavy).exists())
         with sqlite3.connect(str(self.root / 'store/catalog.sqlite')) as db:
             self.assertEqual(db.execute('select count(*) from vendor_sims').fetchone()[0], 1)
+
+    def test_kernel_export_matrix_end_to_end(self):
+        prepared = prepared_fixture(self.root / 'build/prepared/rtl')
+        args = self.args[:]
+        for flag in ('--case', '--mode', '--export-dir'):
+            pos = args.index(flag)
+            del args[pos:pos + 2]
+        args += ['--prepared', str(prepared.parent.parent), '--matrix',
+                 str(runner.ROOT / 'scripts/matrices/calibration_matrix.json')]
+        calls = []
+
+        def execute(command, cwd, log, env, timeout):
+            calls.append(command)
+            log.write_text('offline execution mock\n')
+            if '--out' in command:
+                out = Path(command[command.index('--out') + 1])
+                runner.exporter.export_kernel('xcu55c', 'hbm', prepared, self.lib,
+                                              'vivado', '/tools/vcs/bin', out, emit_only=True)
+                for phase in ('compile', 'elaborate', 'simulate'):
+                    (out / (phase + '.sh')).write_text('#!/bin/bash\n')
+                return 0
+            (cwd / 'csrc').mkdir(exist_ok=True)
+            (cwd / 'simv.daidir').mkdir(exist_ok=True)
+            (cwd / 'simv').write_text('heavy')
+            if command[1] == 'simulate.sh':
+                plusargs = dict(arg[1:].split('=', 1) for arg in command[2:])
+                (cwd / plusargs['RESULTS_FILE']).write_text(json.dumps(dict(
+                    case=plusargs['CASE_NAME'], functional_status='pass', core_cycles=12,
+                    drain_cycles=3, axi_reads=2, axi_writes=1)) + '\n')
+            return 0
+
+        with mock.patch.object(runner, 'execute', side_effect=execute), \
+                mock.patch.object(runner, 'identity', return_value='Vivado v2022.2; VCS mock'):
+            self.assertEqual(runner.main(args), 0)
+        self.assertEqual(sum('--out' in command for command in calls), 1)
+        self.assertEqual(sum(command[1] == 'compile.sh' for command in calls), 1)
+        self.assertEqual(sum(command[1] == 'elaborate.sh' for command in calls), 1)
+        self.assertEqual(sum(command[1] == 'simulate.sh' for command in calls), 7)
+        entry = next((self.root / 'store/vendor_sims').iterdir())
+        manifest = json.loads((entry / 'manifest.json').read_text())
+        self.assertEqual(manifest['mode'], 'kernel-export')
+        profile, path = runner.exporter.load_profile('xcu55c', 'hbm')
+        self.assertEqual(manifest['profile_sha256'], runner.exporter.digest(path))
+        self.assertEqual(manifest['profile_id'], profile['profile_id'])
+        self.assertGreaterEqual(manifest['timing']['export_time_s'], 0)
+        self.assertEqual(manifest['timing']['build_time_s'],
+                         manifest['timing']['compile_time_s'] + manifest['timing']['elab_time_s'])
+        results = [json.loads(line) for line in (entry / 'results.jsonl').read_text().splitlines()]
+        matrix = json.loads((runner.ROOT / 'scripts/matrices/calibration_matrix.json').read_text())
+        self.assertEqual([row['case'] for row in results],
+                         [row['case_name'] for row in matrix['cases'] if row['kernel'] == 'memory_benchmark'])
+        self.assertEqual(manifest['timing']['sim_time_s'], sum(row['sim_time_s'] for row in results))
+        for heavy in ('csrc', 'simv', 'simv.daidir'):
+            self.assertFalse((entry / heavy).exists())
+        with sqlite3.connect(str(self.root / 'store/catalog.sqlite')) as db:
+            self.assertEqual(db.execute('select count(*) from vendor_sims').fetchone()[0], 1)
+
+    def test_prepared_kernel_mismatch(self):
+        prepared = prepared_fixture(self.root / 'prepared', 'memory_probe_single', 1)
+        args = self.args[:]
+        for flag in ('--case', '--mode', '--export-dir'):
+            pos = args.index(flag)
+            del args[pos:pos + 2]
+        args += ['--prepared', str(prepared), '--matrix',
+                 str(runner.ROOT / 'scripts/matrices/calibration_matrix.json'),
+                 '--cases', 'memory_benchmark_repeat']
+        self.assertEqual(runner.main(args + ['--dry-run']), 2)

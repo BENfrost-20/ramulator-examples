@@ -1,0 +1,20 @@
+{
+  "profile_id": "xcu250_ddr", "board": "xcu250", "memory": "ddr",
+  "vivado_release": "2022.2", "part": "xcu250-figd2104-2L-e",
+  "provenance": {"sources": ["fpga/profiles/u250-ddr-2022.2.json"], "notes": "Uses the verified Alveo DDR4-2400 72-bit ECC RDIMM configuration supplied and verified by the user against Vivado 2022.2. U250-specific configuration may be supplied with --profile or --ddr-xci. No board files required."},
+  "clocks": {"kernel_mhz": 100, "kernel_period_ps": 10000, "ref_mhz": 100, "ref_period_ps": 10000, "memory_mhz": 1200, "memory_period_ps": null},
+  "memory_ip": {
+    "backend": "ddr4", "vlnv": "xilinx.com:ip:ddr4:2.2", "component_name": "ddr4_0", "use_example_project": true,
+    "axi_protocol": "AXI4", "axi_data_width": 512, "axi_addr_width": 34, "axi_id_width": 4, "beat_align_bytes": 64, "axi_size_code": 6,
+    "config": {
+      "CONFIG.ADDN_UI_CLKOUT1_FREQ_HZ": "100", "CONFIG.C0.BANK_GROUP_WIDTH": "2", "CONFIG.C0.CKE_WIDTH": "1", "CONFIG.C0.CS_WIDTH": "1", "CONFIG.C0.ODT_WIDTH": "1",
+      "CONFIG.C0.ControllerType": "DDR4_SDRAM", "CONFIG.C0.DDR4_AUTO_AP_COL_A3": "true", "CONFIG.C0.DDR4_AxiAddressWidth": "34", "CONFIG.C0.DDR4_AxiDataWidth": "512",
+      "CONFIG.C0.DDR4_CLKOUT0_DIVIDE": "5", "CONFIG.C0.DDR4_CasLatency": "17", "CONFIG.C0.DDR4_CasWriteLatency": "12", "CONFIG.C0.DDR4_DataMask": "NONE",
+      "CONFIG.C0.DDR4_DataWidth": "72", "CONFIG.C0.DDR4_Ecc": "true", "CONFIG.C0.DDR4_InputClockPeriod": "9996", "CONFIG.C0.DDR4_TimePeriod": "833",
+      "CONFIG.C0.DDR4_Mem_Add_Map": "ROW_COLUMN_BANK_INTLV", "CONFIG.C0.DDR4_MemoryPart": "MTA18ASF2G72PZ-2G3", "CONFIG.C0.DDR4_MemoryType": "RDIMMs"
+    },
+    "simulation": {"parameter": "SIM_BYPASS_INIT_CAL", "value": "FAST", "note": "Set on the generated example controller instance; preserve official DIMM models and calibration completion."}
+  },
+  "smartconnect": {"vlnv": "xilinx.com:ip:smartconnect:1.0", "slave_data_width": 32, "slave_addr_width": 64, "master_data_width": 512, "master_addr_width": 34, "master_protocol": "AXI4", "memory_clock_hz": 300000000},
+  "address_map": {"kernel_base_addr": 4096, "memory_base_addr": 4096, "guard_words": 64, "adaptation_note": "Identical low physical addresses; SmartConnect steers narrow words, backend aligns full 64-byte native beats."}
+}

@@ -1,0 +1,25 @@
+{
+  "profile_id": "xcu280_hbm", "board": "xcu280", "memory": "hbm", "vivado_release": "2022.2", "part": "xcu280-fsvh2892-2L-e",
+  "provenance": {"sources": ["fpga/hbm_reference/config/hbm_reference.xci", "fpga/profiles/u280-hbm-2022.2.json"], "notes": "Clean USER configuration subset extracted from historical XCI; create fresh 2022.2 IP, never import or upgrade historical XCI. IP availability verified by user on 2022.2; individual property acceptance is checked by Tcl."},
+  "clocks": {"kernel_mhz": 100, "kernel_period_ps": 10000, "ref_mhz": 100, "ref_period_ps": 10000, "memory_mhz": 450, "memory_period_ps": 2222},
+  "memory_ip": {
+    "backend": "hbm", "vlnv": "xilinx.com:ip:hbm:1.0", "component_name": "hbm_0", "use_example_project": false,
+    "axi_protocol": "AXI3", "axi_data_width": 256, "axi_addr_width": 34, "axi_id_width": 6, "beat_align_bytes": 32, "axi_size_code": 5,
+    "config": {
+      "CONFIG.USER_HBM_STACK": "1", "CONFIG.USER_HBM_DENSITY": "8GB", "CONFIG.USER_SINGLE_STACK_SELECTION": "LEFT",
+      "CONFIG.USER_CTRL_PHY_MODE": "Controller_and_Physical_Layer", "CONFIG.USER_EN_PHY_ONLY": "FALSE", "CONFIG.USER_INIT_BYPASS": "FALSE",
+      "CONFIG.USER_HBM_REF_CLK_0": "100", "CONFIG.USER_AXI_CLK_FREQ": "450", "CONFIG.USER_APB_PCLK_0": "100",
+      "CONFIG.USER_SWITCH_ENABLE_00": "TRUE", "CONFIG.USER_APB_EN": "true", "CONFIG.USER_SAXI_00": "true",
+      "CONFIG.USER_SAXI_01": "false", "CONFIG.USER_SAXI_02": "false", "CONFIG.USER_SAXI_03": "false", "CONFIG.USER_SAXI_04": "false",
+      "CONFIG.USER_SAXI_05": "false", "CONFIG.USER_SAXI_06": "false", "CONFIG.USER_SAXI_07": "false", "CONFIG.USER_SAXI_08": "false",
+      "CONFIG.USER_SAXI_09": "false", "CONFIG.USER_SAXI_10": "false", "CONFIG.USER_SAXI_11": "false", "CONFIG.USER_SAXI_12": "false",
+      "CONFIG.USER_SAXI_13": "false", "CONFIG.USER_SAXI_14": "false", "CONFIG.USER_SAXI_15": "false", "CONFIG.USER_SAXI_16": "false",
+      "CONFIG.USER_SAXI_17": "false", "CONFIG.USER_SAXI_18": "false", "CONFIG.USER_SAXI_19": "false", "CONFIG.USER_SAXI_20": "false",
+      "CONFIG.USER_SAXI_21": "false", "CONFIG.USER_SAXI_22": "false", "CONFIG.USER_SAXI_23": "false", "CONFIG.USER_SAXI_24": "false",
+      "CONFIG.USER_SAXI_25": "false", "CONFIG.USER_SAXI_26": "false", "CONFIG.USER_SAXI_27": "false", "CONFIG.USER_SAXI_28": "false",
+      "CONFIG.USER_SAXI_29": "false", "CONFIG.USER_SAXI_30": "false", "CONFIG.USER_SAXI_31": "false"
+    }
+  },
+  "smartconnect": {"vlnv": "xilinx.com:ip:smartconnect:1.0", "slave_data_width": 32, "slave_addr_width": 64, "master_data_width": 256, "master_addr_width": 34, "master_protocol": "AXI3", "memory_clock_hz": 450000000},
+  "address_map": {"kernel_base_addr": 4096, "memory_base_addr": 4096, "guard_words": 64, "adaptation_note": "Identical low physical addresses; SmartConnect steers narrow words, backend aligns full 32-byte native beats."}
+}
