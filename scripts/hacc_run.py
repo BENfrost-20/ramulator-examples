@@ -17,6 +17,7 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 
 def main():
@@ -28,7 +29,13 @@ def main():
         p.add_argument('--' + key, action='store_true')
     p.add_argument('--store', default=os.environ.get('THESIS_STORE', '~/thesis-store'))
     p.add_argument('--ledger-dir', default=str(ROOT / 'ledger'))
+    p.add_argument('--matrix', type=Path, help='Run matrix cases compatible with the single --build bundle')
+    p.add_argument('--cases', help='Comma-separated canonical matrix case names')
     a = p.parse_args()
+    if a.cases is not None and not a.matrix:
+        p.error('--cases requires --matrix')
+    if a.matrix and (a.action != 'run' or a.extra_args):
+        p.error('--matrix requires run and cannot be combined with --extra-args')
     user = os.environ.get('HACC_USER', '')
     if not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_-]*', user) or user.lower() in ('user', 'username', 'eth_username', 'your_username'):
         p.error('Set a non-placeholder HACC_USER in scripts/remotes.env')
@@ -55,6 +62,8 @@ def main():
         tmp = Path(tmp)
         payload = None
         metadata = {}
+        matrix_plan = None
+        matrix_bytes = None
         if a.action != 'inventory':
             if not a.build:
                 p.error('--build is required')
@@ -76,8 +85,24 @@ def main():
             if not re.fullmatch(r'[A-Za-z0-9_.-]+', build_id) or build_id in ('.', '..'):
                 raise ValueError('Unsafe build ID')
             staged = workspace + '/staged/' + build_id
+            if a.matrix:
+                from scripts.run_calibration import load_matrix, select_matrix_cases
+                if metadata.get('tool_release') != '2022.2':
+                    raise ValueError('Matrix execution requires a Vivado/Vitis 2022.2 bundle')
+                matrix_bytes = a.matrix.read_bytes()
+                matrix_snapshot = tmp / 'matrix.json'
+                matrix_snapshot.write_bytes(matrix_bytes)
+                cases = load_matrix(matrix_snapshot, metadata['board'], metadata['memory'])
+                selected = select_matrix_cases(cases, metadata.get('kernel', ''), a.cases)
+                matrix_plan = dict(matrix_id=selected[0]['matrix_id'], board=metadata['board'],
+                    memory=metadata['memory'], kernel=metadata['kernel'],
+                    cases=[dict(case_name=c['name'], parameters=c['parameters'],
+                                buffer_init=c['buffer_init']) for c in selected])
+                print(json.dumps(matrix_plan, indent=2))
         now = datetime.datetime.now(datetime.timezone.utc)
         run_id = now.strftime('%Y%m%d_%H%M%S') + '_{board}_{memory}_hw-'.format(**metadata) + a.action if execution else None
+        if matrix_plan:
+            run_id += '-' + now.strftime('%f')
         if a.tag and execution:
             run_id += '-' + a.tag
         if execution:
@@ -144,6 +169,8 @@ def main():
             command += ['--no-reset']
         if a.extra_args:
             command += ['--extra-args', a.extra_args]
+        if matrix_plan:
+            command += ['--matrix-json', json.dumps(matrix_plan, separators=(',', ':'))]
         code = ssh(shlex.join(command))
         if a.dry_run:
             rsync(target + ':' + remote_out + '/', entry)
@@ -161,13 +188,40 @@ def main():
         files = list(entry.rglob('*'))
         manifest.update(has_ila=any(f.suffix == '.jsonl' for f in files), has_xrt_trace=any('trace' in f.name and f.suffix in ('.csv', '.json') for f in files), has_vcd=any(f.suffix == '.vcd' for f in files))
         rows = []
-        for name in ('smoke.csv', 'sweep.csv', 'host.csv'):
+        for name in (() if matrix_plan else ('smoke.csv', 'sweep.csv', 'host.csv')):
             if (entry / name).exists():
                 with (entry / name).open() as stream:
                     rows.extend(csv.DictReader(stream))
-        manifest.update(cases_total=len(rows), cases_passed=sum(r.get('status') == 'pass' for r in rows))
-        phases = dict(stage_s=stage_s, collect_s=collect_s, reset_s=receipt.get('reset_s', 0), exec_s=receipt.get('exec_s', 0))
+        if matrix_plan:
+            (entry / 'matrix.json').write_bytes(matrix_bytes)
+            metrics = entry / 'case_metrics.tsv'
+            if metrics.exists():
+                with metrics.open() as stream:
+                    rows = list(csv.DictReader(stream, delimiter='\t'))
+            expected = [c['case_name'] for c in matrix_plan['cases']]
+            if ([r.get('case_name') for r in rows] != expected or
+                    any(r.get('status') != 'PASS' for r in rows)):
+                manifest['exit_code'] = manifest['exit_code'] or 1
+            # Retain exact canonical coverage even after reset/host failure. Missing
+            # cases have no measurements; never synthesize counters or timings.
+            from scripts.run_hls import METRICS, write_table
+            observed = {r.get('case_name'): r for r in rows}
+            rows = [observed.get(name) or dict(dict.fromkeys(METRICS, ''), case_name=name,
+                        status='FAIL', extra_json=json.dumps({'error': 'No completed node measurement'}))
+                    for name in expected]
+            write_table(metrics, METRICS, rows, '\t')
+            manifest.update(matrix_id=matrix_plan['matrix_id'], selected_cases=expected,
+                            has_ila=False,
+                            matrix_sha256=hashlib.sha256(matrix_bytes).hexdigest())
+        manifest.update(cases_total=len(matrix_plan['cases']) if matrix_plan else len(rows),
+                        cases_passed=sum(r.get('status', '').lower() == 'pass' for r in rows))
+        missing_time = None if matrix_plan else 0
+        phases = dict(stage_s=stage_s, collect_s=collect_s, reset_s=receipt.get('reset_s', missing_time), exec_s=receipt.get('exec_s', missing_time))
         manifest['timing'] = dict(total_time_s=time.monotonic() - start, exec_time_s=phases['exec_s'], phases_s=phases)
+        if matrix_plan:
+            manifest['timing']['host_build_time_s'] = receipt.get('host_build_s')
+            manifest['timing']['phases_s']['host_build_s'] = receipt.get('host_build_s')
+            manifest['timing_note'] = 'Execution is host wall time including programming, transfers and checks; FPGA build belongs to build_id.'
         (entry / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
         command = [sys.executable, str(ROOT / 'scripts/catalog.py'), 'register', str(entry), '--kind', 'hw_runs', '--store', str(store), '--ledger-dir', a.ledger_dir]
         if a.no_ledger:
@@ -179,6 +233,6 @@ def main():
 if __name__ == '__main__':
     try:
         sys.exit(main())
-    except (OSError, ValueError, subprocess.CalledProcessError, tarfile.TarError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError, tarfile.TarError) as exc:
         print('ERROR: ' + str(exc), file=sys.stderr)
         sys.exit(1)

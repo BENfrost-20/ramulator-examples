@@ -2,6 +2,7 @@
 """Run calibration-only MDPI simulations; cycles are not automatically ILA-aligned."""
 import argparse
 from datetime import datetime, timezone
+import hashlib
 import json
 import math
 import os
@@ -29,7 +30,10 @@ def arguments(argv=None):
     p.add_argument('--board', required=True, choices=['xcu250', 'xcu280', 'xcu55c'])
     p.add_argument('--memory', required=True, choices=['hbm', 'ddr'])
     p.add_argument('--cases')
-    p.add_argument('--case-file', type=Path)
+    inputs = p.add_mutually_exclusive_group()
+    inputs.add_argument('--case-file', type=Path)
+    inputs.add_argument('--matrix', type=Path,
+                        help='Canonical matrix replaces defaults; --cases filters case_name')
     p.add_argument('--all-cases', action='store_true')
     p.add_argument('--config', type=Path)
     p.add_argument('--hw-ref')
@@ -60,6 +64,11 @@ def arguments(argv=None):
         p.error('--compress-vcd requires VCD')
     from fpga.catalog import select
     cases = select()
+    if a.matrix:
+        try:
+            cases = load_matrix(a.matrix, a.board, a.memory)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            p.error('Invalid --matrix: ' + str(exc))
     if a.case_file:
         try:
             custom = json.loads(a.case_file.read_text())
@@ -105,6 +114,116 @@ def arguments(argv=None):
     return a, cases, boards[a.board]
 
 
+def load_matrix(path, board, memory):
+    """Validate the host contract before creating any run artifacts."""
+    from fpga.catalog import registry
+    matrix = json.loads(path.read_text())
+    if not isinstance(matrix, dict):
+        raise ValueError('Expected matrix object')
+    valid_targets = {'xcu55c/hbm', 'xcu280/hbm', 'xcu280/ddr', 'xcu250/ddr'}
+    targets = matrix['supported_targets']
+    if (not isinstance(targets, list) or not targets or
+            any(not isinstance(t, str) or t not in valid_targets for t in targets) or
+            len(set(targets)) != len(targets)):
+        raise ValueError('Invalid supported_targets')
+    if board + '/' + memory not in targets:
+        raise ValueError('Unsupported matrix board/memory combination')
+    if not isinstance(matrix['matrix_id'], str) or not matrix['matrix_id']:
+        raise ValueError('Missing matrix_id')
+    if not isinstance(matrix['description'], str):
+        raise ValueError('Missing description')
+    if not isinstance(matrix['cases'], list) or not matrix['cases']:
+        raise ValueError('Expected nonempty cases')
+    recipes, result = registry(), []
+    for item in matrix['cases']:
+        if not isinstance(item, dict):
+            raise ValueError('Expected case object')
+        name, kernel, params = item['case_name'], item['kernel'], item['parameters']
+        if not isinstance(name, str) or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]*', name):
+            raise ValueError('Invalid case_name')
+        if kernel not in ('memory_probe_single', 'memory_benchmark'):
+            raise ValueError('Unsupported matrix kernel')
+        keys = {'n'} if kernel == 'memory_probe_single' else {'mode', 'words', 'operations', 'stride', 'seed'}
+        if not isinstance(params, dict) or set(params) != keys or any(
+                type(v) is not int or not 0 <= v <= 0xffffffff for v in params.values()):
+            raise ValueError('Invalid parameter map')
+        if kernel == 'memory_probe_single':
+            expected = dict(kind='linear_u32', multiplier=7, offset=3)
+            if params['n'] != 513:
+                raise ValueError('Probe must retain reference n=513')
+        else:
+            w, op, stride, mode = (params[k] for k in ('words', 'operations', 'stride', 'mode'))
+            if (w < 4 or w > 262144 or w & (w-1) or not 1 <= op <= 16384 or
+                    mode > 6 or stride >= (w//2 if mode == 5 else w)):
+                raise ValueError('Parameters outside HACC host limits')
+            expected = dict(kind='hacc_xorshift32_v1', discard_prefix_words=16,
+                            guard_words=64, guard_value=0xa5a5a5a5, byte_order='little')
+        if item['buffer_init'] != expected:
+            raise ValueError('Unsupported buffer initialization contract')
+        result.append(dict(recipes[kernel], name=name, kernel=kernel, parameters=params,
+                           buffer_init=expected, matrix_id=matrix['matrix_id']))
+    if len({c['name'] for c in result}) != len(result):
+        raise ValueError('Duplicate case_name')
+    return result
+
+
+def select_matrix_cases(cases, kernel, requested=None):
+    """Never silently drop explicitly requested cases of a different kernel."""
+    selected = [c for c in cases if c['kernel'] == kernel]
+    if requested is not None:
+        wanted = requested.split(',')
+        compatible = {c['name'] for c in selected}
+        if len(set(wanted)) != len(wanted) or any(n not in compatible for n in wanted):
+            raise ValueError('Unknown, duplicate or bundle-incompatible --cases')
+        selected = [c for c in selected if c['name'] in wanted]
+    if not selected:
+        raise ValueError('Matrix has no cases for bundle kernel: ' + kernel)
+    return selected
+
+
+def benchmark_testbench(case, work):
+    """Reuse the exact host initializer and independent checksum/memory oracle."""
+    params = case['parameters']
+    directory = ROOT / 'fpga/calibration/benchmark'
+    for name in ('memory_benchmark.c', 'memory_benchmark.h', 'oracle.h'):
+        shutil.copyfile(directory / name, work / name)
+    args = ', '.join(str(params[k]) + 'u' for k in ('words', 'operations', 'stride', 'seed', 'mode'))
+    words = params['words']
+    wrapper = work / 'benchmark_tb.c'
+    wrapper.write_text(
+        '#include <stdlib.h>\n#include <string.h>\n#include "memory_benchmark.h"\n'
+        '#include "oracle.h"\n#ifdef __BAMBU_SIM__\n#include <mdpi/mdpi_user.h>\n#endif\n'
+        'int main(void) {\n'
+        '  uint32_t input[' + str(words + 32) + '], actual[' + str(words + 128) + '], expected[' + str(words + 128) + '];\n'
+        '  init_buffer(input, ' + str(words) + 'u, ' + str(params['seed']) + 'u, ' + str(params['mode']) + 'u);\n'
+        '  for (unsigned i=0; i<' + str(words + 128) + '; ++i) actual[i]=0xa5a5a5a5u;\n'
+        '  memcpy(actual+64, input+GUARD_WORDS, ' + str(words * 4) + ');\n'
+        '  memcpy(expected, actual, sizeof(actual));\n'
+        '  uint32_t wanted=oracle(expected+64, ' + args + ');\n'
+        '#ifdef __BAMBU_SIM__\n  m_param_alloc(0, ' + str(words * 4 + 256) + ');\n#endif\n'
+        '  uint32_t observed=memory_benchmark(actual+64, ' + args + ');\n'
+        '  if (observed!=wanted || memcmp(actual, expected, sizeof(actual))) abort();\n'
+        '  return 0;\n}\n')
+    return wrapper
+
+
+def benchmark_values(params):
+    """Serialize precisely the useful words selected by the hardware host."""
+    state, samples = params['seed'], []
+    for i in range(params['words'] + 33):
+        state ^= (state << 13) & 0xffffffff
+        state ^= state >> 17
+        state ^= (state << 5) & 0xffffffff
+        samples.append(state)
+    words = params['words']
+    data = samples[16:16 + words]
+    if params['mode'] == 1:
+        step = (samples[-1] & (words - 1)) | 1
+        data = [(i + step) % words for i in range(words)]
+    return dict({k: str(v) for k, v in params.items()},
+                data='{' + ','.join(map(str, data)) + '}')
+
+
 def run_case(case, a, profile, work, config):
     from tools.execution import stage_case, launch, measure
     from tools.ramulator import runtime_env, verify_install
@@ -122,15 +241,23 @@ def run_case(case, a, profile, work, config):
         wrapper.write_text('#define main calibration_standalone_main\n#include "' + str(ROOT / c['members'][0]) + '"\n#undef main\n')
         c['flags'] = [f for f in c['flags'] if not f.startswith('@/')]
         c['flags'] += [str(wrapper), '--tb-param-size=data:2052']
+    elif c['suite'] == 'calibration_benchmark':
+        wrapper = benchmark_testbench(c, work)
+        c['members'] = []
+        c['flags'] = [f for f in c['flags'] if not f.startswith('@/')] + [str(work / 'memory_benchmark.c')]
+        values = benchmark_values(c['parameters'])
     else:
         values = c['args']
         c['members'] = []
         shutil.copyfile(c['source'], snapshot / Path(c['source']).name)
         c['flags'] = ['--compiler=I386_CLANG13', '-m64', '-O2', '--generate-interface=INFER',
                       '--memory-allocation-policy=NO_BRAM', '--top-fname=' + c['entry'], c['source']] + c['flags']
-    ET.SubElement(xml, 'testbench', **values)
-    ET.ElementTree(xml).write(work / 'input.xml')
-    c['flags'] += ['--generate-tb=' + str(work / 'input.xml'), '--simulate', '--simulator=VERILATOR', '--enable-ramulator']
+    if values is not None:
+        ET.SubElement(xml, 'testbench', **values)
+        ET.ElementTree(xml).write(work / 'input.xml')
+    testbench = wrapper if c['suite'] == 'calibration_benchmark' else work / 'input.xml'
+    c['flags'] += ['--generate-tb=' + str(testbench),
+                   '--simulate', '--simulator=VERILATOR', '--enable-ramulator']
     if not a.no_vcd:
         c['flags'].append('--generate-vcd')
     c['clock_period_ns'] = a.period_ns or c.get('clock_period_ns', profile['default_clock_ns'])
@@ -149,10 +276,19 @@ def run_case(case, a, profile, work, config):
     with (work / 'simulation.log').open() as stream:
         reads, writes, completed, ticks, initialized, reported, mismatch = measure(stream)
     timing = ET.parse(work / 'output/bambu_results.xml').find('./timing/simulation')
-    ok = code == 0 and timing is not None and timing.get('return_value') == '0' and initialized and not mismatch and reads == completed
-    return dict(status='PASS' if ok else 'FAIL', core_cycles=sum(int(n.text) for n in timing.findall('run')) if timing is not None else '',
+    runs = [n.text or '' for n in timing.findall('run')] if timing is not None else []
+    cycles = sum(map(int, runs)) if runs and all(re.fullmatch('[0-9]+', n) for n in runs) else ''
+    ok = (code == 0 and timing is not None and timing.get('return_value') == '0' and
+          initialized and not mismatch and reads == completed and bool(cycles) and
+          (reported is None or reported == str(yaml)))
+    sources = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+               for p in work.iterdir() if p.suffix in ('.c', '.h', '.xml')}
+    return dict(status='PASS' if ok else 'FAIL', core_cycles=cycles,
                 drain_cycles='', dram_reads=reads, dram_writes=writes, wall_time_s=elapsed,
                 build_time_s=None, exec_time_s=None, extra_json=json.dumps(dict(bambu=bambu_receipt, ramulator=receipt, argv=argv,
+                    timing_method='opaque_bambu_launch', build_reuse='per_case', matrix_id=c.get('matrix_id'),
+                    parameters=c.get('parameters'), buffer_init=c.get('buffer_init'),
+                    source_sha256=sources, functional_check='Bambu testbench return plus memory comparison',
                     measurement='MDPI aggregate; ILA alignment unverified; drain not measured')))
 
 
@@ -186,7 +322,8 @@ def execute(a, cases, profile):
         try:
             row = run_case(case, a, profile, work, entry / 'ramulator_config.yaml')
         except (OSError, ValueError, KeyError, ET.ParseError) as exc:
-            row = dict(status='FAIL', extra_json=json.dumps({'error': str(exc)}))
+            row = dict(status='FAIL', build_time_s=None, exec_time_s=None,
+                       wall_time_s=time.perf_counter() - before, extra_json=json.dumps({'error': str(exc)}))
         phases[case['name']] = time.perf_counter() - before
         row = dict(dict.fromkeys(METRICS, ''), **row)
         row['case_name'] = case['name']
@@ -201,7 +338,7 @@ def execute(a, cases, profile):
             if a.compress_vcd and shutil.which('zstd'):
                 subprocess.run(['zstd', '--rm', str(target)], check=True)
         for path in work.rglob('*'):
-            if path.is_file() and 'obj_dir' not in path.relative_to(work).parts and path.suffix in ('.log', '.json'):
+            if path.is_file() and 'obj_dir' not in path.relative_to(work).parts and path.suffix in ('.log', '.json', '.xml', '.c', '.h'):
                 target = entry / 'cases' / case['name'] / path.relative_to(work)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(path, target)
@@ -209,7 +346,10 @@ def execute(a, cases, profile):
     write_table(entry / 'case_metrics.tsv', METRICS, rows, '\t')
     write_table(entry / 'summary.csv', METRICS, rows)
     tools = evidence.get('tools', {})
+    if a.matrix:
+        shutil.copyfile(a.matrix, entry / 'matrix.json')
     write_json(entry / 'manifest.json', dict(sim_run_id=identity, date_utc=now.isoformat(), sim_kind='calibration',
+        matrix_id=cases[0].get('matrix_id'), build_reuse='per_case', timing_method='opaque_bambu_launch',
         board=a.board, memory=a.memory, code_commit=evidence.get('repo', {}).get('commit'),
         bambu_rev=tools.get('bambu', {}).get('revision'), ramulator_rev=tools.get('ramulator2', {}).get('revision'),
         verilator_ver=tools.get('verilator', {}).get('version'), yaml_config='ramulator_config.yaml', hw_ref_id=a.hw_ref,

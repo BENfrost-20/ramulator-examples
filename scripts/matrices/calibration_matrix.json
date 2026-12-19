@@ -1,0 +1,55 @@
+{
+  "matrix_id": "calibration_matrix_v1",
+  "supported_targets": ["xcu55c/hbm", "xcu280/hbm", "xcu280/ddr", "xcu250/ddr"],
+  "description": "Reference probe and all seven bounded benchmark modes. Benchmark initialization follows oracle.h and hacc_host.hpp at repetition zero. Buffer words are little-endian uint32; xorshift32 uses shifts 13,17,5 and uint32 truncation after each left shift. Generate words+32 samples, discard the first 16, retain words samples. For chase, advance once more after all words+32 samples, form step=(state&(words-1))|1 and replace data[i]=(i+step)%words. Hardware guards contain 64 words of 0xa5a5a5a5 on each side.",
+  "cases": [
+    {
+      "case_name": "memory_probe_single",
+      "kernel": "memory_probe_single",
+      "parameters": {"n": 513},
+      "buffer_init": {"kind": "linear_u32", "multiplier": 7, "offset": 3}
+    },
+    {
+      "case_name": "memory_benchmark_repeat",
+      "kernel": "memory_benchmark",
+      "parameters": {"mode": 0, "words": 128, "operations": 128, "stride": 7, "seed": 12345},
+      "buffer_init": {"kind": "hacc_xorshift32_v1", "discard_prefix_words": 16, "guard_words": 64, "guard_value": 2779096485, "byte_order": "little"}
+    },
+    {
+      "case_name": "memory_benchmark_chase",
+      "kernel": "memory_benchmark",
+      "parameters": {"mode": 1, "words": 128, "operations": 128, "stride": 7, "seed": 12345},
+      "buffer_init": {"kind": "hacc_xorshift32_v1", "discard_prefix_words": 16, "guard_words": 64, "guard_value": 2779096485, "byte_order": "little"}
+    },
+    {
+      "case_name": "memory_benchmark_stride",
+      "kernel": "memory_benchmark",
+      "parameters": {"mode": 2, "words": 128, "operations": 128, "stride": 7, "seed": 12345},
+      "buffer_init": {"kind": "hacc_xorshift32_v1", "discard_prefix_words": 16, "guard_words": 64, "guard_value": 2779096485, "byte_order": "little"}
+    },
+    {
+      "case_name": "memory_benchmark_word_write",
+      "kernel": "memory_benchmark",
+      "parameters": {"mode": 3, "words": 128, "operations": 128, "stride": 7, "seed": 12345},
+      "buffer_init": {"kind": "hacc_xorshift32_v1", "discard_prefix_words": 16, "guard_words": 64, "guard_value": 2779096485, "byte_order": "little"}
+    },
+    {
+      "case_name": "memory_benchmark_byte_write",
+      "kernel": "memory_benchmark",
+      "parameters": {"mode": 4, "words": 128, "operations": 128, "stride": 7, "seed": 12345},
+      "buffer_init": {"kind": "hacc_xorshift32_v1", "discard_prefix_words": 16, "guard_words": 64, "guard_value": 2779096485, "byte_order": "little"}
+    },
+    {
+      "case_name": "memory_benchmark_mixed",
+      "kernel": "memory_benchmark",
+      "parameters": {"mode": 5, "words": 128, "operations": 128, "stride": 7, "seed": 12345},
+      "buffer_init": {"kind": "hacc_xorshift32_v1", "discard_prefix_words": 16, "guard_words": 64, "guard_value": 2779096485, "byte_order": "little"}
+    },
+    {
+      "case_name": "memory_benchmark_read4",
+      "kernel": "memory_benchmark",
+      "parameters": {"mode": 6, "words": 128, "operations": 128, "stride": 7, "seed": 12345},
+      "buffer_init": {"kind": "hacc_xorshift32_v1", "discard_prefix_words": 16, "guard_words": 64, "guard_value": 2779096485, "byte_order": "little"}
+    }
+  ]
+}

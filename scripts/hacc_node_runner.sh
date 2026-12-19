@@ -33,6 +33,14 @@ def norm(value):
 def build(path):
     data = json.loads((Path(path) / 'manifest.json').read_text())
     result = {k: data.get(k) for k in ('board', 'memory')}
+    if isinstance(result['memory'], dict):
+        resources = list(result['memory'].values())
+        kinds = {'hbm' if str(v).startswith('HBM[') else 'ddr' if str(v).startswith('DDR[') else '' for v in resources}
+        if len(kinds) != 1 or '' in kinds:
+            raise ValueError('Ambiguous bundle memory mapping')
+        result['memory'] = kinds.pop()
+    if (result['board'], result['memory']) in (('xcu55c', 'ddr'), ('xcu250', 'hbm')):
+        raise ValueError('Unsupported board/memory combination')
     result['platform_shell'] = data.get('platform_shell') or data.get('platform_receipt_shell')
     result['interface_uuid'] = norm(data.get('interface_uuid') or data.get('xclbin', {}).get('interface_uuid', ''))
     if not result['platform_shell'] or not result['interface_uuid']:
@@ -43,7 +51,115 @@ def build(path):
                 result[key] = norm(match[1]) if key == 'interface_uuid' else match[1]
     if not all(result.values()):
         raise ValueError('Build requires board, memory, platform_shell and interface_uuid')
+    kernel = data.get('kernel') or data.get('case_name') or data.get('case') or data.get('generation', {}).get('case')
+    if kernel:
+        result['kernel'] = kernel
+    if data.get('tool_release'):
+        result['tool_release'] = data['tool_release']
     return result
+
+
+def matrix_plan(text, metadata):
+    plan = json.loads(text)
+    targets = {('xcu55c', 'hbm'), ('xcu280', 'hbm'), ('xcu280', 'ddr'), ('xcu250', 'ddr')}
+    if ((plan['board'], plan['memory']) not in targets or
+            any(plan[k] != metadata.get(k) for k in ('board', 'memory', 'kernel')) or
+            metadata.get('tool_release') != '2022.2'):
+        raise ValueError('Matrix target/kernel or Vivado/Vitis 2022.2 bundle mismatch')
+    if not isinstance(plan['matrix_id'], str) or not plan['matrix_id'] or not plan['cases']:
+        raise ValueError('Missing matrix identity or cases')
+    names = set()
+    for case in plan['cases']:
+        name, params = case['case_name'], case['parameters']
+        if not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]*', name) or name in names:
+            raise ValueError('Invalid or duplicate matrix case_name')
+        names.add(name)
+        keys = {'n'} if plan['kernel'] == 'memory_probe_single' else {'mode', 'words', 'operations', 'stride', 'seed'}
+        if set(params) != keys or any(type(v) is not int or not 0 <= v <= 0xffffffff for v in params.values()):
+            raise ValueError('Invalid matrix parameters')
+        if plan['kernel'] == 'memory_probe_single':
+            valid = params['n'] == 513 and case['buffer_init'] == dict(kind='linear_u32', multiplier=7, offset=3)
+        elif plan['kernel'] == 'memory_benchmark':
+            w, op, stride, mode = (params[k] for k in ('words', 'operations', 'stride', 'mode'))
+            valid = (4 <= w <= 262144 and not w & (w-1) and 1 <= op <= 16384 and mode < 7 and
+                     stride < (w//2 if mode == 5 else w) and case['buffer_init'] == dict(
+                         kind='hacc_xorshift32_v1', discard_prefix_words=16, guard_words=64,
+                         guard_value=0xa5a5a5a5, byte_order='little'))
+        else:
+            valid = False
+        if not valid:
+            raise ValueError('Invalid matrix kernel or initializer contract')
+    return plan
+
+
+def run_matrix(plan, host, out, receipt):
+    """Use existing host CLIs; never substitute logical traffic for DRAM counters."""
+    columns = 'case_name status core_cycles drain_cycles dram_reads dram_writes wall_time_s build_time_s exec_time_s extra_json'.split()
+    rows = []
+    modes = ('repeat', 'chase', 'stride', 'word-write', 'byte-write', 'mixed', 'read4')
+    receipt['exec_s'] = 0
+    for case in plan['cases']:
+        params, name = case['parameters'], case['case_name']
+        row = dict.fromkeys(columns, '')
+        row.update(case_name=name, status='FAIL', build_time_s=None)
+        dest = out / (name + ('.csv' if plan['kernel'] == 'memory_benchmark' else '.jsonl'))
+        if plan['kernel'] == 'memory_benchmark':
+            command = host + ['trace', modes[params['mode']]] + [str(params[k]) for k in ('words', 'operations', 'stride', 'seed')] + [str(dest)]
+        else:
+            command = host + [str(params['n']), '1', '60', str(dest)]
+        details = dict(parameters=params, buffer_init=case['buffer_init'], command=command,
+                       measurement='Host wall time includes programming, DMA and oracle checks; DRAM counters unmeasured. Host build is shared; see manifest timing.host_build_time_s')
+        before = time.monotonic()
+        elapsed = None
+        try:
+            with (out / (name + '.log')).open('w') as log:
+                # The trace CLI is also the existing single-case runtime interface.
+                # No ILA acquisition is requested here; release its stdin gate directly.
+                result = subprocess.run(command, input='go\n' if plan['kernel'] == 'memory_benchmark' else '',
+                                        universal_newlines=True, stdout=log, stderr=subprocess.STDOUT)
+            elapsed = time.monotonic() - before
+            row.update(wall_time_s=elapsed, exec_time_s=elapsed)
+            receipt['exec_s'] += elapsed
+            if result.returncode:
+                raise ValueError('Matrix host failed: ' + name)
+            if plan['kernel'] == 'memory_benchmark':
+                with dest.open() as stream:
+                    observed = list(csv.DictReader(stream))
+                if len(observed) != 1:
+                    raise ValueError('Expected exactly one host row')
+                measured = observed[0]
+                expected = dict(mode=modes[params['mode']], words=str(params['words']),
+                    operations=str(params['operations']), stride_words=str(params['stride']), seed=str(params['seed']), repetition='0', status='pass')
+                if any(measured.get(k) != v for k, v in expected.items()):
+                    raise ValueError('Host case/parameters/status mismatch')
+                details.update(logical_reads=measured.get('logical_reads'), logical_writes=measured.get('logical_writes'), checksum=measured.get('checksum'))
+            else:
+                observed = [json.loads(line) for line in dest.read_text().splitlines() if line.strip()]
+                if len(observed) != 1:
+                    raise ValueError('Expected exactly one probe row')
+                measured = observed[0]
+                if (measured.get('case') != 'memory_probe_single' or measured.get('n') != params['n'] or
+                        measured.get('repetition') != 0 or measured.get('functional_status') != 'pass' or
+                        measured.get('mode') != 'physical_board'):
+                    raise ValueError('Probe case/parameters/status mismatch')
+            core, drain = int(measured['core_cycles']), int(measured['drain_cycles'])
+            if core <= 0 or drain < core:
+                raise ValueError('Invalid host counters')
+            row.update(core_cycles=core, drain_cycles=drain, status='PASS')
+        except Exception as exc:
+            details['error'] = str(exc)
+            raise
+        finally:
+            if elapsed is None:
+                elapsed = time.monotonic() - before
+                row.update(wall_time_s=elapsed, exec_time_s=elapsed)
+                receipt['exec_s'] += elapsed
+            row['extra_json'] = json.dumps(details)
+            rows.append(row)
+            with (out / 'case_metrics.tsv').open('w', newline='') as stream:
+                writer = csv.DictWriter(stream, columns, delimiter='\t', lineterminator='\n')
+                writer.writeheader()
+                writer.writerows(rows)
 
 
 def cards(tool, device=None):
@@ -124,6 +240,7 @@ p.add_argument('--out')
 p.add_argument('--action', choices=['run', 'trace', 'ila'])
 p.add_argument('--no-reset', action='store_true')
 p.add_argument('--extra-args', default='')
+p.add_argument('--matrix-json', help='Validated, kernel-selected matrix plan from the local runner')
 a = p.parse_args()
 try:
     if a.command == 'inspect-build':
@@ -151,6 +268,12 @@ try:
         exec_start = None
         try:
             metadata = build(a.staged)
+            plan = matrix_plan(a.matrix_json, metadata) if a.matrix_json else None
+            if plan and (a.action != 'run' or a.extra_args):
+                raise ValueError('Matrix execution requires run without --extra-args')
+            if plan:
+                receipt['matrix_id'] = plan['matrix_id']
+                (out / 'matrix_plan.json').write_text(json.dumps(plan, indent=2) + '\n')
             receipt.update(select(tool, metadata, a.bdf))
             if not a.no_reset:
                 receipt['reset_s'] = reset(tool, receipt['bdf'])
@@ -164,10 +287,18 @@ try:
                 with (out / name).open('w') as log:
                     subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
             if not (work / 'host').is_file():
-                logged(['python3', 'build.py'], 'host-build.log')
+                before_build = time.monotonic()
+                try:
+                    logged(['python3', 'build.py'], 'host-build.log')
+                finally:
+                    receipt['host_build_s'] = time.monotonic() - before_build
+            else:
+                receipt['host_build_s'] = 0
             host = ['./host', 'fpga_kernel.xclbin', receipt['bdf']]
             extra = shlex.split(a.extra_args)
-            if a.action == 'run':
+            if plan:
+                run_matrix(plan, host, out, receipt)
+            elif a.action == 'run':
                 for mode, repeat, count in [('smoke', '1', 7), ('sweep', '3', 219)]:
                     dest = out / (mode + '.csv')
                     logged(host + [mode, repeat, str(dest)] + extra, mode + '.log')
@@ -208,7 +339,8 @@ try:
             (out / 'error.log').write_text(str(exc) + '\n')
             print(str(exc), file=sys.stderr)
         finally:
-            receipt['exec_s'] = time.monotonic() - exec_start if exec_start else 0
+            if not a.matrix_json:
+                receipt['exec_s'] = time.monotonic() - exec_start if exec_start else 0
             receipt['total_node_s'] = time.monotonic() - start
             (out / 'node_receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
         sys.exit(receipt['exit_code'])
