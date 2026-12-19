@@ -4,7 +4,7 @@ Run commands from the repository root. Replace uppercase IDs, angle-bracket
 placeholders and `/path/to/...` values locally. Server commands below are for the
 user to execute: the assistant remains read-only there unless explicitly authorized.
 
-## 1. Architecture & Storage Rules (30-second overview)
+## 1. Architecture & Storage Rules (Quick Mental Model)
 
 | Layer | Location | Policy |
 | --- | --- | --- |
@@ -21,6 +21,12 @@ ledger export on its controlling machine; pass `--no-ledger` on a server.
 Pull completed evidence to Mac with [pull_store.sh](scripts/pull_store.sh), then
 sync and review ledgers there before an intentional commit. Never commit raw runs,
 VCDs or ad-hoc reports, and never modify an active build's inputs, logs or scratch.
+
+Pulls rebuild local SQLite and ledgers idempotently. Default catalog `sync`
+preserves existing server-generated `artifacts.tsv` hashes and file `mtime`;
+missing inventories are generated. Only explicit `sync --refresh-artifacts`
+rehashes and rewrites existing inventories. `register` refreshes its entry's
+inventory, so it is not a substitute for mirror-preserving `sync`.
 
 ## 2. One-Time Setup (Mac, Ferrandi, HACC)
 
@@ -54,10 +60,41 @@ Optional VCS setup uses `VCS_VIVADO`, `FPGA_VCS` (binary directory),
 vendor-reference installations do not authorize legacy tools for new Alveo builds.
 Wrapper 05 does not source `env.sh`; source it explicitly before using it.
 
+Set these locally after adapting the example (do not execute placeholder paths):
+
+```bash
+export THESIS_STORE=/path/to/thesis-store
+export WORK_ROOT=/path/to/work
+export FPGA_VIVADO=/path/to/Xilinx/Vivado/2022.2/bin/vivado
+export FPGA_VPP=/path/to/Xilinx/Vitis/2022.2/bin/v++
+export FPGA_TOOLCHAIN_RECEIPT="$PWD/fpga/bambu-receipt.json"
+# Optional override; otherwise selected automatically by board and memory:
+# export FPGA_PLATFORM_RECEIPT=/path/to/verified-platform-receipt.json
+export VCS_VIVADO=/path/to/verified/vendor-reference/bin/vivado
+export FPGA_VCS=/path/to/vcs/bin
+export VCS_SIMLIB_DIR=/path/to/reusable/vcs-simlib
+export FERRANDI_HOST='<user>@<ferrandi-host>'
+export FERRANDI_STORE=/path/to/remote/thesis-store
+export FERRANDI_WORK_ROOT=/path/to/remote/work
+```
+
+Use the copied environment on both Mac and Ferrandi, but omit unavailable vendor
+`source` lines on Mac. `BAMBU_HLS` is the installation prefix and
+`RAMULATOR2_DIR` the pinned library prefix, as in the example. For remote status,
+export the three `FERRANDI_*` variables above in the controlling shell or local
+environment. Status uses `FERRANDI_HOST`, whereas pulling uses `FERRANDI_SSH`.
+
 Configure trusted local [remotes.env](scripts/remotes.env): `FERRANDI_SSH`,
 `FERRANDI_STORE`, `HACC_USER`, `HACC_DOMAIN`, `HACC_BUILD_NODE`,
 `HACC_REMOTE_WORK` (default `hacc-workspace`, separate from legacy workspaces).
-Keep actual infrastructure details out of shared documentation. Example SSH config:
+Keep actual infrastructure details out of shared documentation.
+
+In that trusted local configuration set `FERRANDI_SSH='<user>@<ferrandi-host>'`,
+`FERRANDI_STORE=/path/to/remote/thesis-store`, `HACC_USER='<user>'`,
+`HACC_DOMAIN='<hacc-domain>'`, and `HACC_BUILD_NODE='<hacc-build-host>'`.
+Replace placeholders before execution; the runners reject placeholder accounts.
+
+Example SSH config:
 
 ```sshconfig
 Host <hacc-build-host> <hacc-node>
@@ -111,6 +148,9 @@ Source paths resolve relative to the file. Custom cases augment defaults;
 `--cases` selects names from the combined set. `--all-cases` currently does not
 expand the default selection. `--compress-vcd` uses zstd when available.
 MDPI counters are not automatically aligned with hardware ILA counters.
+Calibration reports MDPI aggregate cycles; drain is unmeasured. Bambu elapsed
+time combines build and execution, so `build_time_s` and `exec_time_s` remain
+null rather than being inferred. VCD presence does not establish ILA alignment.
 
 ```bash
 ./scripts/04_build_fpga.sh --board xcu55c --memory hbm \
@@ -123,8 +163,12 @@ FPGA_PROFILE=/path/to/u280-ddr-profile.json ./scripts/04_build_fpga.sh \
   --board xcu280 --memory ddr --case memory_benchmark --detach --session u280-ddr
 ./scripts/04_build_fpga.sh --board xcu250 --memory ddr \
   --case memory_benchmark --detach --session u250-ddr
-tmux attach -t u55c-base
-# Detach: Ctrl+b, then d.
+# Non-interactive monitoring; never attach to the job:
+./scripts/status.sh
+./scripts/status.sh --session u55c-base
+./scripts/status.sh --session u55c-base --follow
+# Intentional abort only:
+./scripts/status.sh --kill u55c-base
 ```
 
 ILA requires `memory_benchmark` at 10 ns. Append `--fix-adapter-log2` only for an
@@ -137,6 +181,10 @@ source env.sh
 ./scripts/05_run_vcs.sh --board xcu55c --memory hbm --case memory_benchmark \
   --mode export-dir --export-dir /path/to/vivado-export \
   --simlib /path/to/reusable/vcs-simlib --hw-ref HW_RUN_ID
+# Compile a new reusable simlib and launch detached:
+./scripts/05_run_vcs.sh --board xcu55c --memory hbm --case memory_benchmark \
+  --mode export-dir --export-dir /path/to/vivado-export \
+  --simlib /path/to/new/vcs-simlib --compile-simlib --detach --session vcs-reference
 ```
 
 Reuse a library with `synopsys_sim.setup` and matching `vivado-release.txt`;
@@ -144,14 +192,23 @@ Reuse a library with `synopsys_sim.setup` and matching `vivado-release.txt`;
 `compile.sh`/`elaborate.sh`/`simulate.sh` or one opaque shell launcher, optionally
 inside `vcs/`. Passing result rows are required, not just launcher success.
 VCD collection is opt-in. The default U55C/HBM `hbm-reference` mode lacks the
-reviewed exporter in this checkout: use explicit export-dir mode.
+reviewed historical `export_example_vcs.tcl` in this checkout: use explicit
+`--mode export-dir`.
 `--prepared` is parsed but rejected, not a workaround.
 
 ### On Mac (control, sync, HACC orchestration & analysis)
 
 ```bash
 ./scripts/01_local_tests.sh
+# Set/export FERRANDI_HOST, FERRANDI_STORE and FERRANDI_WORK_ROOT first.
+./scripts/status.sh --remote
+./scripts/status.sh --remote --session u55c-base
+./scripts/status.sh --remote --follow
+# Intentional abort only:
+./scripts/status.sh --remote --kill u55c-base
 ./scripts/pull_store.sh --dry-run
+./scripts/pull_store.sh
+# Repeat against an unchanged source: expect zero payload files retransferred.
 ./scripts/pull_store.sh
 ./scripts/pull_store.sh --full --entry builds/BUILD_ID
 ./scripts/pull_store.sh --full --entry sim_runs/SIM_RUN_ID
@@ -168,6 +225,10 @@ There is **no `status` subcommand**: use list/query and verify. Metadata pulls
 cover all four categories but exclude heavy payloads. They do not transfer scratch,
 reports or remote SQLite. Entry/kind/all selections require full mode. Single-entry
 full pulls automatically verify. Review regenerated ledgers on Mac.
+Check rsync's per-file transfer output on the consecutive pull; protocol bytes
+and file-list traffic are not retransferred payloads. Do not expect zero changes
+while the server is still writing entries. Default sync does not rewrite the
+mirrored inventories, avoiding inventory-only retransfers on the next pull.
 
 ```bash
 ./scripts/hacc_run.sh stage --build BUILD_ID --stage-node '<hacc-build-host>'
@@ -262,15 +323,25 @@ to no ledger export.
 | Subcommand | Required / optional flags | Behavior |
 | --- | --- | --- |
 | `init` | Common locations below | Creates directories/schema and missing ledger tables |
-| `sync` | `--no-ledger` | Rebuilds catalog, refreshes inventories, exports unless disabled |
+| `sync` | `--no-ledger`; `--refresh-artifacts` (off) | Rebuilds catalog, preserves existing inventories by default, exports unless disabled |
 | `register ENTRY_DIR` | `--kind KIND`; `--no-ledger` | Upserts entry, refreshes inventory, exports kind unless disabled |
 | `verify ENTRY_DIR` | Common locations accepted | Verifies inventory; no registration |
 | `list` | `--kind KIND` | Read-only TSV listing |
 | `query` | `--sql SQL` | Read-only SELECT/WITH query, TSV output |
 
 Common `--store PATH` (THESIS_STORE or HOME/thesis-store), `--ledger-dir PATH`
-(repo ledger) work before/after subcommands. Kinds: builds, hw_runs, sim_runs,
-vendor_sims. No scratch; database is `$THESIS_STORE/catalog.sqlite`.
+(repo ledger) work before/after catalog subcommands. Kinds: builds, hw_runs,
+sim_runs, vendor_sims. No scratch; database is `$THESIS_STORE/catalog.sqlite`.
+
+### [status.sh](scripts/status.sh)
+
+| Required | Options/defaults | Scratch / archive |
+| --- | --- | --- |
+| None locally; remote requires SSH target and remote store/work paths | `--remote` (off); `--host` (FERRANDI_HOST); `--remote-store` (FERRANDI_STORE); `--remote-work-root` (FERRANDI_WORK_ROOT); `--lines N` (20, positive); `--session NAME`; `--follow` / `-f`; `--kill SESSION`; `--dry-run` | Read-only snapshots/log tails, except explicit kill; no output entry. Local paths: THESIS_STORE or HOME/thesis-store; WORK_ROOT, TMPDIR, then /tmp |
+
+Remote overrides require `--remote`. Kill conflicts with session/follow.
+Session filters apply to log selection, not the global session/process list;
+the newest matching build/VCS log is tailed. Follow requires a matching log.
 
 ### Offline analysis
 
@@ -288,13 +359,11 @@ Common options: `--store PATH` (THESIS_STORE or HOME/thesis-store), `--board`,
 
 ### tmux sessions
 
-```bash
-tmux list-sessions
-tmux attach -t u55c-base
-# Ctrl+b then d detaches without stopping.
-# Only to intentionally abort:
-tmux kill-session -t u55c-base
-```
+Always monitor with `./scripts/status.sh` locally or `./scripts/status.sh --remote`
+from Mac, never with `tmux attach`. Ctrl+C during `--follow` stops monitoring,
+not the build; Ctrl+C inside an attached job can cause `KeyboardInterrupt` and
+abort it. If already attached, press Ctrl+b, then d to detach without stopping.
+Use `--kill SESSION` only for an intentional abort.
 
 Inspect `$WORK_ROOT/vivado/tmux/<session>.log`, entry `build.log` and
 `manifest.json`. Confirm vendor children stopped before cleanup; session exit
@@ -316,6 +385,20 @@ stale rows; register alone does not. On servers the user performs cleanup and
 uses `sync --no-ledger`. A later pull can restore a local quarantined entry if it
 still exists remotely. Preserve original manifests and inventories.
 
+On the server, after confirming all associated processes have stopped, also move
+the corresponding scratch directory out of its normal location (or remove it
+after reviewing the retained evidence). For example, for a failed FPGA build:
+
+```bash
+mkdir -p "$THESIS_STORE/quarantine/builds" "$WORK_ROOT/quarantine/vivado"
+mv "$THESIS_STORE/builds/FAILED_ID" "$THESIS_STORE/quarantine/builds/FAILED_ID"
+mv "$WORK_ROOT/vivado/FAILED_ID" "$WORK_ROOT/quarantine/vivado/FAILED_ID"
+python3 scripts/catalog.py --store "$THESIS_STORE" sync --no-ledger
+```
+
+Use `verilator` for simulation scratch and `vcs` for vendor scratch; hardware
+execution scratch is in the HACC workspace, not a local Vivado build directory.
+
 ### MinimalAXI4Adapter synthesis and receipts
 
 A known Vivado synthesis compatibility issue involves the generated
@@ -324,6 +407,24 @@ an **opt-in** generation/preparation/packaging policy. Do not silently enable it
 or patch an active build. Use a new build identity and retain the manifest's
 `fix_adapter_log2` value. Lower-level driver defaults are not wrapper policy.
 Unsupported interfaces must fail, not be substituted.
+Preserve the preparation's `original/` sources and `adapter.diff` with the
+prepared evidence; never hand-edit them to conceal a synthesis workaround.
+
+### Inventory refresh versus mirror-preserving sync
+
+Use ordinary `sync` after pulling or quarantining entries. Use an explicit
+refresh only on a complete, authoritative local entry set after intentional
+artifact changes; on a metadata-only mirror it would replace authoritative
+hash coverage with the files present locally.
+
+```bash
+# Explicit opt-in on an authoritative server store (user-executed):
+python3 scripts/catalog.py --store "$THESIS_STORE" sync --refresh-artifacts --no-ledger
+```
+
+On Mac, omit `--no-ledger` only when intentionally regenerating the committed
+summaries. Refresh rewrites existing inventories and their `mtime`; default
+sync preserves them while rebuilding local availability state in SQLite.
 
 For pin failures verify [bambu-receipt.json](fpga/bambu-receipt.json), the selected
 [platform receipt](fpga/profiles/), exact binary/library hashes and

@@ -6,7 +6,7 @@ with [Ramulator memory timing](https://github.com/ferrandi/ramulator2).
 ## Reproducible Pipeline (Quick Start)
 
 See [RUNBOOK.md](RUNBOOK.md) for daily Mac/Ferrandi/HACC commands, storage
-rules, recovery procedures, and operational CLI references.
+rules, safe non-interactive monitoring, recovery procedures, and the full CLI reference.
 
 ## Credits and provenance
 
