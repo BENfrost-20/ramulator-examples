@@ -51,6 +51,8 @@ def arguments(argv):
     parser.add_argument('--store', type=Path, default=Path(os.environ.get('THESIS_STORE') or '~/thesis-store'))
     parser.add_argument('--work-root', type=Path,
                         default=Path(os.environ.get('WORK_ROOT') or os.environ.get('TMPDIR') or '/tmp'))
+    parser.add_argument("--detach", action="store_true")
+    parser.add_argument("--session")
     args = parser.parse_args(argv)
     boards = {item['name']: item for item in json.loads((ROOT / 'boards.json').read_text())}
     if args.board not in boards:
@@ -243,7 +245,14 @@ def execute(args, suites, default_yaml):
 
 def main(argv=None):
     try:
-        return execute(*arguments(argv))
+        parsed = arguments(argv)
+        a = parsed[0]
+        if a.detach and not a.dry_run:
+            sys.path.insert(0, str(ROOT / 'scripts'))
+            from detached import launch
+            return launch(ROOT, '02_run_hls.sh', argv, a.work_root,
+                          a.session or 'run_hls-' + str(os.getpid()))
+        return execute(*parsed)
     except (OSError, ValueError, KeyError) as exc:
         print('ERROR: ' + str(exc), file=sys.stderr)
         return 1

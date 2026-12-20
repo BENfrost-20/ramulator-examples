@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-exec python3 "$SCRIPT_DIR/run_vcs.py" "$@"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# Tests may opt out of machine-local configuration. env.sh should preserve defaults.
+if [[ "${RUNNER_SKIP_ENV:-0}" != 1 && -f "$ROOT/env.sh" ]]; then
+  set -a
+  source "$ROOT/env.sh"
+  set +a
+fi
+
+exec python3 "$ROOT/scripts/run_vcs.py" "$@"

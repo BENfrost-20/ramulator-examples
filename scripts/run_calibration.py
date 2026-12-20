@@ -45,6 +45,8 @@ def arguments(argv=None):
         p.add_argument('--' + name, action='store_true')
     p.add_argument('--store', type=Path, default=Path(os.environ.get('THESIS_STORE', '~/thesis-store')))
     p.add_argument('--work-root', type=Path, default=Path(os.environ.get('WORK_ROOT') or os.environ.get('TMPDIR') or '/tmp'))
+    p.add_argument("--detach", action="store_true")
+    p.add_argument("--session")
     a = p.parse_args(argv)
     boards = {b['name']: b for b in json.loads((ROOT / 'boards.json').read_text())}
     if a.board not in boards or (a.board, a.memory) in [('xcu55c', 'ddr'), ('xcu250', 'hbm')]:
@@ -365,7 +367,14 @@ def execute(a, cases, profile):
 
 def main(argv=None):
     try:
-        return execute(*arguments(argv))
+        parsed = arguments(argv)
+        a = parsed[0]
+        if a.detach and not a.dry_run:
+            sys.path.insert(0, str(ROOT / 'scripts'))
+            from detached import launch
+            return launch(ROOT, '03_run_calibration.sh', argv, a.work_root,
+                          a.session or 'run_calibration-' + str(os.getpid()))
+        return execute(*parsed)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         print('ERROR: ' + str(exc), file=sys.stderr)
         return 1

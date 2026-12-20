@@ -169,7 +169,9 @@ def execute(a, env, maps, extra, now=None):
                 index = args.index('--session')
                 del args[index:index + 2]
             args = [arg for arg in args if not arg.startswith('--session=')]
-            handle.write(shlex.join(['bash', str(ROOT / 'scripts/04_build_fpga.sh')] + args + ['--no-tmux']) + ' 2>&1 | tee ' + shlex.quote(str(logs / (session + '.log'))) + '\n')
+            sys.path.insert(0, str(ROOT / 'scripts'))
+            from detached import command as detached_command
+            handle.write(detached_command(ROOT, '04_build_fpga.sh', args + ['--no-tmux'], env) + ' 2>&1 | tee ' + shlex.quote(str(logs / (session + '.log'))) + '\n')
         launcher.chmod(0o700)
         subprocess.run([tmux, 'new-session', '-d', '-s', session, 'bash ' + shlex.quote(str(launcher))], check=True)
         print('Started tmux session: ' + session)

@@ -228,7 +228,8 @@ def main(argv=None):
         dest.mkdir(parents=True, exist_ok=True)
         args = list(sys.argv[1:] if argv is None else argv)
         args.remove('--detach')
-        command = ' '.join(shlex.quote(x) for x in [sys.executable, str(Path(__file__).resolve())] + args)
+        from detached import command as detached_command
+        command = detached_command(ROOT, '05_run_vcs.sh', args)
         command += ' > ' + shlex.quote(str(dest / (session + '.log'))) + ' 2>&1'
         return subprocess.call(['tmux', 'new-session', '-d', '-s', session, command])
     if entry.exists() or scratch.exists():
@@ -241,7 +242,7 @@ def main(argv=None):
     env['J'] = str(a.jobs)
     env['VCS_VCD'] = '1' if a.vcd else '0'
     env['VCS_SIMLIB_DIR'] = str(a.simlib)
-    env.setdefault('VCS_TARGET_ARCH', 'amd64')
+    env['VCS_TARGET_ARCH'] = 'amd64'
     env.setdefault('VCS_HOME', str(Path(a.vcs_bin).expanduser().resolve().parent))
     timing = dict(total_time_s=None, export_time_s=None, compile_time_s=None, elab_time_s=None, sim_time_s=None,
                   jobs=a.jobs, phases_s={})
