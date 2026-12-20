@@ -231,6 +231,145 @@ class BuildTests(unittest.TestCase):
 
 
 
+class PromotionTests(unittest.TestCase):
+    fake_run = BuildTests.fake_run
+    def setUp(self):
+        BuildTests.setUp(self)
+        self.scratch = self.root / 'completed'
+        self.prepared = self.scratch / 'out/prepared-1'
+        self.prepared.mkdir(parents=True)
+        (self.scratch / 'linked').mkdir()
+        (self.prepared / 'host').write_text('host')
+        (self.prepared / 'fpga_kernel.xo').write_text('xo')
+        self.args += ['--promote-scratch', str(self.scratch)]
+
+    def bundle(self, **overrides):
+        import hashlib
+        metadata = dict(board='xcu55c', case='memory_benchmark',
+                        memory={'m_axi_0': 'HBM[0]'},
+                        platform_receipt_shell='shell',
+                        xclbin={'interface_uuid': 'AB-CD'})
+        metadata.update(overrides)
+        files = {'manifest.json': json.dumps(metadata).encode(),
+                 'fpga_kernel.xclbin': b'bitstream'}
+        files['SHA256SUMS'] = ''.join(
+            hashlib.sha256(data).hexdigest() + '  ' + name + '\n'
+            for name, data in files.items()).encode()
+        archive = self.scratch / 'hacc-bundle.tar.gz'
+        with tarfile.open(str(archive), 'w:gz') as handle:
+            for name, data in files.items():
+                member = tarfile.TarInfo(name)
+                member.size = len(data)
+                handle.addfile(member, io.BytesIO(data))
+        return archive
+
+    def promote_run(self, command, **kwargs):
+        if 'bundle' in command:
+            self.commands.append(command)
+            self.bundle()
+            return subprocess.CompletedProcess(command, 0)
+        return self.fake_run(command, **kwargs)
+
+    def test_existing_bundle(self):
+        self.bundle()
+        with mock.patch.object(module.subprocess, 'run', side_effect=self.promote_run):
+            self.assertEqual(module.main(self.args), 0, [p.read_text() for p in (self.root / 'store').rglob('build.log')])
+        self.assertFalse(any('bundle' in cmd or 'link' in cmd or '--stop-after' in cmd for cmd in self.commands))
+        self.assertTrue(any(str(ROOT / 'scripts/check_link_reports.py') in cmd for cmd in self.commands))
+        entry = next((self.root / 'store/builds').iterdir())
+        info = json.loads((entry / 'manifest.json').read_text())
+        self.assertEqual(info['status'], 'complete')
+        self.assertEqual(info['promoted_from_scratch'], str(self.scratch.resolve()))
+        for name in ('host', 'fpga_kernel.xo', 'bundle-manifest.json', 'env_check.json'):
+            self.assertTrue((entry / name).is_file())
+
+    def test_missing_bundle(self):
+        with mock.patch.object(module.subprocess, 'run', side_effect=self.promote_run):
+            self.assertEqual(module.main(self.args), 0)
+        phases = [cmd for cmd in self.commands if 'bundle' in cmd or str(ROOT / 'scripts/check_link_reports.py') in cmd]
+        self.assertIn('bundle', phases[1])
+
+    def test_identity_mismatches(self):
+        for identity in ({'board': 'xcu280'}, {'memory': {'m_axi_0': 'DDR[0]'}}, {'case': 'other'}):
+            self.bundle(**identity)
+            with mock.patch.object(module.subprocess, 'run') as run:
+                with self.assertRaisesRegex(ValueError, 'mismatch'):
+                    module.main(self.args)
+                run.assert_not_called()
+            self.assertFalse((self.root / 'store').exists())
+
+    def test_corrupted_digest(self):
+        archive = self.bundle()
+        with tarfile.open(str(archive)) as handle:
+            files = {m.name: handle.extractfile(m).read() for m in handle.getmembers()}
+        files['fpga_kernel.xclbin'] = b'corrupt'
+        with tarfile.open(str(archive), 'w:gz') as handle:
+            for name, data in files.items():
+                member = tarfile.TarInfo(name)
+                member.size = len(data)
+                handle.addfile(member, io.BytesIO(data))
+        with self.assertRaisesRegex(ValueError, 'SHA256SUMS mismatch'):
+            module.main(self.args)
+        self.assertFalse((self.root / 'store').exists())
+
+    def test_unsafe_tar_rejected(self):
+        for name, kind in (('../escape', tarfile.REGTYPE), ('/absolute', tarfile.REGTYPE),
+                           ('symlink', tarfile.SYMTYPE), ('hardlink', tarfile.LNKTYPE)):
+            archive = self.scratch / 'hacc-bundle.tar.gz'
+            with tarfile.open(str(archive), 'w:gz') as handle:
+                member = tarfile.TarInfo(name)
+                member.type = kind
+                handle.addfile(member)
+            with self.assertRaisesRegex(ValueError, 'Unsafe'):
+                module.main(self.args)
+        self.assertFalse((self.root / 'store').exists())
+
+    def test_failed_report_check_blocks_export(self):
+        def fail(command, **kwargs):
+            if str(ROOT / 'scripts/check_link_reports.py') in command:
+                self.commands.append(command)
+                return subprocess.CompletedProcess(command, 9)
+            return self.promote_run(command, **kwargs)
+        with mock.patch.object(module.subprocess, 'run', side_effect=fail):
+            self.assertEqual(module.main(self.args), 9)
+        self.assertFalse(any('bundle' in cmd for cmd in self.commands))
+        entry = next((self.root / 'store/builds').iterdir())
+        self.assertEqual(json.loads((entry / 'manifest.json').read_text())['status'], 'failed')
+
+    def test_existing_entry_is_immutable(self):
+        import datetime
+        self.bundle()
+        args = module.parser().parse_args(self.args)
+        env, maps, extra = module.configure(args)
+        instant = datetime.datetime(2026, 12, 20, tzinfo=datetime.timezone.utc)
+        with mock.patch.object(module.subprocess, 'run', side_effect=self.promote_run):
+            self.assertEqual(module.execute(args, env, maps, extra, instant), 0)
+            entry = next((self.root / 'store/builds').iterdir())
+            before = {p: p.read_bytes() for p in entry.rglob('*') if p.is_file()}
+            with self.assertRaises(FileExistsError):
+                module.execute(args, env, maps, extra, instant)
+        self.assertEqual(before, {p: p.read_bytes() for p in entry.rglob('*') if p.is_file()})
+
+    def test_promotion_dry_run(self):
+        for existing in (False, True):
+            if existing:
+                self.bundle()
+            before = {p: p.read_bytes() for p in self.scratch.rglob('*') if p.is_file()}
+            with mock.patch.object(module.subprocess, 'run') as run, contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(module.main(self.args + ['--dry-run']), 0)
+                run.assert_not_called()
+            self.assertEqual(before, {p: p.read_bytes() for p in self.scratch.rglob('*') if p.is_file()})
+            self.assertFalse((self.root / 'store').exists())
+
+    def test_missing_scratch_and_conflicts(self):
+        for flags in (['--detach'], ['--session', 'test'], ['--fix-adapter-log2']):
+            with self.assertRaises(ValueError):
+                module.main(self.args + flags)
+        (self.scratch / 'linked').rmdir()
+        with self.assertRaisesRegex(ValueError, 'Missing scratch'):
+            module.main(self.args)
+
+
 class TmuxTests(BuildTests):
     def test_detach_launches_full_wrapper(self):
         a = module.parser().parse_args([arg for arg in self.args if arg != '--no-tmux'] + ['--detach', '--session', 'offline-test'])

@@ -37,6 +37,7 @@ def parser():
     p.add_argument('--board', required=True, choices=[b['name'] for b in read(ROOT / 'boards.json')])
     p.add_argument('--memory', required=True, choices=['hbm', 'ddr'])
     p.add_argument('--case', required=True)
+    p.add_argument('--promote-scratch', type=Path, help='Verify and promote completed external scratch without rebuilding')
     p.add_argument('--period-ns', type=float, default=10)
     p.add_argument('--jobs', type=int)
     p.add_argument('--fix-adapter-log2', action='store_true',
@@ -69,8 +70,18 @@ def configure(a):
     for label, value in [('tag', a.tag), ('session', a.session)]:
         if value and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}', value):
             raise ValueError('Invalid ' + label)
+    if a.promote_scratch:
+        if a.detach or a.session or a.extra_args or a.fix_adapter_log2:
+            raise ValueError('--promote-scratch conflicts with detach/session and generation switches')
+        a.promote_scratch = external(a.promote_scratch)
+        for folder in ('out/prepared-1', 'linked'):
+            if not (a.promote_scratch / folder).is_dir():
+                raise ValueError('Missing scratch directory: ' + folder)
+        a.no_tmux = True
     a.store = external(a.store)
     a.work_root = external(a.work_root)
+    if a.promote_scratch:
+        return dict(os.environ, FPGA_VIVADO=os.environ.get('FPGA_VIVADO', 'vivado')), [], []
     platform = a.platform or os.environ.get('FPGA_PLATFORM_' + a.board.upper())
     if not platform or not Path(platform).expanduser().is_file():
         raise ValueError('Set --platform or FPGA_PLATFORM_' + a.board.upper() + ' to a development .xpfm')
@@ -112,6 +123,47 @@ def configure(a):
     return env, maps, extra
 
 
+def verify_bundle(archive, a):
+    """Check safe paths, complete payload digests and requested identity."""
+    with tarfile.open(str(archive), 'r:gz') as handle:
+        members = {}
+        for member in handle.getmembers():
+            path = Path(member.name)
+            if (path.is_absolute() or '..' in path.parts or
+                    not (member.isfile() or member.isdir()) or
+                    path.as_posix() in members):
+                raise ValueError('Unsafe or duplicate bundle member: ' + member.name)
+            members[path.as_posix()] = member
+        def content(name):
+            if name not in members or not members[name].isfile():
+                raise ValueError('Missing bundle file: ' + name)
+            return handle.extractfile(members[name]).read()
+        checked = set()
+        for line in content('SHA256SUMS').decode('utf-8').splitlines():
+            match = re.fullmatch(r'([0-9a-fA-F]{64})  (.+)', line)
+            if not match or match[2] in checked:
+                raise ValueError('Invalid SHA256SUMS entry')
+            digest, name = match.groups()
+            if hashlib.sha256(content(name)).hexdigest() != digest.lower():
+                raise ValueError('SHA256SUMS mismatch: ' + name)
+            checked.add(name)
+        expected = {name for name, member in members.items()
+                    if member.isfile() and name != 'SHA256SUMS'}
+        if checked != expected:
+            raise ValueError('SHA256SUMS does not cover the complete payload')
+        info = json.loads(content('manifest.json'))
+        memory = info.get('memory')
+        memory_ok = memory == a.memory
+        if isinstance(memory, dict):
+            memory_ok = bool(memory) and all(
+                isinstance(value, str) and value.startswith(a.memory.upper() + '[')
+                for value in memory.values())
+        if info.get('board') != a.board or info.get('case') != a.case or not memory_ok:
+            raise ValueError('Bundle board/memory/case mismatch')
+        if bool(info.get('ila_files_sha256')) != a.ila:
+            raise ValueError('Bundle ILA variant mismatch')
+
+
 def extract_bundle(archive, entry):
     with tarfile.open(str(archive), 'r:gz') as handle:
         for member in handle.getmembers():
@@ -123,14 +175,14 @@ def extract_bundle(archive, entry):
 
 def execute(a, env, maps, extra, now=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
-    build_id = now.strftime('%Y%m%d_%H%M%S') + '_' + '_'.join([a.board, a.memory, a.case]) + ('-ila' if a.ila else '') + ('-' + a.tag if a.tag else '')
-    scratch = a.work_root / 'vivado' / build_id
+    build_id = now.strftime('%Y%m%d_%H%M%S_%f' if a.promote_scratch else '%Y%m%d_%H%M%S') + '_' + '_'.join([a.board, a.memory, a.case]) + ('-ila' if a.ila else '') + ('-' + a.tag if a.tag else '')
+    scratch = a.promote_scratch or a.work_root / 'vivado' / build_id
     out = scratch / 'out'
     linked = scratch / 'linked'
     entry = a.store / 'builds' / build_id
     config = scratch / 'build.env.sh'
     env.update(FPGA_BUILD_ROOT=str(out), FPGA_IP_CACHE=str(a.work_root / 'vivado/ip-cache/2022.2' / (a.board + '-' + a.memory)), FPGA_TMUX_ROOT=str(a.work_root / 'vivado/tmux'), FPGA_JOBS=str(a.jobs), FPGA_SYNTH_JOBS=str(a.jobs), FPGA_IMPL_JOBS=str(a.jobs), FPGA_THREADS=str(min(a.jobs, 8)), FPGA_TMUX_MODE='off')
-    base = ['bash', str(ROOT / 'fpga/build.sh'), '--no-tmux', '--env', str(config), '--board', a.board, '--case', a.case, '--period', str(a.period_ns), '--platform', env['FPGA_PLATFORM_' + a.board.upper()], '--jobs', str(a.jobs), '--synth-jobs', str(a.jobs), '--impl-jobs', str(a.jobs), '--threads', str(min(a.jobs, 8)), '--target', 'hw', '--output', str(out)] + extra
+    base = ['bash', str(ROOT / 'fpga/build.sh'), '--no-tmux', '--env', str(config), '--board', a.board, '--case', a.case, '--period', str(a.period_ns), '--platform', env.get('FPGA_PLATFORM_' + a.board.upper(), ''), '--jobs', str(a.jobs), '--synth-jobs', str(a.jobs), '--impl-jobs', str(a.jobs), '--threads', str(min(a.jobs, 8)), '--target', 'hw', '--output', str(out)] + extra
     if a.fix_adapter_log2:
         base.append('--fix-adapter-log2')
     for mapping in maps:
@@ -155,6 +207,10 @@ def execute(a, env, maps, extra, now=None):
         ('export_s', run + ['bundle', '--prepared', str(prepared),
                             '--link-dir', str(linked), '--output', str(bundle)]),
     ]
+    if a.promote_scratch:
+        commands = [('report_check_s', report_check)] + ([] if bundle.exists() else [commands[-1]])
+        if bundle.exists():
+            verify_bundle(bundle, a)
     if a.dry_run:
         print('Scratch: ' + str(scratch) + '\nStore entry: ' + str(entry))
         print('Build environment: ' + json.dumps({k: v for k, v in env.items() if k.startswith('FPGA_')}, sort_keys=True))
@@ -188,14 +244,16 @@ def execute(a, env, maps, extra, now=None):
         subprocess.run([tmux, 'new-session', '-d', '-s', session, 'bash ' + shlex.quote(str(launcher))], check=True)
         print('Started tmux session: ' + session)
         return 0
-    scratch.mkdir(parents=True, exist_ok=False)
+    if not a.promote_scratch:
+        scratch.mkdir(parents=True, exist_ok=False)
     entry.mkdir(parents=True, exist_ok=False)
-    real_vpp = env['FPGA_VPP']
-    vpp_launcher = scratch / 'vpp.sh'
-    vpp_launcher.write_text('#!/usr/bin/env bash\nset -e\nfor arg in "$@"; do\n  if [[ $arg == --link ]]; then\n    exec ' + shlex.quote(real_vpp) + ' "$@" --vivado.impl.jobs ' + str(a.jobs) + ' --vivado.param general.maxThreads=' + str(min(a.jobs, 8)) + '\n  fi\ndone\nexec ' + shlex.quote(real_vpp) + ' "$@"\n')
-    vpp_launcher.chmod(0o700)
-    env['FPGA_VPP'] = str(vpp_launcher)
-    config.write_text(''.join('export {}={}\n'.format(k, shlex.quote(v)) for k, v in sorted(env.items()) if k.startswith('FPGA_') or k in ('BAMBU_HLS', 'VIVADO', 'VITIS')))
+    if not a.promote_scratch:
+        real_vpp = env['FPGA_VPP']
+        vpp_launcher = scratch / 'vpp.sh'
+        vpp_launcher.write_text('#!/usr/bin/env bash\nset -e\nfor arg in "$@"; do\n  if [[ $arg == --link ]]; then\n    exec ' + shlex.quote(real_vpp) + ' "$@" --vivado.impl.jobs ' + str(a.jobs) + ' --vivado.param general.maxThreads=' + str(min(a.jobs, 8)) + '\n  fi\ndone\nexec ' + shlex.quote(real_vpp) + ' "$@"\n')
+        vpp_launcher.chmod(0o700)
+        env['FPGA_VPP'] = str(vpp_launcher)
+        config.write_text(''.join('export {}={}\n'.format(k, shlex.quote(v)) for k, v in sorted(env.items()) if k.startswith('FPGA_') or k in ('BAMBU_HLS', 'VIVADO', 'VITIS')))
     start = time.monotonic()
     phases = {}
     code = 0
@@ -221,6 +279,8 @@ def execute(a, env, maps, extra, now=None):
                 if phase == 'package_s':
                     receipt = {'manifest_sha256': hashlib.sha256((prepared / 'manifest.json').read_bytes()).hexdigest(), 'xo_sha256': hashlib.sha256((prepared / 'fpga_kernel.xo').read_bytes()).hexdigest(), 'wall_seconds': phases[phase]}
                     (prepared / 'package.json').write_text(json.dumps(receipt))
+            if a.promote_scratch:
+                verify_bundle(bundle, a)
             shutil.copy2(str(bundle), str(entry / bundle.name))
             extract_bundle(bundle, entry)
         except (OSError, ValueError, tarfile.TarError, subprocess.CalledProcessError) as exc:
@@ -248,6 +308,8 @@ def execute(a, env, maps, extra, now=None):
         shutil.copy2(str(prepared / 'host'), str(entry / 'host'))
     if (prepared / 'fpga_kernel.xo').is_file():
         shutil.copy2(str(prepared / 'fpga_kernel.xo'), str(entry / 'fpga_kernel.xo'))
+    if a.promote_scratch:
+        info['promoted_from_scratch'] = str(scratch)
     info['fix_adapter_log2'] = bool(a.fix_adapter_log2)
     for key in ('wns_ns', 'fmax_mhz', 'lut_used', 'ff_used', 'bram_used', 'uram_used', 'dsp_used'):
         info.setdefault(key, None)
