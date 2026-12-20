@@ -19,6 +19,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tarfile
 import time
 
 
@@ -31,7 +32,8 @@ def norm(value):
 
 
 def build(path):
-    data = json.loads((Path(path) / 'manifest.json').read_text())
+    path = Path(path)
+    data = json.loads((path / 'manifest.json').read_text())
     result = {k: data.get(k) for k in ('board', 'memory')}
     if isinstance(result['memory'], dict):
         resources = list(result['memory'].values())
@@ -44,10 +46,39 @@ def build(path):
     result['platform_shell'] = data.get('platform_shell') or data.get('platform_receipt_shell')
     result['interface_uuid'] = norm(data.get('interface_uuid') or data.get('xclbin', {}).get('interface_uuid', ''))
     if not result['platform_shell'] or not result['interface_uuid']:
-        info = call(['xclbinutil', '--info', '--input', str(Path(path) / 'fpga_kernel.xclbin')])
+        report = next((p for p in (path / 'timing/xclbin-info.txt', path / 'xclbin-info.txt') if p.is_file()), None)
+        info = report.read_text() if report else None
+        bundle = path / 'hacc-bundle.tar.gz'
+        if info is None and bundle.is_file():
+            # Inspect metadata only; never extract an archive during build inspection.
+            with tarfile.open(str(bundle), 'r:gz') as archive:
+                files = {}
+                for member in archive.getmembers():
+                    name = member.name
+                    while name.startswith('./'):
+                        name = name[2:]
+                    if name in ('manifest.json', 'timing/xclbin-info.txt', 'xclbin-info.txt'):
+                        if not member.isfile() or name in files:
+                            raise ValueError('Invalid or duplicate bundle metadata: ' + name)
+                        files[name] = member
+                if 'manifest.json' in files:
+                    with archive.extractfile(files['manifest.json']) as stream:
+                        bundled = json.load(stream)
+                    result['platform_shell'] = result['platform_shell'] or bundled.get('platform_shell') or bundled.get('platform_receipt_shell')
+                    result['interface_uuid'] = result['interface_uuid'] or norm(bundled.get('interface_uuid') or bundled.get('xclbin', {}).get('interface_uuid', ''))
+                for name in ('timing/xclbin-info.txt', 'xclbin-info.txt'):
+                    if name in files:
+                        with archive.extractfile(files[name]) as stream:
+                            info = stream.read().decode('utf-8')
+                        break
+        if info is None and (not result['platform_shell'] or not result['interface_uuid']):
+            executable = shutil.which('xclbinutil')
+            if not executable:
+                raise ValueError('Missing build platform/interface metadata: provide timing/xclbin-info.txt, bundle metadata, or xclbinutil')
+            info = call([executable, '--info', '--input', str(path / 'fpga_kernel.xclbin')])
         for key, label in [('platform_shell', 'Platform VBNV'), ('interface_uuid', 'UUID (IINTF)')]:
-            match = re.search(re.escape(label) + r':\s*(\S+)', info)
-            if match:
+            match = re.search(re.escape(label) + r':\s*(\S+)', info or '')
+            if match and not result[key]:
                 result[key] = norm(match[1]) if key == 'interface_uuid' else match[1]
     if not all(result.values()):
         raise ValueError('Build requires board, memory, platform_shell and interface_uuid')
@@ -344,7 +375,7 @@ try:
             receipt['total_node_s'] = time.monotonic() - start
             (out / 'node_receipt.json').write_text(json.dumps(receipt, indent=2) + '\n')
         sys.exit(receipt['exit_code'])
-except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+except (ValueError, OSError, tarfile.TarError, subprocess.CalledProcessError) as exc:
     print('ERROR: ' + str(exc), file=sys.stderr)
     sys.exit(1)
 PY

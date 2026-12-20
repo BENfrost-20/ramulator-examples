@@ -70,6 +70,10 @@ def main():
             source = Path(a.build).expanduser()
             if not source.exists():
                 source = store / 'builds' / a.build
+            source_id = source.name.replace('.tar.gz', '')
+            if source.is_dir() and (source / 'hacc-bundle.tar.gz').is_file():
+                # Stage the same portable payload for a store directory and its bundle.
+                source = source / 'hacc-bundle.tar.gz'
             if source.is_dir():
                 payload = source.resolve()
             else:
@@ -81,7 +85,7 @@ def main():
                             raise ValueError('Unsafe bundle member: ' + member.name)
                     archive.extractall(str(payload))
             metadata = json.loads(subprocess.check_output(['bash', str(ROOT / 'scripts/hacc_node_runner.sh'), 'inspect-build', str(payload)], universal_newlines=True))
-            build_id = json.loads((payload / 'manifest.json').read_text()).get('build_id') or source.name.replace('.tar.gz', '')
+            build_id = json.loads((payload / 'manifest.json').read_text()).get('build_id') or source_id
             if not re.fullmatch(r'[A-Za-z0-9_.-]+', build_id) or build_id in ('.', '..'):
                 raise ValueError('Unsafe build ID')
             staged = workspace + '/staged/' + build_id
