@@ -396,8 +396,8 @@ def accelerate_ddr(text, simulation):
 
 def preserve_libraries(text, library_dir):
     """Modify private scripts only; retain vendor compile order and all sources."""
-    text = re.sub(r'(?m)^\s*rm\s+-rf\s+["\']?\$\{?sim_lib_dir\}?["\']?\s*;?\s*$',
-                  '# Shared private library tree retained', text)
+    text = re.sub(r'(?m)^([ \t]*)rm[ \t]+-rf[ \t]+["\']?\$\{?sim_lib_dir\}?["\']?[ \t]*;?[ \t]*$',
+                  r'\1: # Shared private library tree retained', text)
     text, count = re.subn(r'(?m)^(\s*sim_lib_dir=).*$', lambda m: m[1] + shlex.quote(str(library_dir)), text)
     if count != 1:
         raise ValueError('Expected one vendor sim_lib_dir assignment')

@@ -280,8 +280,10 @@ def run_case(case, a, profile, work, config):
         ET.SubElement(xml, 'testbench', **values)
         ET.ElementTree(xml).write(work / 'input.xml')
     testbench = wrapper if c['suite'] == 'calibration_benchmark' else work / 'input.xml'
+    # Match the smoke runner: fix the XML location and enable MDPI evidence logging.
     c['flags'] += ['--generate-tb=' + str(testbench),
-                   '--simulate', '--simulator=VERILATOR', '--enable-ramulator']
+                   '--simulate', '--simulator=VERILATOR', '--enable-ramulator',
+                   '--output-directory=output', '-v5']
     if not a.no_vcd:
         c['flags'].append('--generate-vcd')
     c['clock_period_ns'] = a.period_ns or c.get('clock_period_ns', profile['default_clock_ns'])
@@ -297,19 +299,28 @@ def run_case(case, a, profile, work, config):
     before = time.perf_counter()
     code = launch(argv, work, work / 'simulation.log', env, 3600)
     elapsed = time.perf_counter() - before
-    with (work / 'simulation.log').open() as stream:
-        reads, writes, completed, ticks, initialized, reported, mismatch = measure(stream)
+    log_text = (work / 'simulation.log').read_text()
+    reads, writes, completed, ticks, initialized, reported, mismatch = measure(log_text.splitlines())
+    # MDPI report() is verbosity-gated; require positive evidence, not exit code alone.
+    counters = re.search(r'\[MDPI-MEMORY\].*DRAM_TICKS=(\d+),READS=(\d+),COMPLETED=(\d+),WRITES=(\d+)',
+                         log_text)
+    evidence_errors = []
+    if not initialized:
+        evidence_errors.append('Missing Ramulator2 initialization evidence')
+    if not counters:
+        evidence_errors.append('Missing valid [MDPI-MEMORY] counters')
     timing = ET.parse(work / 'output/bambu_results.xml').find('./timing/simulation')
     runs = [n.text or '' for n in timing.findall('run')] if timing is not None else []
     cycles = sum(map(int, runs)) if runs and all(re.fullmatch('[0-9]+', n) for n in runs) else ''
     ok = (code == 0 and timing is not None and timing.get('return_value') == '0' and
-          initialized and not mismatch and reads == completed and bool(cycles) and
+          not evidence_errors and not mismatch and reads == completed and bool(cycles) and
           (reported is None or reported == str(yaml)))
     sources = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                for p in work.iterdir() if p.suffix in ('.c', '.h', '.xml')}
     return dict(status='PASS' if ok else 'FAIL', core_cycles=cycles,
                 drain_cycles='', dram_reads=reads, dram_writes=writes, wall_time_s=elapsed,
                 build_time_s=None, exec_time_s=None, extra_json=json.dumps(dict(bambu=bambu_receipt, ramulator=receipt, argv=argv,
+                    ramulator_evidence_errors=evidence_errors,
                     timing_method='opaque_bambu_launch', build_reuse='per_case', matrix_id=c.get('matrix_id'),
                     parameters=c.get('parameters'), buffer_init=c.get('buffer_init'),
                     source_sha256=sources, functional_check='Bambu testbench return plus memory comparison',

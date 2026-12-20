@@ -163,7 +163,7 @@ class ExporterTests(unittest.TestCase):
         for name in ('ip_export', 'bridge_export'):
             target = out / name / 'vcs'
             target.mkdir(parents=True)
-            (target / 'run.sh').write_text('sim_lib_dir="vcs_lib"\nrm -rf $sim_lib_dir\nvlogan input.v\nelaborate\nsimulate\n')
+            (target / 'run.sh').write_text('sim_lib_dir="vcs_lib"\nif [[ -e $sim_lib_dir ]]; then\n  rm -rf $sim_lib_dir\nfi\nvlogan input.v\nelaborate\nsimulate\n')
             (target / 'synopsys_sim.setup').write_text('xil_defaultlib : ' + str(out / 'vcs_lib/xil_defaultlib') + '\n')
             (target / 'init.mem').write_text('0001\n')
         cache_hash = exporter.digest(self.lib / 'synopsys_sim.setup')
@@ -175,6 +175,7 @@ class ExporterTests(unittest.TestCase):
                 self.assertEqual(subprocess.call(['bash', '-n', str(script)]), 0)
         private = (out / 'ip_export/vcs/compile-private.sh').read_text()
         self.assertNotIn('rm -rf', private)
+        self.assertIn('then\n  : # Shared private library tree retained\nfi', private)
         self.assertIn('vlogan -full64 -licqueue', private)
         self.assertIn('-full64', (out / 'compile.sh').read_text())
         self.assertIn('-licqueue', (out / 'elaborate.sh').read_text())

@@ -72,18 +72,29 @@ class CalibrationTests(unittest.TestCase):
             self.assertIn('--generate-tb=' + str(work / 'benchmark_tb.c'), argv)
             self.assertIn('--simulate', argv)
             self.assertIn('--enable-ramulator', argv)
+            self.assertIn('--simulator=VERILATOR', argv)
+            self.assertIn('--output-directory=output', argv)
+            self.assertIn('-v5', argv)
+            self.assertIn('--generate-interface=INFER', argv)
+            self.assertIn('--memory-allocation-policy=NO_BRAM', argv)
+            self.assertEqual(env['RAMULATOR2_CONFIG'], str(work / 'snapshot/config.yaml'))
+            self.assertEqual(Path(env['RAMULATOR2_CONFIG']).read_bytes(), self.config.read_bytes())
+            self.assertEqual(env['RAMULATOR_OVERRIDE_CHANNELS'], '0')
+            self.assertEqual(env['RAMULATOR2_DIR'], str(self.root))
+            self.assertEqual(env['RAMULATOR2_LIBDIR'], str(self.root))
+            self.assertEqual(env['LD_LIBRARY_PATH'].split(os.pathsep)[0], str(self.root))
+            self.assertNotIn('OUT_LVL', env)
             self.assertEqual(env['J'], str(a.jobs))
             (work / 'output').mkdir()
             (work / 'output/bambu_results.xml').write_text(
                 '<results><timing><simulation return_value="0"><run>12</run></simulation></timing></results>')
             log.write_text('Ramulator2 successfully initialized for interface 0\n'
-                           '[MDPI-MEMORY] DRAM_TICKS=9,READS=0,COMPLETED=0,WRITES=5\n')
+                           '[MDPI-MEMORY] ID=0,CYCLES=12,DRAM_TICKS=9,READS=0,COMPLETED=0,WRITES=5,TIMEBASE=ACCELERATOR\n')
             return 0
         work = self.root / 'run'
         work.mkdir()
         with patch.object(runner, 'simulation_bambu', return_value=('bambu', {})), \
              patch('tools.ramulator.verify_install', return_value=(self.root / 'lib.so', {})), \
-             patch('tools.ramulator.runtime_env', side_effect=lambda env, lib: env), \
              patch('tools.execution.launch', side_effect=launch), \
              patch.dict(os.environ, RAMULATOR2_DIR=str(self.root)):
             row = runner.run_case(cases[4], a, profile, work, self.config)
@@ -93,6 +104,36 @@ class CalibrationTests(unittest.TestCase):
         self.assertIsNone(row['exec_time_s'])
         self.assertGreaterEqual(row['wall_time_s'], 0)
         self.assertEqual(ET.parse(work / 'input.xml').find('testbench').get('mode'), '3')
+
+    def test_missing_ramulator_evidence_fails_even_with_successful_xml(self):
+        a, cases, profile = runner.arguments(self.argv + ['--matrix', str(self.matrix), '--no-vcd'])
+        initialized = 'Ramulator2 successfully initialized for interface 0\n'
+        counters = '[MDPI-MEMORY] ID=0,CYCLES=12,DRAM_TICKS=9,READS=1,COMPLETED=1,WRITES=0,TIMEBASE=ACCELERATOR\n'
+        for index, (text, expected) in enumerate((
+                (initialized, 'Missing valid [MDPI-MEMORY] counters'),
+                (counters, 'Missing Ramulator2 initialization evidence'),
+                ('Sim: Driver terminated with code: 0\n', 'Missing Ramulator2 initialization evidence'),
+                (initialized + '[MDPI-MEMORY] malformed\n', 'Missing valid [MDPI-MEMORY] counters'))):
+            with self.subTest(log=text):
+                work = self.root / ('evidence-' + str(index))
+                work.mkdir()
+                def launch(argv, work, log, env, timeout):
+                    # Mimic Bambu honoring the explicit output directory.
+                    output = next(flag.split('=', 1)[1] for flag in argv
+                                  if flag.startswith('--output-directory='))
+                    target = work / output
+                    target.mkdir()
+                    (target / 'bambu_results.xml').write_text(
+                        '<results><timing><simulation return_value="0"><run>12</run></simulation></timing></results>')
+                    log.write_text(text)
+                    return 0
+                with patch.object(runner, 'simulation_bambu', return_value=('bambu', {})), \
+                     patch('tools.ramulator.verify_install', return_value=(self.root / 'lib.so', {})), \
+                     patch('tools.execution.launch', side_effect=launch), \
+                     patch.dict(os.environ, RAMULATOR2_DIR=str(self.root)):
+                    row = runner.run_case(cases[1], a, profile, work, self.config)
+                self.assertEqual(row['status'], 'FAIL')
+                self.assertIn(expected, json.loads(row['extra_json'])['ramulator_evidence_errors'])
 
     def test_python38_syntax(self):
         for path in (Path(runner.__file__), Path(__file__)):
@@ -211,6 +252,12 @@ class InstalledCalibrationTests(unittest.TestCase):
             return original(command, **kwargs)
         def launch(argv, work, log, env, timeout):
             self.assertEqual(argv[0], str(binary.resolve()))
+            self.assertIn('--output-directory=output', argv)
+            self.assertIn('-v5', argv)
+            self.assertIn('--enable-ramulator', argv)
+            self.assertEqual(env['RAMULATOR2_LIBDIR'], str(library.resolve().parent))
+            self.assertEqual(env['LD_LIBRARY_PATH'].split(os.pathsep)[0], str(library.resolve().parent))
+            self.assertEqual(Path(env['RAMULATOR2_CONFIG']).read_bytes(), self.config.read_bytes())
             (work / 'output').mkdir()
             (work / 'output/bambu_results.xml').write_text(
                 '<results><timing><simulation return_value="0"><run>12</run></simulation></timing></results>')
