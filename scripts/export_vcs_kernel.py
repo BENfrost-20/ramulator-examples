@@ -450,7 +450,10 @@ def finalize_exports(out, p, info, simlib, vcs_bin=None):
         common += 'export PATH=%s:"$PATH"\n' % shlex.quote(str(Path(vcs_bin).expanduser().resolve()))
     body = common
     for script in scripts:
-        body += '(cd %s && bash %s -noclean_files -lib_map_path %s)\n' % (
+        # Vivado setup() dispatches only on $1: noclean_files would skip mappings.
+        # Shared-library cleanup is already disabled in the private script.
+        # Propagate compiler failures through the vendor's vlogan/vhdlan | tee.
+        body += '(cd %s && bash -e -o pipefail %s -lib_map_path %s)\n' % (
             shlex.quote(str(script.parent)), shlex.quote(script.name), shlex.quote(str(simlib)))
     # Merge maps via the same reusable exporter, not a generated ad-hoc Python script.
     body += shlex.quote(sys.executable) + ' ' + shlex.quote(str(Path(__file__).resolve())) + ' --merge-maps ' + shlex.quote(str(out)) + '\n'

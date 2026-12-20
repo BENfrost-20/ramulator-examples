@@ -1,8 +1,11 @@
 """Offline exporter contract tests; no vendor licensing, tools or fake memory."""
 import importlib.util
 import json
+import os
 from pathlib import Path
+import shlex
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -186,6 +189,92 @@ class ExporterTests(unittest.TestCase):
         (out / 'bridge_export/vcs/init.mem').write_text('different\n')
         with self.assertRaises(ValueError):
             exporter.runtime_files([out / 'ip_export', out / 'bridge_export'], out)
+
+    def test_vendor_glbl_mapping_and_compile_failures_all_profiles(self):
+        # Match Vivado 2022.2: setup dispatches on $1, and compile pipes to tee.
+        vendor = '''#!/bin/bash
+sim_lib_dir="vcs_lib"
+setup() {
+  case $1 in
+    -lib_map_path)
+      printf 'xil_defaultlib : %s/xil_defaultlib\\nOTHERS=%s/synopsys_sim.setup\\n' "$sim_lib_dir" "$2" > synopsys_sim.setup
+      ;;
+    -noclean_files) ;;
+  esac
+  if [[ -e $sim_lib_dir ]]; then
+    rm -rf $sim_lib_dir
+  fi
+  mkdir -p "$sim_lib_dir/xil_defaultlib"
+}
+compile() {
+  vlogan -work xil_defaultlib vendor_top.v 2>&1 | tee -a vlogan.log
+  vlogan -work xil_defaultlib glbl.v 2>&1 | tee -a vlogan.log
+}
+run() {
+  setup "$1" "$2"
+  compile
+}
+run "$1" "$2"
+'''
+        bindir = self.root / 'mock-bin'
+        bindir.mkdir()
+        compiler = bindir / 'vlogan'
+        compiler.write_text('#!' + sys.executable + '\n' + '''import json, os, sys
+from pathlib import Path
+args = sys.argv[1:]
+library = args[args.index('-work') + 1]
+mapping = Path('synopsys_sim.setup')
+if not mapping.is_file() or library + ' : ' not in mapping.read_text():
+    sys.exit(17)
+if os.environ.get('FAIL_VENDOR_COMPILE') and 'vendor_top.v' in args:
+    sys.exit(23)
+with open(os.environ['COMPILE_RECORDS'], 'a') as stream:
+    stream.write(json.dumps(dict(library=library, args=args, cwd=os.getcwd())) + '\\n')
+''')
+        compiler.chmod(0o755)
+        for board, memory in (('xcu55c', 'hbm'), ('xcu280', 'hbm'),
+                              ('xcu280', 'ddr'), ('xcu250', 'ddr')):
+            with self.subTest(board=board, memory=memory):
+                out = self.root / (board + '-' + memory)
+                out.mkdir()
+                profile, _ = exporter.load_profile(board, memory)
+                for name in ('ip_export', 'bridge_export'):
+                    folder = out / name / 'vcs'
+                    folder.mkdir(parents=True)
+                    (folder / 'run.sh').write_text(vendor)
+                    (folder / 'glbl.v').write_text('module glbl; endmodule\n')
+                info = exporter.inspect_prepared(self.prepared)
+                exporter.finalize_exports(out, profile, info, self.lib)
+                records = out / 'compile-records.jsonl'
+                env = dict(os.environ, PATH=str(bindir) + os.pathsep + os.environ['PATH'],
+                           COMPILE_RECORDS=str(records))
+                result = subprocess.run(['bash', str(out / 'compile.sh')], env=env,
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout)
+                calls = [json.loads(line) for line in records.read_text().splitlines()]
+                glbl = [call for call in calls if 'glbl.v' in call['args']]
+                self.assertEqual(len(glbl), 2)
+                elaborate = shlex.split((out / 'elaborate.sh').read_text().splitlines()[-1])
+                self.assertIn('xil_defaultlib.glbl', elaborate)
+                self.assertTrue(all(call['library'] == 'xil_defaultlib' for call in calls))
+                mapping = (out / 'synopsys_sim.setup').read_text()
+                self.assertIn('WORK > xil_defaultlib', mapping)
+                self.assertIn('xil_defaultlib : ' + str(out / 'vcs_lib/xil_defaultlib'), mapping)
+                top = 'tb_fpga_kernel_hbm' if memory == 'hbm' else 'sim_tb_top'
+                self.assertEqual([arg for arg in elaborate if arg.startswith('xil_defaultlib.')],
+                                 ['xil_defaultlib.' + top, 'xil_defaultlib.glbl'])
+                if memory == 'hbm':
+                    self.assertIn(str(out / (top + '.sv')), calls[-1]['args'])
+                # The vendor owns sim_tb_top for DDR4; the harness is compiled at root.
+                self.assertIn(str(out / 'fpga_kernel_harness.sv'), calls[-1]['args'])
+                for script in out.rglob('*.sh'):
+                    subprocess.run(['bash', '-n', str(script)], check=True)
+                before = records.read_text()
+                result = subprocess.run(['bash', str(out / 'compile.sh')],
+                                        env=dict(env, FAIL_VENDOR_COMPILE='1'),
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                self.assertEqual(result.returncode, 23, result.stdout)
+                self.assertEqual(records.read_text(), before)
 
     def test_shared_harness_contract(self):
         text = (exporter.TEMPLATES / 'fpga_kernel_harness.sv').read_text()
