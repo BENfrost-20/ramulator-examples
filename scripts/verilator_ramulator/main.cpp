@@ -28,10 +28,10 @@ class Simulation {
     std::unique_ptr<VerilatedVcdC> wave;
 #endif
 public:
-    Simulation(Workload& workload, long double ns, unsigned latency,
+    Simulation(Workload& workload, long double ns, Transport transport,
                std::uint64_t max_cycles, bool trace)
         : timing(configuration(), ns),
-          memory(timing, workload.bytes, Workload::base - 4 * Workload::guards, latency), limit(max_cycles) {
+          memory(timing, workload.bytes, Workload::base - 4 * Workload::guards, transport), limit(max_cycles) {
         std::cout << "Ramulator2 successfully initialized; cycle_fs=" << timing.cycle_fs
                   << " dram_fs=" << timing.dram_fs << '\n';
 #if VM_TRACE
@@ -116,6 +116,9 @@ public:
         return lo | (std::uint64_t(hi) << 32);
     }
     void run(const YAML::Node& config, Workload& workload) {
+        const auto expected_dram=config["expected_dram_period_fs"].as<std::uint64_t>();
+        if(expected_dram && (expected_dram>timing.dram_fs ? expected_dram-timing.dram_fs : timing.dram_fs-expected_dram)>=1000)
+            throw std::runtime_error("Calibration DRAM clock mismatch");
         const auto p = config["parameters"];
         const auto benchmark = config["kernel"].as<std::string>() == "memory_benchmark";
         const auto previous = read(abi::GENERATION);
@@ -164,7 +167,10 @@ int main(int argc, char** argv) {
         Workload workload(benchmark, value("words", 128), value("operations", 128),
                           value("stride", 7), value("seed", 12345), value("mode", 0), value("n", 513));
         Simulation simulation(workload, config["period_ns"].as<long double>(),
-                              config["bridge_latency_cycles"].as<unsigned>(),
+                              Transport{config["delay_fs"]["read_forward"].as<std::uint64_t>(),
+                                        config["delay_fs"]["read_return"].as<std::uint64_t>(),
+                                        config["delay_fs"]["write_forward"].as<std::uint64_t>(),
+                                        config["delay_fs"]["write_return"].as<std::uint64_t>()},
                               config["max_cycles"].as<std::uint64_t>(), config["trace"].as<bool>());
         simulation.run(config, workload);
         return 0;

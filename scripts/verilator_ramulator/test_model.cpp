@@ -9,21 +9,24 @@
 
 struct FakeClock {
     unsigned ticks = 0;
+    std::uint64_t now_fs=0, dram_fs=1;
+    std::vector<std::uint64_t> read_times,write_times;
     bool accept = true;
     std::deque<std::pair<unsigned, std::function<void()>>> callbacks;
     std::vector<std::uint64_t> read_addresses;
     template<class Callback> bool read(std::uint64_t address, int, Callback done) {
         if (!accept) return false;
-        read_addresses.push_back(address);
+        read_addresses.push_back(address); read_times.push_back(now_fs);
         callbacks.push_back({ticks + 2, [done] { int request = 0; done(request); }});
         return true;
     }
-    bool write(std::uint64_t, int) { return accept; }
-    void advance() {
-        ++ticks;
+    bool write(std::uint64_t, int) { if(accept) write_times.push_back(now_fs); return accept; }
+    template<class Service> void advance(Service service) {
+        ++ticks; now_fs=ticks;
         while (!callbacks.empty() && callbacks.front().first <= ticks) {
             auto done = callbacks.front().second; callbacks.pop_front(); done();
         }
+        service();
     }
 };
 struct Bus {
@@ -39,7 +42,7 @@ struct Bus {
 unsigned response_delay(unsigned delay) {
     FakeClock clock;
     std::vector<std::uint8_t> bytes(64, 0x12);
-    AxiMemory<FakeClock> memory(clock, bytes, 4096, delay);
+    AxiMemory<FakeClock> memory(clock, bytes, 4096, Transport{0,delay,0,delay});
     Bus bus;
     memory.drive(bus); bus.m_axi_0_arvalid=1; memory.sample(bus); bus.m_axi_0_arvalid=0;
     unsigned cycles=0;
@@ -50,7 +53,7 @@ unsigned response_delay(unsigned delay) {
 void read_burst(unsigned burst, unsigned len, const std::vector<std::uint64_t>& expected) {
     FakeClock clock;
     std::vector<std::uint8_t> bytes(64, 0x12);
-    AxiMemory<FakeClock> memory(clock, bytes, 4096, 0);
+    AxiMemory<FakeClock> memory(clock, bytes, 4096, Transport{});
     Bus bus;
     bus.m_axi_0_arburst=burst; bus.m_axi_0_arlen=len;
     bus.m_axi_0_araddr=4104;
@@ -69,14 +72,45 @@ void read_burst(unsigned burst, unsigned len, const std::vector<std::uint64_t>& 
     assert(clock.read_addresses==expected);
     assert(memory.axi_reads==1 && memory.dram_reads==len+1 && memory.empty());
 }
+void directional_delays() {
+    assert(Transport::rounded(4,3)==6);
+    for(bool write: {false,true}) {
+        for(unsigned forward: {0u,5u}) for(unsigned back: {0u,7u}) {
+            FakeClock clock;
+            std::vector<std::uint8_t> bytes(64,0xa5);
+            AxiMemory<FakeClock> memory(clock,bytes,4096,write?Transport{0,0,forward,back}:Transport{forward,back,0,0});
+            Bus bus; memory.drive(bus);
+            if(write) { bus.m_axi_0_awvalid=1; bus.m_axi_0_wvalid=1; }
+            else bus.m_axi_0_arvalid=1;
+            memory.sample(bus); bus.m_axi_0_awvalid=0; bus.m_axi_0_wvalid=0; bus.m_axi_0_arvalid=0;
+            unsigned visible=0;
+            for(unsigned tick=1;tick<30;++tick) {
+                memory.advance(); memory.drive(bus);
+                if(write?bus.m_axi_0_bvalid:bus.m_axi_0_rvalid) { visible=tick; break; }
+            }
+            const auto submitted=write?clock.write_times[0]:clock.read_times[0];
+            assert(submitted==std::max(1u,forward));
+            assert(visible==submitted+(write?0:2)+back);
+        }
+    }
+    // AW and W have independent timestamps: later W delays commit independently.
+    FakeClock clock; std::vector<std::uint8_t> bytes(64,0xa5);
+    AxiMemory<FakeClock> memory(clock,bytes,4096,Transport{0,0,5,0});
+    Bus bus; memory.drive(bus); bus.m_axi_0_awvalid=1; memory.sample(bus); bus.m_axi_0_awvalid=0;
+    for(int i=0;i<3;++i) memory.advance();
+    memory.drive(bus); bus.m_axi_0_wvalid=1; memory.sample(bus); bus.m_axi_0_wvalid=0;
+    for(int i=0;i<6;++i) memory.advance();
+    assert(clock.write_times[0]==8);
+}
 int main() {
+    directional_delays();
     assert(response_delay(4)==response_delay(0)+4);
     read_burst(0, 3, {4104,4104,4104,4104});
     read_burst(1, 3, {4104,4108,4112,4116});
     read_burst(2, 3, {4104,4108,4096,4100});
     FakeClock clock;
     std::vector<std::uint8_t> bytes(64,0xa5);
-    AxiMemory<FakeClock> memory(clock,bytes,4096,3);
+    AxiMemory<FakeClock> memory(clock,bytes,4096,Transport{0,3,0,3});
     Bus bus;
     // W precedes AW; requests remain buffered under Ramulator backpressure.
     clock.accept=false;
@@ -94,7 +128,7 @@ int main() {
     assert(bytes[0]==0x78 && bytes[3]==0x12 && bytes[4]==0x01 && bytes[5]==0xa5 && bytes[6]==0xcd);
     memory.sample(bus); memory.advance(); memory.drive(bus); assert(bus.m_axi_0_bvalid);
     bus.m_axi_0_bready=1; memory.sample(bus);
-    assert(memory.empty() && memory.axi_writes==1 && memory.dram_writes==2);
+    assert(memory.empty() && memory.axi_writes==1 && memory.dram_writes==3);
     // Invalid requests fail rather than wrapping into an ideal memory slab.
     bus.m_axi_0_araddr=0; bus.m_axi_0_arvalid=1; memory.drive(bus);
     bool rejected=false;

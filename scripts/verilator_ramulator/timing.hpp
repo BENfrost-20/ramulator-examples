@@ -15,7 +15,7 @@ class Timing {
     std::unique_ptr<Ramulator::IMemorySystem> memory;
     std::uint64_t phase = 0;
 public:
-    std::uint64_t ticks = 0, cycle_fs, dram_fs;
+    std::uint64_t ticks = 0, now_fs = 0, cycle_fs, dram_fs;
     static std::uint64_t fs(long double ns) {
         const auto value = std::round(ns * 1000000.L);
         if (!std::isfinite(value) || value < 1 || value > std::numeric_limits<std::int64_t>::max())
@@ -42,16 +42,19 @@ public:
         if (frontend->get_clock_ratio() != 1 || memory->get_clock_ratio() != 1)
             throw std::runtime_error("Ramulator clock_ratio must be one");
     }
-    void advance() {
+    template<class Service> void advance(Service service) {
         // Bounded integer phase; adding the cycle in chunks avoids overflow.
         auto remaining = cycle_fs;
         while (remaining >= dram_fs - phase) {
-            remaining -= dram_fs - phase;
+            const auto delta = dram_fs - phase;
+            remaining -= delta;
+            now_fs += delta;
             phase = 0;
             ++ticks;
             memory->tick();
+            service(); // Native TB: advance DRAM, collect callbacks, then issue requests.
         }
-        phase += remaining;
+        phase += remaining; now_fs += remaining;
     }
     bool read(std::uint64_t address, int bytes, std::function<void(Ramulator::Request&)> callback) {
         return frontend->receive_external_requests(Ramulator::Request::Type::Read, address, 0,

@@ -16,7 +16,7 @@ from scripts.run_hls import METRICS, write_json, write_table
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = Path(__file__).resolve().parent / 'verilator_ramulator'
 MEASUREMENT = ('Full prepared fpga_kernel RTL; direct 32-bit AXI4 slave backed by Ramulator2; '
-               'no Vitis shell/SmartConnect/CDC unless explicit fixed response delay is requested; '
+               'canonical directional calibrated transport; no Vitis shell or vendor memory RTL; '
                'AR/AW counters observed at accelerator boundary; DRAM counters count accepted beat requests; '
                'writes acknowledge Ramulator enqueue, not physical persistence')
 
@@ -91,8 +91,13 @@ def execute(a, cases, profile):
     ns, prepared_metadata = period(a, cases)
     hashes = {str(Path(p).relative_to(a.prepared)): sha(p) for p in info['sources'] + info.get('headers', [])}
     prefix = Path(os.environ.get('RAMULATOR2_DIR') or '$RAMULATOR2_DIR').expanduser().resolve()
-    plan = dict(mode=a.mode, prepared=str(a.prepared), prepared_rtl_sha256=hashes,
-                period_ns=ns, bridge_latency_cycles=a.bridge_latency_cycles,
+    calibration = a.resolved_calibration
+    provenance = dict(profile_memory=a.profile_memory, yaml_config='ramulator.yaml', yaml_sha256=sha(a.config),
+                      calibration_xml='calibration.xml', calibration_sha256=sha(a.calibration),
+                      calibration_identity=calibration['calibration_identity'], delay_ns=calibration['delay_ns'],
+                      requested_delay_fs=calibration['delay_fs'])
+    plan = dict(provenance, prepared=str(a.prepared), prepared_rtl_sha256=hashes,
+                period_ns=ns,
                 cases=[c['name'] for c in cases], build_reuse='once_per_run',
                 scratch_dir=str(scratch), store_entry=str(entry), yaml=str(a.config),
                 command=build_command(a, info, build, prefix / 'lib/libramulator.so', prefix))
@@ -103,7 +108,8 @@ def execute(a, cases, profile):
     entry.mkdir(parents=True, exist_ok=False)
     write_json(entry / 'plan.json', plan)
     write_json(entry / 'prepared_manifest.json', prepared_metadata)
-    shutil.copyfile(a.config, entry / 'ramulator_config.yaml')
+    shutil.copyfile(a.config, entry / 'ramulator.yaml')
+    shutil.copyfile(a.calibration, entry / 'calibration.xml')
     if a.matrix:
         shutil.copyfile(a.matrix, entry / 'matrix.json')
     rows, receipt, versions, command = [], {}, {}, []
@@ -111,7 +117,7 @@ def execute(a, cases, profile):
     env = os.environ.copy()
     try:
         library, receipt = verify_install(prefix, os.environ.get('RAMULATOR2_LIBDIR'))
-        env = runtime_env(dict(env, RAMULATOR2_CONFIG=str(entry / 'ramulator_config.yaml'),
+        env = runtime_env(dict(env, RAMULATOR2_CONFIG=str(entry / 'ramulator.yaml'),
                                RAMULATOR_OVERRIDE_CHANNELS='0'), library)
         executable = shutil.which('verilator')
         if not executable:
@@ -137,7 +143,8 @@ def execute(a, cases, profile):
         work = scratch / case['name']
         work.mkdir()
         config = dict(kernel=info['kernel'], parameters=case['parameters'], period_ns=ns,
-                      bridge_latency_cycles=a.bridge_latency_cycles, max_cycles=200000000, trace=not a.no_vcd)
+                      delay_fs=calibration['delay_fs'], expected_dram_period_fs=calibration['clocks_period_fs'].get('dram',0),
+                      max_cycles=200000000, trace=not a.no_vcd)
         write_json(work / 'case.json', config)
         write_json(entry / 'cases' / case['name'] / 'case.json', config)
         case_error, result, elapsed = error, {}, 0.0
@@ -151,6 +158,8 @@ def execute(a, cases, profile):
                     raise ValueError('Simulator failed or timed out; see simulation.log')
                 result = json.loads((work / 'result.json').read_text())
                 validate_result(result)
+                from scripts.calibration_profile import resolved_delays
+                result['resolved_delay_cycles_or_fs'] = resolved_delays(calibration, result['dram_period_fs'])
                 shutil.copyfile(work / 'result.json', entry / 'cases' / case['name'] / 'result.json')
                 if not a.no_vcd:
                     wave = work / 'kernel.vcd'
@@ -164,9 +173,10 @@ def execute(a, cases, profile):
             except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 elapsed = time.monotonic() - before
                 case_error = str(exc)
-        extra = dict(result, error=case_error, parameters=case['parameters'], buffer_init=case['buffer_init'],
+        extra = dict(provenance, **result)
+        extra.update(error=case_error, parameters=case['parameters'], buffer_init=case['buffer_init'],
                      ramulator=receipt, verilator=versions, prepared_rtl_sha256=hashes,
-                     bridge_latency_cycles=a.bridge_latency_cycles, measurement=MEASUREMENT,
+                     measurement=MEASUREMENT,
                      timing_method='full_kernel_axi_ramulator', build_reuse='once_per_run',
                      shared_build_time_s=build_time)
         row = dict.fromkeys(METRICS, '')
@@ -181,14 +191,14 @@ def execute(a, cases, profile):
     write_table(entry / 'summary.csv', METRICS, rows)
     git = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, stdout=subprocess.PIPE,
                          stderr=subprocess.DEVNULL, text=True)
-    manifest = dict(sim_run_id=ident, date_utc=now.isoformat(), sim_kind='calibration', mode=a.mode,
+    manifest = dict(sim_run_id=ident, date_utc=now.isoformat(), sim_kind='calibration',
                     board=a.board, memory=a.memory, cases_total=len(rows),
                     cases_passed=sum(r['status'] == 'PASS' for r in rows),
                     code_commit=git.stdout.strip() if git.returncode == 0 else None,
                     prepared_rtl_sha256=hashes, prepared=str(a.prepared), ramulator=receipt,
                     ramulator_rev=receipt.get('revision'), verilator=versions,
-                    verilator_ver=versions.get('version'), bridge_latency_cycles=a.bridge_latency_cycles,
-                    period_ns=ns, yaml_config='ramulator_config.yaml', yaml_sha256=sha(a.config),
+                    verilator_ver=versions.get('version'),
+                    period_ns=ns,
                     matrix_id=cases[0].get('matrix_id'), hw_ref_id=a.hw_ref,
                     build_reuse='once_per_run', timing_method='full_kernel_axi_ramulator',
                     build_command=command, measurement=MEASUREMENT, has_vcd=not a.no_vcd,
@@ -196,6 +206,8 @@ def execute(a, cases, profile):
                     timing=dict(total_time_s=time.monotonic()-started, build_time_s=build_time,
                                 exec_time_s=sum(r['exec_time_s'] for r in rows), jobs=a.jobs,
                                 phases_s={r['case_name']: r['exec_time_s'] for r in rows}))
+    manifest.update(provenance)
+    manifest['resolved_delay_cycles_or_fs'] = {r['case_name']: json.loads(r['extra_json']).get('resolved_delay_cycles_or_fs') for r in rows}
     write_json(entry / 'manifest.json', manifest)
     register = [sys.executable, '-B', str(ROOT / 'scripts/catalog.py'), 'register', str(entry),
                 '--kind', 'sim_runs', '--store', str(a.store)]

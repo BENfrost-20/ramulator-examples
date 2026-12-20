@@ -3,6 +3,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
+# Unit tests isolate machine settings; calibrated profiles are repository-owned.
 export RUNNER_SKIP_ENV=1
 
 

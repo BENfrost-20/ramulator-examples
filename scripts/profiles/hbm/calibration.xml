@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<ramulator_configuration schema_version="1" status="experimental" profile="hbm">
+  <identity board_model="shared-hbm" configuration_id="hbm-native-100939"/>
+  <clocks_hz accelerator="100000000" axi_frontend="100000000"/>
+  <delay_ns read_forward="43.329" read_return="176.649" write_forward="64.438" write_return="82.214"/>
+  <provenance><note>Shared empirical transport calibration from fork/main:validation/native-dram-clock-20261211; bookings 100939; u280-hbm and u55c-hbm. Original reference status: experimental.</note></provenance>
+</ramulator_configuration>

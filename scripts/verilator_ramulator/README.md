@@ -1,70 +1,68 @@
-# Full prepared accelerator + Ramulator2
-
-Run through `scripts/03_run_calibration.sh --mode kernel-verilator --prepared RTL_DIR`.
-The default mode remains `bambu-mdpi`. No Bambu invocation, FPGA synthesis or VCS
-license is required in the new mode. Ramulator headers/library and provenance are
-verified by `tools.ramulator.verify_install` before building. Select an explicit,
-self-contained `--config` for U280 DDR; other targets retain the board defaults.
-
-Example from the repository root:
+# Full prepared accelerator + calibrated Ramulator2
 
 ```bash
-./scripts/03_run_calibration.sh --mode kernel-verilator \
-  --prepared /absolute/path/to/prepared-1/rtl --board xcu280 --memory hbm \
-  --matrix scripts/matrices/calibration_matrix.json \
+./scripts/03_run_calibration.sh --prepared /absolute/path/to/prepared-1/rtl \
+  --board xcu280 --memory hbm --matrix scripts/matrices/calibration_matrix.json \
   --cases memory_benchmark_repeat --no-vcd
 ```
 
-Without `--cases`, a matrix is filtered to the kernel actually implemented by
-the prepared RTL. One Verilator executable is built per invocation and reused
-for all compatible cases. Each case starts a fresh process, RTL reset, buffer
-and Ramulator instance. `--dry-run` performs source/CLI validation without a
-compiler, simulator, Ramulator installation, output directories or registration.
-The shell wrapper and `--detach --session NAME` use the existing environment
-loading and detached launcher.
+This is the only calibration simulation path. `--prepared` is mandatory.
+`--memory` selects one of the two repository-owned profiles in
+[profiles](../profiles/README.md). `--config` and `--calibration` are independent
+explicit overrides; no installed compiler, compiler receipts or simulation
+licenses are required. The exact prepared source bytes are snapshotted without
+rewriting RTL. One C++17 Verilator executable is built per invocation and reused
+for all matrix cases compatible with that RTL. Each case resets RTL, buffer and
+Ramulator in a fresh process. Dry-run validates inputs without vendor tools or
+creating artifacts; detached sessions use the shared environment-safe launcher.
 
-## Measurement contract
+## Timing and transport
 
-- The exact prepared source bytes are snapshotted without rewriting RTL.
-  This includes the wrapper, AXI-Lite control, drain tracker and Bambu core.
-- ABI offsets/status come from `fpga/abi.json`; benchmark offsets come from
-  `fpga.prepare.BENCHMARK_REGISTERS`. Completion requires CORE_DONE and DRAINED,
-  BUSY clear, no ERROR, the expected generation, and empty AXI request queues.
-- Core/drain cycles and benchmark checksum/signature are read over AXI-Lite.
-  The wrapper does **not** export AXI transaction-count registers: AR/AW
-  handshakes are counted at the actual `m_axi_0` boundary, as in VCS.
-- The existing HACC initializer/oracle headers are copied unchanged into the
-  build directory. Input data is little-endian, with 64 constant guard words
-  on each side and base address 4096. The complete buffer, including guards,
-  is checked after draining, independently of the RTL checksum.
-- The AXI slave supports FIXED/INCR/WRAP bursts up to 256 beats, 1/2/4-byte
-  transfers, independent AW/W acceptance, WSTRB, WLAST, IDs, response
-  backpressure and Ramulator queue backpressure. Reserved encodings, unmapped
-  bytes and 4-KiB crossing bursts fail. Responses are ordered; a single read
-  burst is outstanding, while write address/data channels have bounded FIFOs.
-- Read bytes are snapshotted on AR acceptance, then released only after the
-  corresponding Ramulator callback. Writes commit and acknowledge upon
-  Ramulator enqueue, matching MDPI; B is **not** a DRAM persistence fence.
-  DRAM request counters count accepted beat requests, not ACT/RD/WR commands;
-  AXI counters count bursts, so they can differ for multi-beat traffic.
-- Both frontend and memory-system clock ratios are one. Integer femtoseconds
-  track fractional accelerator/DRAM ratios without floating-point phase drift.
-  DRAM tCK is recovered at its original integer-picosecond precision, as in MDPI.
-- `--bridge-latency-cycles N` adds N accelerator cycles to each read-response
-  eligibility time after its callback, and to each B response after final-beat
-  enqueue. The default is **zero**; no shell, SmartConnect, CDC or calibration
-  correction is inferred. This is a fixed response delay, not a fabric model.
-- `dram_ticks` spans the start control transaction through completion/counter
-  readback. Core/drain counters retain the unchanged hardware ABI convention.
-- Missing initialization, zero elapsed DRAM ticks, timeouts, protocol faults,
-  checksum/signature failures and modified guard/output bytes fail the case.
+`native_configuration` passes native lowercase frontend/memory_system YAML
+through, and expands legacy YAML using the pinned library adapter. External
+frontend and clock_ratio=1 are enforced; there is no ideal-memory fallback.
+An integer femtosecond phase keeps accelerator and DRAM clocks synchronized.
 
-The manifest records the build command, exact prepared source hashes, library
-receipt, YAML hash, Verilator version/path/hash, explicit bridge delay, and build
-and execution times. `case_metrics.tsv` uses the existing sim_runs columns;
-additional AXI/checksum/DRAM-tick evidence is in `extra_json`. Per-case
-`build_time_s` references the **same shared build**; use the manifest total,
-not the sum of those repeated references. `--no-vcd` avoids waveform overhead.
+XML schema_version=1 is strict: identity, all four finite nonnegative delay
+attributes, accelerator/AXI frontend clocks, and an identified profile are
+required. Unknown correction elements fail, rather than being ignored.
+Accelerator and AXI frontend periods must match the effective RTL clock. Optional
+DRAM frequency must agree within the source backend's picosecond precision.
 
-`test_model.cpp` is an offline protocol/oracle regression, not a substitute for
-the real-library/real-prepared-RTL smoke. Production code is standard C++17.
+The observed reference semantics are from PandA-bambu `ramulator_config.cpp`
+and `NC_TESTBENCH_IPs.xml`: exact decimal ns are rounded upward to integer fs,
+then upward to DRAM ticks. On each DRAM tick memory advances, callbacks are
+collected, then eligible descriptors issue. AR acceptance starts read-forward;
+AW and W acceptance each start write-forward independently; both must expire.
+All beats of an AR burst share its forward deadline. Read callbacks start
+read-return. Enqueue of the final write beat starts write-return. Responses
+become visible at the subsequent accelerator sampling boundary, remain stable
+under backpressure, and carry the original IDs. There is no extra scalar delay
+or automatic fit to VCS cycles. This is a direct accelerator AXI memory model,
+not the Vitis shell, physical hardware, or encrypted vendor memory simulator.
+
+## Functional and evidence contract
+
+The existing HACC oracle/initializer headers are copied unchanged into the build
+include directory. The byte buffer uses base 4096 and 64 constant guard words on
+each side. Every output byte and guard is checked, in addition to the hardware
+checksum and signature. Core/drain counters are read using the unchanged ABI.
+AXI AR/AW handshakes are counted at the real m_axi_0 boundary: the wrapper does
+not export AXI transaction-count registers.
+
+The bounded 32-bit AXI4 slave supports FIXED/INCR/WRAP bursts, narrow/unaligned
+transfers, independent AW/W, WSTRB/WLAST, response and queue backpressure. Reserved
+encodings, unmapped bytes and 4-KiB crossing bursts fail. WSTRB contiguous runs
+are submitted separately, in order, as in the native reference backend. DRAM
+counters count accepted request fragments, while AXI counters count bursts;
+they are not counts of physical DRAM commands. Writes commit and acknowledge
+Ramulator enqueue plus calibrated return, not physical persistence. Read data
+is retained at Ramulator submission, not after a later conflicting write.
+
+Missing initialization, zero elapsed DRAM ticks, timeouts, protocol faults,
+checksum/signature errors and guard/output mismatches fail the case. VCDs are
+optional. Per-case metrics and manifest retain YAML/XML copies and hashes,
+identity, raw ns, resolved fs/DRAM ticks, exact prepared RTL hashes, library
+receipt, Verilator identity, commands and separate build/execute timing.
+Per-case build_time_s refers to the same shared build: do not sum it over cases.
+The standalone C++ model tests are offline regressions, not real DRAM evidence.
