@@ -229,8 +229,7 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(source, settings.get('FPGA_BAMBU_SOURCE', 'unset'))
 
 
-if __name__ == '__main__':
-    unittest.main()
+
 
 class TmuxTests(BuildTests):
     def test_detach_launches_full_wrapper(self):
@@ -274,3 +273,39 @@ class TmuxTests(BuildTests):
             self.assertEqual(module.main(self.args), 3)
         entry = next((self.root / 'store/builds').iterdir())
         self.assertEqual(json.loads((entry / 'manifest.json').read_text())['status'], 'failed')
+
+class ReportSequenceTests(unittest.TestCase):
+    setUp = BuildTests.setUp
+
+    def test_report_check_between_link_and_bundle_all_targets(self):
+        import shlex
+        profiles = json.loads((ROOT / 'fpga/profiles/boards.json').read_text())
+        profiles['xcu280']['resources'].append('DDR[0]')
+        profile = self.root / 'profiles.json'
+        profile.write_text(json.dumps(profiles))
+        for board, memory in (('xcu55c', 'hbm'), ('xcu280', 'hbm'),
+                              ('xcu280', 'ddr'), ('xcu250', 'ddr')):
+            args = list(self.args)
+            args[1], args[3] = board, memory
+            output = io.StringIO()
+            with mock.patch.dict(os.environ, FPGA_PROFILE=str(profile)), contextlib.redirect_stdout(output):
+                self.assertEqual(module.main(args + ['--dry-run']), 0)
+            commands = [shlex.split(line) for line in output.getvalue().splitlines()
+                        if ' --' in line and not line.startswith('Build environment:')]
+            phases = []
+            for command in commands:
+                if '--stop-after' in command:
+                    phases.append(command[command.index('--stop-after') + 1])
+                elif 'link' in command:
+                    phases.append('link')
+                elif str(ROOT / 'scripts/check_link_reports.py') in command:
+                    phases.append('report-check')
+                    self.assertIn('--period-ns', command)
+                    self.assertEqual(command[command.index('--period-ns') + 1], '10')
+                elif 'bundle' in command:
+                    phases.append('bundle')
+            self.assertEqual(phases, ['generate', 'prepare', 'package', 'link', 'report-check', 'bundle'])
+
+
+if __name__ == '__main__':
+    unittest.main()

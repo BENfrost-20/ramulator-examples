@@ -81,8 +81,7 @@ class CalibrationTests(unittest.TestCase):
             return 0
         work = self.root / 'run'
         work.mkdir()
-        with patch('fpga.run.tool', return_value='bambu'), \
-             patch('fpga.provenance.verify_bambu', return_value={}), \
+        with patch.object(runner, 'simulation_bambu', return_value=('bambu', {})), \
              patch('tools.ramulator.verify_install', return_value=(self.root / 'lib.so', {})), \
              patch('tools.ramulator.runtime_env', side_effect=lambda env, lib: env), \
              patch('tools.execution.launch', side_effect=launch), \
@@ -176,6 +175,67 @@ class CalibrationTests(unittest.TestCase):
                 runner.load_matrix(self.matrix, board, memory)
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             runner.arguments(['--board', 'xcu280', '--memory', 'ddr', '--matrix', str(self.matrix)])
+
+
+
+
+class InstalledCalibrationTests(unittest.TestCase):
+    setUp = CalibrationTests.setUp
+
+    def test_matrix_installed_simulation_without_hardware_receipt(self):
+        import hashlib
+        pin = json.loads((runner.ROOT / 'fpga/toolchain.json').read_text())
+        prefix = self.root / 'bambu'
+        (prefix / 'bin').mkdir(parents=True)
+        binary = prefix / 'bin/bambu'
+        binary.write_text('#!/bin/sh\necho "Version: 2026.11 Revision ' + pin['bambu']['revision'] + '"\n')
+        binary.chmod(0o755)
+        driver = prefix / 'share/panda/libmdpi/mdpi_driver.cpp'
+        driver.parent.mkdir(parents=True)
+        driver.write_text('#include "bambu/legacy_config.h"\n')
+        ram = self.root / 'ramulator'
+        for header in ('base/config.h', 'frontend/i_frontend.h', 'bambu/legacy_config.h'):
+            path = ram / 'include/ramulator' / header
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        (ram / 'lib').mkdir()
+        library = ram / 'lib/libramulator.so'
+        library.write_bytes(b'offline-library')
+        (ram / 'lib/libramulator.so.2').symlink_to(library.name)
+        (ram / 'ramulator-receipt.json').write_text(json.dumps(dict(pin['ramulator2'],
+            library_sha256=hashlib.sha256(library.read_bytes()).hexdigest(), build_evidence='offline fixture')))
+        original = subprocess.run
+        def process(command, **kwargs):
+            if '00_check_env.sh' in str(command):
+                return subprocess.CompletedProcess(command, 0, stdout='{"repo":{"commit":"offline"},"tools":{}}')
+            return original(command, **kwargs)
+        def launch(argv, work, log, env, timeout):
+            self.assertEqual(argv[0], str(binary.resolve()))
+            (work / 'output').mkdir()
+            (work / 'output/bambu_results.xml').write_text(
+                '<results><timing><simulation return_value="0"><run>12</run></simulation></timing></results>')
+            log.write_text('Ramulator2 successfully initialized for interface 0\n'
+                           '[MDPI-MEMORY] DRAM_TICKS=9,READS=0,COMPLETED=0,WRITES=5\n')
+            return 0
+        environment = dict(os.environ, BAMBU_HLS=str(prefix), RAMULATOR2_DIR=str(ram))
+        for key in ('FPGA_TOOLCHAIN_RECEIPT', 'FPGA_BAMBU_SOURCE', 'FPGA_RAMULATOR_RECEIPT', 'RAMULATOR2_LIBDIR'):
+            environment.pop(key, None)
+        with patch.dict(os.environ, environment, clear=True), \
+             patch.object(runner.subprocess, 'run', side_effect=process), \
+             patch('tools.execution.launch', side_effect=launch):
+            for board, memory in (('xcu55c', 'hbm'), ('xcu280', 'hbm'),
+                                  ('xcu280', 'ddr'), ('xcu250', 'ddr')):
+                args = list(self.argv)
+                args[1], args[3] = board, memory
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(runner.main(args + ['--matrix', str(self.matrix), '--no-vcd']), 0)
+        for metrics in (self.root / 'store/sim_runs').glob('*/cases/*/metrics.json'):
+            provenance = json.loads(json.loads(metrics.read_text())['extra_json'])['bambu']
+            self.assertEqual(provenance['binary_sha256'], hashlib.sha256(binary.read_bytes()).hexdigest())
+            self.assertIn('mdpi_sha256', provenance)
+        binary.write_text('#!/bin/sh\necho "Revision deadbee"\n')
+        with patch.dict(os.environ, environment, clear=True), self.assertRaises(ValueError):
+            runner.simulation_bambu()
 
 
 if __name__ == '__main__':

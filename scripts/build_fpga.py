@@ -142,7 +142,19 @@ def execute(a, env, maps, extra, now=None):
         link += ['--memory', mapping]
     link += ['--ila-ac'] if a.ila else ['--ip-cache', env['FPGA_IP_CACHE']]
     bundle = scratch / 'hacc-bundle.tar.gz'
-    commands = [('hls_s', base + ['--stop-after', 'generate']), ('prepare_s', base + ['--resume', '--stop-after', 'prepare']), ('package_s', base + ['--resume', '--stop-after', 'package']), ('link_s', link), ('export_s', run + ['bundle', '--prepared', str(prepared), '--link-dir', str(linked), '--output', str(bundle)])]
+    report_check = [sys.executable, str(ROOT / 'scripts/check_link_reports.py'),
+                    '--link-dir', str(linked), '--period-ns', str(a.period_ns),
+                    '--vivado', env['FPGA_VIVADO'], '--xclbinutil',
+                    env.get('FPGA_XCLBINUTIL') or shutil.which('xclbinutil') or 'xclbinutil']
+    commands = [
+        ('hls_s', base + ['--stop-after', 'generate']),
+        ('prepare_s', base + ['--resume', '--stop-after', 'prepare']),
+        ('package_s', base + ['--resume', '--stop-after', 'package']),
+        ('link_s', link),
+        ('report_check_s', report_check),
+        ('export_s', run + ['bundle', '--prepared', str(prepared),
+                            '--link-dir', str(linked), '--output', str(bundle)]),
+    ]
     if a.dry_run:
         print('Scratch: ' + str(scratch) + '\nStore entry: ' + str(entry))
         print('Build environment: ' + json.dumps({k: v for k, v in env.items() if k.startswith('FPGA_')}, sort_keys=True))

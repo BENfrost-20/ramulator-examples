@@ -104,6 +104,12 @@ class ExporterTests(unittest.TestCase):
             self.assertNotIn('2024.2', script)
             self.assertIn('open_example_project', script)
             self.assertIn('CONFIG.NUM_SI 2', script)
+            self.assertNotIn('-of_objects [get_filesets sim_1]', script)
+            self.assertIn('set_property top kernel_bridge_wrapper [get_filesets sim_1]', script)
+            self.assertIn('set_property top sim_tb_top [get_filesets sim_1]', script)
+            self.assertIn('assign_bd_address -offset 0x00000000 -range $aperture', script)
+            self.assertIn('foreach master {S_DUT S_LOAD}', script)
+            self.assertIn('-type clk -freq_hz $freq', script)
             for key, value in profile['memory_ip']['config'].items():
                 self.assertIn('{%s} {%s}' % (key, value), script)
             self.assertEqual(result['profile_sha256'], exporter.digest(path))

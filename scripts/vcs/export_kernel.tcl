@@ -23,7 +23,7 @@ if {$backend eq "ddr4"} {
   set_property target_simulator VCS [current_project]
   set_property top sim_tb_top [get_filesets sim_1]
   update_compile_order -fileset sim_1
-  export_simulation -simulator vcs -of_objects [get_filesets sim_1] -directory $out/ip_export -lib_map_path $libraries -force
+  export_simulation -simulator vcs -directory $out/ip_export -lib_map_path $libraries -force
 } else {
   export_simulation -simulator vcs -of_objects $ip -directory $out/ip_export -lib_map_path $libraries -force
 }
@@ -44,20 +44,25 @@ foreach {label pin mode protocol width addr ident} [list \
   connect_bd_intf_net $port [get_bd_intf_pins fabric/$pin]
 }
 foreach {label freq bus pin} [list kernel_clk $kernel_hz S_DUT:S_LOAD aclk memory_clk $memory_hz M_MEM aclk1] {
-  set port [create_bd_port -dir I -type clk $label]
+  set port [create_bd_port -dir I -type clk -freq_hz $freq $label]
   set_property -dict [list CONFIG.FREQ_HZ $freq CONFIG.ASSOCIATED_BUSIF $bus CONFIG.ASSOCIATED_RESET resetn] $port
   connect_bd_net $port [get_bd_pins fabric/$pin]
 }
 set reset [create_bd_port -dir I -type rst resetn]
 set_property CONFIG.POLARITY ACTIVE_LOW $reset
 connect_bd_net $reset [get_bd_pins fabric/aresetn]
-assign_bd_address
+# Cover the full native aperture, including the low-address benchmark guards.
+set aperture [expr {1 << $native_addr}]
+foreach master {S_DUT S_LOAD} {
+  assign_bd_address -offset 0x00000000 -range $aperture -target_address_space [get_bd_addr_spaces $master] [get_bd_addr_segs M_MEM/Reg] -force
+}
 validate_bd_design
 save_bd_design
 set bd [get_files */kernel_bridge.bd]
 generate_target simulation $bd
 set wrapper [make_wrapper -files $bd -top]
 add_files $wrapper
+set_property top kernel_bridge_wrapper [get_filesets sim_1]
 update_compile_order -fileset sim_1
-export_simulation -simulator vcs -of_objects [get_filesets sim_1] -directory $out/bridge_export -lib_map_path $libraries -force
+export_simulation -simulator vcs -directory $out/bridge_export -lib_map_path $libraries -force
 close_project

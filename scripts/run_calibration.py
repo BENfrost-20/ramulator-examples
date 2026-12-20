@@ -226,12 +226,34 @@ def benchmark_values(params):
                 data='{' + ','.join(map(str, data)) + '}')
 
 
+def simulation_bambu():
+    """Verify the simulation pin and fingerprint the installed binary and MDPI."""
+    from tools.golden import tool_identity
+    from tools.ramulator import require_mdpi_driver
+    prefix = os.environ.get('BAMBU_HLS')
+    binary = str(Path(prefix) / 'bin/bambu') if prefix else shutil.which('bambu')
+    if not binary:
+        raise ValueError('Set BAMBU_HLS or install the pinned Bambu in PATH')
+    binary = str(Path(binary).resolve())
+    result = subprocess.run([binary, '--version'], stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, timeout=20)
+    identity = tool_identity(binary, dict(exit_code=result.returncode, output=result.stdout))
+    pin = json.loads((ROOT / 'fpga/toolchain.json').read_text())['bambu']
+    revision = identity['commit'] if identity else ''
+    if not re.fullmatch('[0-9a-f]{7,40}', revision) or not pin['revision'].startswith(revision):
+        raise ValueError('Bambu simulation revision does not match the pinned Ferrandi revision')
+    if pin.get('binary_sha256') and pin['binary_sha256'] != identity['binary_sha256']:
+        raise ValueError('Bambu simulation binary SHA256 does not match pin')
+    require_mdpi_driver(prefix or Path(binary).parent.parent)
+    return binary, dict(identity, binary=binary, revision=pin['revision'],
+                        repository=pin['repository'], version=result.stdout,
+                        evidence='pinned simulation banner and installed binary/MDPI hashes')
+
+
 def run_case(case, a, profile, work, config):
     from tools.execution import stage_case, launch, measure
     from tools.ramulator import runtime_env, verify_install
-    from fpga.run import tool
-    from fpga.provenance import verify_bambu
-    bambu_receipt = verify_bambu(tool('bambu'), require_ramulator=True)
+    bambu, bambu_receipt = simulation_bambu()
     library, receipt = verify_install(Path(os.environ['RAMULATOR2_DIR']), os.environ.get('RAMULATOR2_LIBDIR'))
     snapshot = work / 'snapshot'
     snapshot.mkdir()
@@ -265,7 +287,7 @@ def run_case(case, a, profile, work, config):
     c['clock_period_ns'] = a.period_ns or c.get('clock_period_ns', profile['default_clock_ns'])
     previous = os.environ.pop('CLOCK_PERIOD_NS', None)
     try:
-        argv, yaml = stage_case(c, snapshot, config, tool('bambu'), profile)
+        argv, yaml = stage_case(c, snapshot, config, bambu, profile)
     finally:
         if previous is not None:
             os.environ['CLOCK_PERIOD_NS'] = previous
