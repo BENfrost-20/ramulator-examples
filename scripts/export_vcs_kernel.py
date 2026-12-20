@@ -211,6 +211,8 @@ def signal_width(name, data=32, addr=64, ident=1, protocol='AXI4'):
         return ident
     if name.endswith('len'):
         return 4 if protocol == 'AXI3' else 8
+    if name in ('arlock', 'awlock'):
+        return 2 if protocol == 'AXI3' else 1
     if name in ('wdata', 'rdata'):
         return data
     if name == 'wstrb':
@@ -238,18 +240,19 @@ def system_wiring(p, info, memory_clock='memory_clk', memory_reset='resetn', rea
     names = [name for name in AXI if name not in ('aruser', 'awuser', 'wuser', 'arregion', 'awregion')]
     lines = ['vcs_axi #(.ID_WIDTH(%d)) s_dut();' % info['axi_id_width'],
              'vcs_axi #(.ID_WIDTH(%d)) s_load();' % info['axi_id_width'],
-             'vcs_axi #(.DATA_WIDTH(%d),.ADDR_WIDTH(%d),.ID_WIDTH(%d),.LEN_WIDTH(%d)) m();' % (
-                 ip['axi_data_width'], ip['axi_addr_width'], ip['axi_id_width'], 4 if ip['axi_protocol'] == 'AXI3' else 8),
+             'vcs_axi #(.DATA_WIDTH(%d),.ADDR_WIDTH(%d),.ID_WIDTH(%d),.LEN_WIDTH(%d),.LOCK_WIDTH(%d)) m();' % (
+                 ip['axi_data_width'], ip['axi_addr_width'], ip['axi_id_width'],
+                 signal_width('arlen', protocol=ip['axi_protocol']), signal_width('arlock', protocol=ip['axi_protocol'])),
              'fpga_kernel_harness #(.AXI_ID_WIDTH(%d),.COMPILED_BENCHMARK(%d),.BASE_ADDR(64\'d%d),.GUARD_WORDS(%d)) harness(' % (
                  info['axi_id_width'], info['kernel'] == 'memory_benchmark', p['address_map']['kernel_base_addr'], p['address_map']['guard_words']),
              '.kernel_clk(kernel_clk),.resetn(resetn),.ready(%s),.dut_axi(s_dut),.load_axi(s_load));' % ready,
              'kernel_bridge_wrapper bridge(.kernel_clk(kernel_clk),.memory_clk(%s),.resetn(resetn),' % memory_clock]
     for label, bundle in [('S_DUT_', 's_dut'), ('S_LOAD_', 's_load'), ('M_MEM_', 'm')]:
-        lines.append(connection_list(label, bundle, names) + ',')
-    # AXI3 WID is emitted by the BD wrapper only for AXI3 interfaces.
-    if ip['axi_protocol'] == 'AXI3':
-        lines.append('.M_MEM_wid(m.wid),')
+        # SmartConnect handles slave IDs internally and emits an ID-less master.
+        selected = [name for name in names if label != 'M_MEM_' or name not in ('arid', 'awid', 'rid', 'bid')]
+        lines.append(connection_list(label, bundle, selected) + ',')
     lines[-1] = lines[-1].rstrip(',') + ');'
+    lines += ["assign m.arid='0;", "assign m.awid='0;"]
     lines.append('always @(posedge kernel_clk) if(resetn) begin')
     for bundle in ('s_dut', 's_load'):
         for channel in ('aw', 'ar'):
@@ -408,7 +411,8 @@ def preserve_libraries(text, library_dir):
                       r'\s*\(\)\s*\{)[^\n]*\n.*?^\s*\}',
                       lambda m: m[1] + '\n  : # compile-only export\n}', text)
         text = re.sub(r'(?m)^(\s*)' + phase + r'\s*;?\s*$', r'\1: # compile-only export', text)
-    text = re.sub(r'(?m)^(\s*)(vlogan|vhdlan|vcs)\s+', r'\1\2 -full64 -licqueue ', text)
+    text = re.sub(r'(?m)^(\s*)(vlogan|vhdlan)\s+', r'\1\2 -full64 ', text)
+    text = re.sub(r'(?m)^(\s*)vcs\s+', r'\1vcs -full64 -licqueue ', text)
     if re.search(r'(?m)^\s*rm\s+.*\$\{?sim_lib_dir', text):
         raise ValueError('Unrecognized vendor library cleanup')
     return text
@@ -460,7 +464,7 @@ def finalize_exports(out, p, info, simlib, vcs_bin=None):
     sources = [out / 'axi_bus.sv'] + [Path(path) for path in info['sources']] + [out / 'fpga_kernel_harness.sv']
     sources.append(out / ('tb_fpga_kernel_hbm.sv' if p['memory_ip']['backend'] == 'hbm' else 'ddr4_kernel_wrapper.sv'))
     includes = sorted({str(out)} | {str(Path(path).parent) for path in info['sources'] + info.get('headers', [])})
-    body += 'vlogan -full64 -licqueue -sverilog -work xil_defaultlib %s %s\n' % (
+    body += 'vlogan -full64 -sverilog -work xil_defaultlib %s %s\n' % (
         ' '.join(shlex.quote('+incdir+' + path) for path in includes),
         ' '.join(shlex.quote(str(path)) for path in sources))
     (out / 'compile.sh').write_text(body)

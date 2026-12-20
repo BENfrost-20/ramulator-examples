@@ -36,7 +36,7 @@ set_property -dict [list CONFIG.NUM_SI 2 CONFIG.NUM_MI 1 CONFIG.NUM_CLKS 2] $bri
 foreach {label pin mode protocol width addr ident} [list \
   S_DUT S00_AXI Slave AXI4 $slave_width $slave_addr $kernel_id \
   S_LOAD S01_AXI Slave AXI4 $slave_width $slave_addr $kernel_id \
-  M_MEM M00_AXI Master $native_protocol $native_width $native_addr $native_id] {
+  M_MEM M00_AXI Master $native_protocol $native_width $native_addr 0] {
   set port [create_bd_intf_port -mode $mode -vlnv xilinx.com:interface:aximm_rtl:1.0 $label]
   set_property -dict [list CONFIG.PROTOCOL $protocol CONFIG.DATA_WIDTH $width CONFIG.ADDR_WIDTH $addr CONFIG.ID_WIDTH $ident \
     CONFIG.HAS_BURST 1 CONFIG.HAS_LOCK 1 CONFIG.HAS_CACHE 1 CONFIG.HAS_PROT 1 CONFIG.HAS_QOS 1 CONFIG.HAS_REGION 0 \

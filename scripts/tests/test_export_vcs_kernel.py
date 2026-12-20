@@ -121,6 +121,15 @@ class ExporterTests(unittest.TestCase):
             self.assertNotIn('@@', backend)
             self.assertIn('s_dut', backend)
             self.assertIn('s_load', backend)
+            for name in ('arid', 'awid', 'rid', 'bid', 'wid'):
+                self.assertNotIn('.M_MEM_' + name + '(', backend)
+            self.assertIn("assign m.arid='0;", backend)
+            self.assertIn("assign m.awid='0;", backend)
+            self.assertIn('.LOCK_WIDTH(%d)' % (2 if memory == 'hbm' else 1), backend)
+            if memory == 'hbm':
+                self.assertEqual(profile['memory_ip']['axi_addr_width'], 33)
+                self.assertIn('m.araddr[32:5]', backend)
+            self.assertIn('M_MEM M00_AXI Master $native_protocol $native_width $native_addr 0', script)
             self.assertIn("3'd%d" % profile['memory_ip']['axi_size_code'], backend)
             if memory == 'hbm':
                 self.assertIn('apb_complete_0', backend)
@@ -179,7 +188,8 @@ class ExporterTests(unittest.TestCase):
         private = (out / 'ip_export/vcs/compile-private.sh').read_text()
         self.assertNotIn('rm -rf', private)
         self.assertIn('then\n  : # Shared private library tree retained\nfi', private)
-        self.assertIn('vlogan -full64 -licqueue', private)
+        self.assertIn('vlogan -full64 ', private)
+        self.assertNotIn('vlogan -full64 -licqueue', private)
         self.assertIn('-full64', (out / 'compile.sh').read_text())
         self.assertIn('-licqueue', (out / 'elaborate.sh').read_text())
         self.assertIn('"$@"', (out / 'simulate.sh').read_text())
@@ -299,6 +309,14 @@ with open(os.environ['COMPILE_RECORDS'], 'a') as stream:
         script.write_text(exporter.preserve_libraries(source, self.root / 'vcs_lib'))
         result = subprocess.check_output(['bash', str(script), '+CASE_NAME=test'], universal_newlines=True)
         self.assertEqual(result.strip(), 'compile')
+
+    def test_analysis_options_and_axi_lock_width(self):
+        source = 'sim_lib_dir="vcs_lib"\nvhdlan -work xil_defaultlib reset.vhd\nvlogan -work xil_defaultlib glbl.v\n'
+        private = exporter.preserve_libraries(source, self.root / 'libraries')
+        self.assertIn('vhdlan -full64 -work', private)
+        self.assertNotIn('-licqueue', private)
+        self.assertEqual(exporter.signal_width('arlock', protocol='AXI3'), 2)
+        self.assertEqual(exporter.signal_width('awlock', protocol='AXI4'), 1)
 
 
 if __name__ == '__main__':

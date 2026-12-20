@@ -4,7 +4,7 @@
   "clocks": {"kernel_mhz": 100, "kernel_period_ps": 10000, "ref_mhz": 100, "ref_period_ps": 10000, "memory_mhz": 450, "memory_period_ps": 2222},
   "memory_ip": {
     "backend": "hbm", "vlnv": "xilinx.com:ip:hbm:1.0", "component_name": "hbm_0", "use_example_project": false,
-    "axi_protocol": "AXI3", "axi_data_width": 256, "axi_addr_width": 34, "axi_id_width": 6, "beat_align_bytes": 32, "axi_size_code": 5,
+    "axi_protocol": "AXI3", "axi_data_width": 256, "axi_addr_width": 33, "axi_id_width": 6, "beat_align_bytes": 32, "axi_size_code": 5,
     "config": {
       "CONFIG.USER_HBM_STACK": "1", "CONFIG.USER_HBM_DENSITY": "8GB", "CONFIG.USER_SINGLE_STACK_SELECTION": "LEFT",
       "CONFIG.USER_CTRL_PHY_MODE": "Controller_and_Physical_Layer", "CONFIG.USER_EN_PHY_ONLY": "FALSE", "CONFIG.USER_INIT_BYPASS": "FALSE",
@@ -20,6 +20,6 @@
       "CONFIG.USER_SAXI_29": "false", "CONFIG.USER_SAXI_30": "false", "CONFIG.USER_SAXI_31": "false"
     }
   },
-  "smartconnect": {"vlnv": "xilinx.com:ip:smartconnect:1.0", "slave_data_width": 32, "slave_addr_width": 64, "master_data_width": 256, "master_addr_width": 34, "master_protocol": "AXI3", "memory_clock_hz": 450000000},
+  "smartconnect": {"vlnv": "xilinx.com:ip:smartconnect:1.0", "slave_data_width": 32, "slave_addr_width": 64, "master_data_width": 256, "master_addr_width": 33, "master_protocol": "AXI3", "memory_clock_hz": 450000000},
   "address_map": {"kernel_base_addr": 4096, "memory_base_addr": 4096, "guard_words": 64, "adaptation_note": "Identical low physical addresses; SmartConnect steers narrow words, backend aligns full 32-byte native beats."}
 }
