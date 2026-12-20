@@ -218,6 +218,8 @@ def cards(tool, device=None):
             def flatten(value):
                 if isinstance(value, dict):
                     for k, v in value.items():
+                        if k.lower() == 'interface_uuids' and isinstance(v, list):
+                            flat[k.lower()] = next((item for item in v if isinstance(item, str) and item), '')
                         if not isinstance(v, (dict, list)):
                             flat[k.lower()] = v
                         flatten(v)
@@ -241,7 +243,10 @@ def cards(tool, device=None):
 
 def select(tool, metadata, explicit=None):
     available = cards(tool)
-    matches = [c for c in available if all(c[k] == metadata[k] for k in ('platform_shell', 'interface_uuid')) and (not explicit or c['bdf'] == explicit.lower())]
+    # XRT 2.16 user-PF reports may omit the interface UUID on 2RP base shells.
+    matches = [c for c in available if c['platform_shell'] == metadata['platform_shell']
+               and (not c['interface_uuid'] or c['interface_uuid'] == metadata['interface_uuid'])
+               and (not explicit or c['bdf'] == explicit.lower())]
     if len(matches) != 1:
         raise ValueError('Expected unique matching card; available cards: ' + json.dumps(available))
     return matches[0]
@@ -254,7 +259,7 @@ def reset(tool, bdf):
     call([tool, 'reset', '-d', bdf, force])
     for attempt in range(30):
         try:
-            if any(c['bdf'] == bdf and c['status'] in ('ready', 'online', 'normal') for c in cards(tool)):
+            if any(c['bdf'] == bdf and c['status'] in ('ready', 'online', 'normal', 'healthy') for c in cards(tool)):
                 return time.monotonic() - start
         except (ValueError, subprocess.CalledProcessError):
             pass

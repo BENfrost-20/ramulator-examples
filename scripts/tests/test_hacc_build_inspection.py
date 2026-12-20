@@ -37,6 +37,72 @@ class PortableBuildTests(unittest.TestCase):
                                'inspect-build', str(self.build)], env=self.env,
                               text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
+    def xrt216(self, interface_uuids=None, duplicate=False):
+        shell = 'xilinx_u280_gen3x16_xdma_base_1'
+        devices = []
+        for bdf, vbnv in [('0000:65:00.1', 'xilinx_u250_gen3x16_xdma_base_1'),
+                          ('0000:af:00.1', shell)]:
+            region = dict(vbnv=vbnv, logic_uuid='283BAB8F-1234')
+            if interface_uuids is not None:
+                region['interface_uuids'] = interface_uuids
+            devices.append(dict(bdf=bdf, device_status='HEALTHY',
+                                platforms=[dict(static_region=region)]))
+        if duplicate:
+            devices.append(dict(devices[1], bdf='0000:bf:00.1'))
+        fixture = self.root / 'xrt216.json'
+        fixture.write_text(json.dumps(dict(devices=devices)))
+        tool = self.bin / 'xbutil'
+        tool.write_text('#!' + sys.executable + '\n' +
+                        'import json, sys\nfrom pathlib import Path\n' +
+                        'args = sys.argv[1:]\n' +
+                        'if "--version" in args: print("XRT 2.16.204")\n' +
+                        'elif "reset" in args: print("--force")\n' +
+                        'else:\n' +
+                        '    data = json.loads(Path(' + repr(str(fixture)) + ').read_text())\n' +
+                        '    if "-d" in args:\n' +
+                        '        data["devices"] = [d for d in data["devices"] if d["bdf"] == args[args.index("-d") + 1]]\n' +
+                        '    print(json.dumps(data))\n')
+        tool.chmod(0o755)
+        metadata = dict(self.metadata, platform_shell=shell, interface_uuid='abcd1234')
+        (self.build / 'manifest.json').write_text(json.dumps(metadata))
+
+    def node(self, *args):
+        return subprocess.run(['/bin/bash', str(ROOT / 'scripts/hacc_node_runner.sh')] + list(args),
+                              env=self.env, text=True, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, timeout=10)
+
+    def test_xrt216_select_unique_shell_without_interface_uuid(self):
+        self.xrt216()
+        inventory = self.node('inventory')
+        self.assertEqual(inventory.returncode, 0, inventory.stderr)
+        cards = json.loads(inventory.stdout)['cards']
+        self.assertEqual([c['interface_uuid'] for c in cards], ['', ''])
+        self.assertEqual([c['status'] for c in cards], ['healthy', 'healthy'])
+        result = self.node('select-bdf', str(self.build))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), '0000:af:00.1')
+        self.assertNotEqual(self.node('select-bdf', str(self.build), '--bdf', '0000:65:00.1').returncode, 0)
+        self.xrt216(duplicate=True)
+        self.assertNotEqual(self.node('select-bdf', str(self.build)).returncode, 0)
+        result = self.node('select-bdf', str(self.build), '--bdf', '0000:af:00.1')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_xrt216_interface_uuid_list_and_mismatch(self):
+        self.xrt216(interface_uuids=['', 'ABCD-1234', 'other'])
+        result = self.node('select-bdf', str(self.build))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), '0000:af:00.1')
+        self.xrt216(interface_uuids=['', 'mismatched', 'abcd1234'])
+        result = self.node('select-bdf', str(self.build))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Expected unique matching card', result.stderr)
+
+    def test_xrt216_reset_accepts_healthy(self):
+        self.xrt216()
+        result = self.node('reset', '--bdf', '0000:af:00.1')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertGreaterEqual(json.loads(result.stdout)['reset_s'], 0)
+
     def bundle(self, manifest=None, report=True):
         with tarfile.open(self.build / 'hacc-bundle.tar.gz', 'w:gz') as archive:
             files = {'manifest.json': json.dumps(manifest or self.metadata), 'fpga_kernel.xclbin': 'offline'}

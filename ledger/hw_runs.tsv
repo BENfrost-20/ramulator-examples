@@ -1,1 +1,2 @@
 hw_run_id	date_utc	build_id	board	memory	hacc_node	booking_id	run_kind	has_vcd	cases_passed	cases_total	local_state	artifacts_count	store_rel_path	notes	total_time_s	exec_time_s
+20261220_202608_xcu280_hbm_hw-run-383207-u280-hbm-7modes	2026-12-20T20:26:08.383207+00:00	20261220_201359_461270_xcu280_hbm_memory_benchmark-u280-hbm-promoted	xcu280	hbm	hacc-legacy-01.inf.ethz.ch	101800	run	0	0	7	local	6	hw_runs/20261220_202608_xcu280_hbm_hw-run-383207-u280-hbm-7modes		11.839928375	0.0
