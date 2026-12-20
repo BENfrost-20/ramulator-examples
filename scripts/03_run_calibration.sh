@@ -10,4 +10,5 @@ if [[ "${RUNNER_SKIP_ENV:-0}" != 1 && -f "$ROOT/env.sh" ]]; then
 fi
 
 
+# Both bambu-mdpi (default) and kernel-verilator share environment and detach handling.
 exec python3 -B "$ROOT/scripts/run_calibration.py" "$@"

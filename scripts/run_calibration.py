@@ -29,6 +29,10 @@ def arguments(argv=None):
         'Build/exec times are null when Bambu exposes only combined elapsed time.')
     p.add_argument('--board', required=True, choices=['xcu250', 'xcu280', 'xcu55c'])
     p.add_argument('--memory', required=True, choices=['hbm', 'ddr'])
+    p.add_argument('--mode', choices=['bambu-mdpi', 'kernel-verilator'], default='bambu-mdpi')
+    p.add_argument('--prepared', type=Path, help='Exact prepared full-accelerator RTL directory')
+    p.add_argument('--bridge-latency-cycles', type=int, default=0,
+                   help='Explicit additional AXI response delay; kernel-verilator only')
     p.add_argument('--cases')
     inputs = p.add_mutually_exclusive_group()
     inputs.add_argument('--case-file', type=Path)
@@ -48,6 +52,22 @@ def arguments(argv=None):
     p.add_argument("--detach", action="store_true")
     p.add_argument("--session")
     a = p.parse_args(argv)
+    if a.bridge_latency_cycles < 0:
+        p.error('--bridge-latency-cycles must be non-negative')
+    if a.mode == 'bambu-mdpi' and (a.prepared or a.bridge_latency_cycles):
+        p.error('--prepared/--bridge-latency-cycles require --mode kernel-verilator')
+    prepared_info = None
+    if a.mode == 'kernel-verilator':
+        if not a.prepared or a.case_file:
+            p.error('kernel-verilator requires --prepared and does not accept --case-file')
+        from scripts.export_vcs_kernel import inspect_prepared
+        try:
+            a.prepared = a.prepared.expanduser().resolve()
+            prepared_info = inspect_prepared(a.prepared)
+        except (OSError, ValueError) as exc:
+            p.error('Invalid prepared RTL: ' + str(exc))
+        if not a.matrix:
+            a.matrix = ROOT / 'scripts/matrices/calibration_matrix.json'
     boards = {b['name']: b for b in json.loads((ROOT / 'boards.json').read_text())}
     if a.board not in boards or (a.board, a.memory) in [('xcu55c', 'ddr'), ('xcu250', 'hbm')]:
         p.error('Unsupported board/memory combination')
@@ -98,6 +118,11 @@ def arguments(argv=None):
         if len(set(wanted)) != len(wanted) or any(n not in names for n in wanted):
             p.error('Unknown or duplicate --cases')
         cases = [c for c in cases if c['name'] in wanted]
+    if prepared_info:
+        compatible = [c for c in cases if c.get('kernel') == prepared_info['kernel']]
+        if not compatible or (a.cases and len(compatible) != len(cases)):
+            p.error('Selected cases do not match prepared RTL kernel')
+        cases = compatible
     for field in ('store', 'work_root'):
         path = getattr(a, field).expanduser().resolve()
         if path == ROOT or ROOT in path.parents:
@@ -328,6 +353,9 @@ def run_case(case, a, profile, work, config):
 
 
 def execute(a, cases, profile):
+    if a.mode == 'kernel-verilator':
+        from scripts.kernel_verilator import execute as execute_kernel
+        return execute_kernel(a, cases, profile)
     started = time.perf_counter()
     now = datetime.now(timezone.utc)
     identity = '{}_{}_{}_cal{}'.format(now.strftime('%Y%m%d_%H%M%S'), a.board, a.memory, '-' + a.tag if a.tag else '')
@@ -404,7 +432,7 @@ def main(argv=None):
         a = parsed[0]
         if a.detach and not a.dry_run:
             sys.path.insert(0, str(ROOT / 'scripts'))
-            from detached import launch
+            from scripts.detached import launch
             return launch(ROOT, '03_run_calibration.sh', argv, a.work_root,
                           a.session or 'run_calibration-' + str(os.getpid()))
         return execute(*parsed)
