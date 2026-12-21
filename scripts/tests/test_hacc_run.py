@@ -65,6 +65,11 @@ elif 'examine' in sys.argv: print(os.environ['CARDS'])
         self.assertEqual(self.node('select-bdf', str(self.build)).returncode, 0)
 
     def test_reset_and_no_reset_receipts(self):
+        manifest = self.build / 'manifest.json'
+        info = json.loads(manifest.read_text())
+        info['ila_variant'] = info['board'][2:] + '-hbm-single-suite'
+        info['tool_release'] = '2022.2'
+        manifest.write_text(json.dumps(info))
         self.mock('flock', 'pass\n')
         self.cards()
         self.mock('host', 'pass\n')

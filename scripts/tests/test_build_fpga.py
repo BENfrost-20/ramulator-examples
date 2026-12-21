@@ -77,7 +77,7 @@ class BuildTests(unittest.TestCase):
             (payload / 'build.py').write_text('# portable host builder\n')
             (payload / 'oracle').mkdir()
             (payload / 'oracle/case.hpp').write_text('// oracle\n')
-            if any('--ila-ac' in cmd for cmd in self.commands):
+            if any('--ila-single' in cmd for cmd in self.commands):
                 (payload / 'fpga_kernel.ltx').write_text('probes')
             with tarfile.open(command[command.index('--output') + 1], 'w:gz') as archive:
                 for file in payload.iterdir():
@@ -136,6 +136,23 @@ class BuildTests(unittest.TestCase):
             code = module.main(self.args + list(extra))
         entry = next((self.root / 'store/builds').iterdir())
         return code, entry, json.loads((entry / 'manifest.json').read_text())
+
+    def test_single_ila_link_all_targets_without_ip_cache(self):
+        for board, memory in [('xcu280', 'hbm'), ('xcu55c', 'hbm'),
+                              ('xcu280', 'ddr'), ('xcu250', 'ddr')]:
+            args = list(self.args) + ['--ila', '--dry-run']
+            args[args.index('--board') + 1] = board
+            args[args.index('--memory') + 1] = memory
+            profile = ROOT / 'fpga/profiles' / ('boards-u280-ddr.json'
+                if (board, memory) == ('xcu280', 'ddr') else 'boards.json')
+            output = io.StringIO()
+            with mock.patch.dict(os.environ, FPGA_PROFILE=str(profile)), \
+                    mock.patch.object(module.subprocess, 'run', side_effect=AssertionError('No tools')), \
+                    contextlib.redirect_stdout(output):
+                self.assertEqual(module.main(args), 0)
+            link, = [line for line in output.getvalue().splitlines() if 'run.py link ' in line]
+            self.assertIn('--ila-single', link)
+            self.assertNotIn('--ip-cache', link)
 
     def test_base_and_ila_catalog_and_hacc(self):
         ledger_before = {p: p.read_bytes() for p in (ROOT / 'ledger').glob('*.tsv')}

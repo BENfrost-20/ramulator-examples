@@ -87,6 +87,9 @@ def build(path):
         result['kernel'] = kernel
     if data.get('tool_release'):
         result['tool_release'] = data['tool_release']
+    for key in ('ila_variant', 'capture_protocol'):
+        if key in data:
+            result[key] = data[key]
     return result
 
 
@@ -276,6 +279,11 @@ p.add_argument('--out')
 p.add_argument('--action', choices=['run', 'trace', 'ila'])
 p.add_argument('--no-reset', action='store_true')
 p.add_argument('--extra-args', default='')
+p.add_argument('--cases', default='repeat,chase,stride,word-write,byte-write,mixed,read4')
+p.add_argument('--vivado-bin')
+p.add_argument('--hw-server')
+p.add_argument('--hw-device')
+p.add_argument('--xvc-device')
 p.add_argument('--matrix-json', help='Validated, kernel-selected matrix plan from the local runner')
 a = p.parse_args()
 try:
@@ -303,7 +311,18 @@ try:
         receipt = dict(hostname=socket.gethostname(), xrt_tool=tool, xrt_version=version, action=a.action, reset_performed=False, reset_s=0, exec_s=0, exit_code=1)
         exec_start = None
         try:
+            if a.action == 'ila':
+                modes = a.cases.split(',')
+                if (len(set(modes)) != len(modes) or any(m not in
+                        ('repeat', 'chase', 'stride', 'word-write', 'byte-write', 'mixed', 'read4') for m in modes)):
+                    raise ValueError('Invalid or duplicate single-ILA cases')
             metadata = build(a.staged)
+            if a.action == 'ila':
+                info = json.loads((Path(a.staged) / 'manifest.json').read_text())
+                expected_variant = metadata['board'][2:] + '-' + metadata['memory'] + '-single-suite'
+                if (info.get('ila_variant') != expected_variant or
+                        metadata.get('tool_release') != '2022.2'):
+                    raise ValueError('ILA capture requires a single-ILA suite bundle')
             plan = matrix_plan(a.matrix_json, metadata) if a.matrix_json else None
             if plan and (a.action != 'run' or a.extra_args):
                 raise ValueError('Matrix execution requires run without --extra-args')
@@ -343,33 +362,20 @@ try:
                     if len(rows) != count or any(r.get('status') != 'pass' for r in rows):
                         raise ValueError('Incorrect passing row count: ' + mode)
             else:
-                command = host + ['trace', 'read4', '65536', '1', '0', '12345', str(out / 'host.csv')]
                 if a.action == 'trace':
+                    command = host + ['trace', 'read4', '65536', '1', '0', '12345', str(out / 'host.csv')]
                     logged(command + extra, 'host.log')
                 else:
-                    if len(extra) not in (2, 3):
-                        raise ValueError('ILA --extra-args requires hardware-server device [vivado]')
-                    with (out / 'host.log').open('w') as log:
-                        proc = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
-                        try:
-                            for attempt in range(120):
-                                if 'RAMCAL_TRACE_READY ' in (out / 'host.log').read_text():
-                                    break
-                                if proc.poll() is not None:
-                                    raise ValueError('Trace host ended before ILA readiness')
-                                time.sleep(1)
-                            else:
-                                raise ValueError('Timed out waiting for ILA readiness')
-                            logged([extra[2] if len(extra) == 3 else 'vivado', '-mode', 'batch', '-nolog', '-nojournal', '-source', 'ila/capture.tcl', '-tclargs', extra[0], extra[1], 'fpga_kernel.ltx', str(out / 'raw')], 'vivado.log')
-                            for tap in ('a', 'c'):
-                                logged(['python3', 'ila/probes.py', 'decode', tap, str(out / 'raw' / (tap + '.csv')), str(out / (tap + '.jsonl')), '--expect-reads', '4', '--expect-writes', '0'], 'decode-' + tap + '.log')
-                            proc.wait(timeout=120)
-                            if proc.returncode:
-                                raise ValueError('Trace host failed')
-                        finally:
-                            if proc.poll() is None:
-                                proc.terminate()
-                                proc.wait()
+                    if extra:
+                        raise ValueError('Use --vivado-bin, --hw-device and --xvc-device for ILA configuration')
+                    for key, value in [('HACC_VIVADO_BIN', a.vivado_bin),
+                                       ('HACC_HW_DEVICE', a.hw_device),
+                                       ('HACC_XVC_DEVICE', a.xvc_device),
+                                       ('HACC_HW_SERVER', a.hw_server)]:
+                        if value:
+                            os.environ[key] = value
+                    logged(['bash', 'ila-single/run-suite-hacc.sh', str(out),
+                            receipt['bdf'], a.cases], 'capture.log')
             receipt['exit_code'] = 0
         except Exception as exc:
             (out / 'error.log').write_text(str(exc) + '\n')

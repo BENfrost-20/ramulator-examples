@@ -21,7 +21,7 @@ outstanding traffic. Check the checksum, written bytes and guards after the
 window. For the nominal baseline, start with 64 warm-up transactions and at
 least 1,024 valid samples per class. Repeat each condition independently.
 
-Use the [ILA acquisition and analysis](benchmark/ila/README.md) to record AXI
+Use the [ILA acquisition and analysis](benchmark/ila_single/README.md) to record AXI
 at A and C and select the corresponding local or directional metrics.
 Under load, report throughput, tail latency, stalls and outstanding depth.
 See the [hardware evidence and measurement limits for Ramulator](../hbm_reference/evidence/alveo-ramulator21-ferrandi-20261127/README.md#hardware-evidence-for-campaign-calibration).

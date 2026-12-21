@@ -31,8 +31,17 @@ def main():
     p.add_argument('--ledger-dir', default=str(ROOT / 'ledger'))
     p.add_argument('--matrix', type=Path, help='Run matrix cases compatible with the single --build bundle')
     p.add_argument('--cases', help='Comma-separated canonical matrix case names')
+    for key in ('vivado-bin', 'hw-device', 'xvc-device', 'hw-server'):
+        p.add_argument('--' + key, default=os.environ.get('HACC_' + key.upper().replace('-', '_')))
     a = p.parse_args()
-    if a.cases is not None and not a.matrix:
+    if a.action == 'ila' and a.matrix:
+        p.error('ILA uses suite mode names through --cases, not a simulation matrix')
+    if a.action == 'ila' and a.cases:
+        from fpga.calibration.benchmark.ila_single.suite_trace import MODES
+        names = a.cases.split(',')
+        if len(set(names)) != len(names) or any(n not in MODES for n in names):
+            p.error('Invalid or duplicate single-ILA cases')
+    if a.cases is not None and not a.matrix and a.action != 'ila':
         p.error('--cases requires --matrix')
     if a.matrix and (a.action != 'run' or a.extra_args):
         p.error('--matrix requires run and cannot be combined with --extra-args')
@@ -145,7 +154,7 @@ def main():
             for file in sorted(payload.rglob('*')):
                 if file.is_symlink():
                     raise ValueError('Symlink in local bundle')
-                if file.is_file():
+                if file.is_file() and file.name != 'HACC_STAGE_SHA256SUMS':
                     relative = file.relative_to(payload).as_posix()
                     if '\n' in relative or '\\' in relative:
                         raise ValueError('Unsafe bundle filename')
@@ -157,10 +166,11 @@ def main():
                 # Never overwrite a different staged build: it may be in use.
                 checked('test ! -e ' + shlex.quote(staged) + ' && mkdir -p ' + shlex.quote(staged))
                 rsync(str(payload) + '/', target + ':' + staged + '/')
-                sums_path = tmp / 'HACC_SHA256SUMS'
+                sums_name = 'HACC_STAGE_SHA256SUMS' if (payload / 'HACC_SHA256SUMS').exists() else 'HACC_SHA256SUMS'
+                sums_path = tmp / sums_name
                 sums_path.write_text(checksum)
-                rsync(sums_path, target + ':' + staged + '/HACC_SHA256SUMS')
-                checked('cd ' + shlex.quote(staged) + ' && sha256sum -c HACC_SHA256SUMS && printf %s ' + shlex.quote(digest) + ' > .hacc-sha256')
+                rsync(sums_path, target + ':' + staged + '/' + sums_name)
+                checked('cd ' + shlex.quote(staged) + ' && sha256sum -c ' + sums_name + ' && printf %s ' + shlex.quote(digest) + ' > .hacc-sha256')
         stage_s = time.monotonic() - stage_start
         if a.action == 'inventory':
             return ssh('bash ' + shlex.quote(runner) + ' inventory')
@@ -171,6 +181,10 @@ def main():
             command += ['--bdf', a.bdf]
         if a.no_reset:
             command += ['--no-reset']
+        if a.action == 'ila':
+            for key in ('cases', 'vivado_bin', 'hw_device', 'xvc_device', 'hw_server'):
+                if getattr(a, key):
+                    command += ['--' + key.replace('_', '-'), getattr(a, key)]
         if a.extra_args:
             command += ['--extra-args', a.extra_args]
         if matrix_plan:
@@ -187,11 +201,20 @@ def main():
         receipt_path = entry / 'node_receipt.json'
         receipt = json.loads(receipt_path.read_text()) if receipt_path.exists() else {}
         manifest = dict(metadata, hw_run_id=run_id, date_utc=now.isoformat(), build_id=build_id, booking_id=a.booking, hacc_node=node, action=a.action, run_kind=a.action, local_state='full_local', notes=a.notes or '', exit_code=code or receipt.get('exit_code', 1))
+        if a.action == 'ila':
+            manifest['source_build_manifest_sha256'] = hashlib.sha256((payload / 'manifest.json').read_bytes()).hexdigest()
+            manifest['capture_configuration'] = {key: getattr(a, key) for key in
+                ('vivado_bin', 'hw_server', 'hw_device', 'xvc_device')}
         for key in ('bdf', 'reset_performed', 'platform_shell', 'interface_uuid'):
             manifest[key] = receipt.get(key, metadata.get(key))
         files = list(entry.rglob('*'))
-        manifest.update(has_ila=any(f.suffix == '.jsonl' for f in files), has_xrt_trace=any('trace' in f.name and f.suffix in ('.csv', '.json') for f in files), has_vcd=any(f.suffix == '.vcd' for f in files))
+        manifest.update(has_ila=a.action == 'ila' and any(f.name == 'single.csv' for f in files), has_xrt_trace=any('trace' in f.name and f.suffix in ('.csv', '.json') for f in files), has_vcd=any(f.suffix == '.vcd' for f in files))
         rows = []
+        if a.action == 'ila':
+            for host_csv in sorted(entry.glob('*/*.csv')):
+                with host_csv.open() as stream:
+                    rows.extend(csv.DictReader(stream))
+            manifest['selected_cases'] = (a.cases or 'repeat,chase,stride,word-write,byte-write,mixed,read4').split(',')
         for name in (() if matrix_plan else ('smoke.csv', 'sweep.csv', 'host.csv')):
             if (entry / name).exists():
                 with (entry / name).open() as stream:
@@ -231,6 +254,9 @@ def main():
         if a.no_ledger:
             command += ['--no-ledger']
         subprocess.run(command, check=True)
+        if a.action == 'ila':
+            subprocess.run([sys.executable, str(ROOT / 'scripts/catalog.py'), 'verify', str(entry)], check=True)
+            print('Store entry: ' + str(entry))
         return manifest['exit_code']
 
 

@@ -59,7 +59,7 @@ def configure(a):
     if (a.board == 'xcu55c' and a.memory != 'hbm') or (a.board == 'xcu250' and a.memory != 'ddr'):
         raise ValueError('Impossible board/memory combination')
     if a.ila and (a.case != 'memory_benchmark' or a.period_ns != 10):
-        raise ValueError('A/C ILA requires the 10 ns memory_benchmark contract')
+        raise ValueError('Single ILA requires the 10 ns memory_benchmark contract')
     if not math.isfinite(a.period_ns) or a.period_ns <= 0:
         raise ValueError('Period must be positive and finite')
     a.jobs = a.jobs if a.jobs is not None else int(os.environ.get('FPGA_JOBS') or os.environ.get('J') or '8')
@@ -162,6 +162,15 @@ def verify_bundle(archive, a):
             raise ValueError('Bundle board/memory/case mismatch')
         if bool(info.get('ila_files_sha256')) != a.ila:
             raise ValueError('Bundle ILA variant mismatch')
+        if a.ila:
+            from fpga.deploy import SINGLE_ILA_FILES
+            expected_variant = a.board[2:] + '-' + a.memory + '-single-suite'
+            debug = info['ila_files_sha256']
+            if info.get('ila_variant') != expected_variant or set(debug) != set(SINGLE_ILA_FILES):
+                raise ValueError('Expected a complete single-ILA suite bundle')
+            for name, expected_digest in debug.items():
+                if hashlib.sha256(content(name)).hexdigest() != expected_digest:
+                    raise ValueError('Single-ILA artifact fingerprint mismatch: ' + name)
 
 
 def extract_bundle(archive, entry):
@@ -192,7 +201,7 @@ def execute(a, env, maps, extra, now=None):
     link = run + ['link', '--board', a.board, '--tests', a.case, '--prepared', str(prepared), '--target', 'hw', '--link-dir', str(linked), '--synth-jobs', str(a.jobs)]
     for mapping in maps:
         link += ['--memory', mapping]
-    link += ['--ila-ac'] if a.ila else ['--ip-cache', env['FPGA_IP_CACHE']]
+    link += ['--ila-single'] if a.ila else ['--ip-cache', env['FPGA_IP_CACHE']]
     bundle = scratch / 'hacc-bundle.tar.gz'
     report_check = [sys.executable, str(ROOT / 'scripts/check_link_reports.py'),
                     '--link-dir', str(linked), '--period-ns', str(a.period_ns),

@@ -20,9 +20,8 @@ from zipfile import BadZipFile, ZipFile
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from fpga.catalog import registry, select, SMALL
-from fpga.deploy import checked_digest, export_bundle
+from fpga.deploy import DDR_REARM_PROTOCOL, SINGLE_ILA_FILES, checked_digest, export_bundle
 from fpga.provenance import verify_bambu
-from fpga.calibration.benchmark.xrt_trace.paired import trace_monitors
 from fpga.release import AMD_RELEASE, matches_release, require_link_vivado, require_tool, require_xo_release
 from fpga.prepare import ABI, BENCHMARK_REGISTERS, digest, layout, make_abi_header, prepare
 from fpga.hostgen import write as hostgen
@@ -283,79 +282,53 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
         raise ValueError('Packaged XO differs from its receipt; run package again')
 
     mapping = memory_mapping(info, resources, args.memory)
-    ila_ac = getattr(args, 'ila_ac', False)
-    profile_counters = getattr(args, 'profile_counters', False)
-    profile_trace_ac = getattr(args, 'profile_trace_ac', False)
-    profile_trace_a = getattr(args, 'profile_trace_a', False)
-    if profile_trace_ac:
+    ila_single = getattr(args, 'ila_single', False)
+    resume_step = getattr(args, 'resume_single_ila_from', None)
+    if ila_single:
         generation = info['generation']
-        trace_memory = {'xcu250': 'DDR[0]', 'xcu280': 'DDR[0]'}.get(generation['board'])
-        if (args.target != 'hw' or ila_ac or profile_counters or not package_receipt or
-                trace_memory is None or mapping != {'m_axi_0': trace_memory} or
-                generation['case'] != 'memory_benchmark' or generation['period_ns'] != 10):
-            raise ValueError('XRT A/C trace requires a packaged 100 MHz U250 or U280 DDR[0] benchmark')
-    if profile_counters and (args.target != 'hw' or ila_ac or 'm_axi_0' not in mapping):
-        raise ValueError('Hardware counters require m_axi_0 on a non-ILA hardware link')
-    if profile_trace_ac and generation['board'] == 'xcu280' and 'DDR[1]' not in resources:
-        raise ValueError('U280 DDR trace requires DDR[1] for trace offload')
-    if profile_trace_a:
-        board_name = info['generation']['board']
-        banks = {'xcu55c': ('HBM[0]', 'HBM[1]'), 'xcu280': ('HBM[0]', 'HBM[1]'),
-                 'xcu250': ('DDR[0]', 'DDR[1]')}
-        benchmark_bank, trace_offload = banks.get(board_name, (None, None))
-        if (not ila_ac or args.target != 'hw' or profile_trace_ac or profile_counters or
-                mapping != {'m_axi_0': benchmark_bank} or trace_offload not in resources):
-            raise ValueError('XRT kernel trace with A/C ILA requires a matched benchmark and offload bank')
-    if ila_ac:
-        board_name = info['generation']['board']
-        ila_resource = mapping.get('m_axi_0')
-        ila_resources = {'xcu55c': ('HBM[0]',), 'xcu280': ('DDR[0]', 'HBM[0]'),
-                         'xcu250': ('DDR[0]',)}
-        if (args.target != 'hw' or ila_resource not in ila_resources.get(board_name, ()) or
-                info['generation']['case'] != 'memory_benchmark' or
-                info['generation']['period_ns'] != 10 or
-                len(mapping) != 1 or not package_receipt):
-            raise ValueError('A/C ILA requires a packaged 100 MHz benchmark on U55C HBM[0], U280 HBM[0]/DDR[0] or U250 DDR[0]')
-    if ila_ac or profile_trace_ac:
+        board_name = generation['board']
+        bank = mapping.get('m_axi_0')
+        banks = {'xcu55c': ('HBM[0]',), 'xcu280': ('HBM[0]', 'DDR[0]'), 'xcu250': ('DDR[0]',)}
+        if (args.target != 'hw' or getattr(args, 'ip_cache', None) or not package_receipt or
+                (generation['case'], generation['period_ns']) != ('memory_benchmark', 10) or
+                len(mapping) != 1 or bank not in banks.get(board_name, ())):
+            raise ValueError('Single ILA requires a supported packaged 100 MHz benchmark and fresh IP synthesis')
+        memory = 'hbm' if bank == 'HBM[0]' else 'ddr'
         host_name = 'fpga/calibration/benchmark/hacc_host.hpp'
         expected = digest(ROOT / host_name)
         if info.get('host_sha256', {}).get('oracle/' + host_name) != expected:
             raise ValueError('Prepare the instrumented bundle with the current trace-capable host')
-    if ila_ac and getattr(args, 'ip_cache', None):
-        raise ValueError('A/C ILA needs fresh OOC synthesis; omit --ip-cache')
-    dest.mkdir(parents=True, exist_ok=False)
     linked_xo = dest / xo.name
-    shutil.copyfile(xo, linked_xo)
+    cfg = dest / 'connectivity.cfg'
+    connectivity = ('[connectivity]\nnk=fpga_kernel:1:fpga_kernel_1\n' +
+                    ''.join(f'sp=fpga_kernel_1.{port}:{resource}\n'
+                            for port, resource in mapping.items()))
+    if resume_step:
+        if ('Step synth: Completed' not in (dest / 'link.log').read_text() or
+                (dest / 'fpga_kernel.xclbin').exists() or (dest / 'build.json').exists()):
+            raise ValueError('Resume requires completed synthesis in an unfinished single-ILA link')
+        if cfg.read_text() != connectivity:
+            raise ValueError('Existing link connectivity differs from the requested mapping')
+        checked_digest(dest / 'ila-single/prepared-manifest.json', source_hash)
+        if resume_step == 'write_bitstream':
+            impl = dest / 'temp/link/vivado/vpl/prj/prj.runs/impl_1'
+            checkpoint = impl / 'level0_wrapper_routed.dcp'
+            if (not (impl / '.route_design.end.rst').is_file() or
+                    not checkpoint.is_file() or not checkpoint.stat().st_size):
+                raise ValueError('Bitstream resume requires a completed routed checkpoint')
+    else:
+        dest.mkdir(parents=True, exist_ok=False)
+        shutil.copyfile(xo, linked_xo)
+        cfg.write_text(connectivity)
     checked_digest(linked_xo, xo_hash)
     kernel_metadata(linked_xo, info['axi_ports'])
-    cfg = dest / 'connectivity.cfg'
-    cfg.write_text('[connectivity]\nnk=fpga_kernel:1:fpga_kernel_1\n' +
-                   ''.join(f'sp=fpga_kernel_1.{port}:{resource}\n'
-                           for port, resource in mapping.items()))
-    if profile_trace_ac:
-        with cfg.open('a') as stream:
-            stream.write('\n[profile]\ndata=fpga_kernel:fpga_kernel_1:m_axi_0:all\n'
-                         f'memory={trace_memory}\n')
-            if generation['board'] == 'xcu250':
-                stream.write('trace_memory=FIFO:64K\n')
     tuning = []
-    if profile_trace_ac and generation['board'] == 'xcu280':
-        tuning += ['--profile.trace_memory', 'DDR[1]']
-    if profile_trace_a:
-        tuning += ['--profile.data', 'fpga_kernel:fpga_kernel_1:m_axi_0:all',
-                   '--profile.trace_memory', trace_offload]
-    if profile_counters:
-        tuning += ['--profile.data', 'fpga_kernel:fpga_kernel_1:m_axi_0:counters']
     if (args.target == 'hw' and info['generation']['board'] == 'xcu250'
             and info['generation']['case'] == 'memory_benchmark'):
         # Match the routed U250 fixed-clock reference implementation strategy.
         tuning += ['--optimize', '0', '--vivado.param', 'general.maxThreads=8',
                    '--vivado.prop', 'run.impl_1.STEPS.PLACE_DESIGN.ARGS.DIRECTIVE=Explore',
                    '--vivado.prop', 'run.impl_1.STEPS.ROUTE_DESIGN.ARGS.DIRECTIVE=Explore']
-    if profile_trace_ac and info['generation']['board'] == 'xcu250':
-        hook = dest / 'u250-trace-route.tcl'
-        shutil.copyfile(ROOT / 'fpga/calibration/benchmark/xrt_trace/u250-trace-route.tcl', hook)
-        tuning += ['--vivado.prop', f'run.impl_1.STEPS.ROUTE_DESIGN.TCL.PRE={hook}']
     synth_jobs = getattr(args, 'synth_jobs', None)
     ip_cache = getattr(args, 'ip_cache', None)
     if synth_jobs is not None:
@@ -365,102 +338,82 @@ def link(prepared, dest, info, args, platform_path, platform_receipt, resources)
         ip_cache.mkdir(parents=True, exist_ok=True)
         tuning += ['--remote_ip_cache', ip_cache]
     execution = {}
-    if ila_ac:
-        # Each OOC run inserts an RTL instance inside the dynamic partition.
-        # Disable the IP cache so both targeted synthesis hooks execute.
-        ila_root = ROOT / 'fpga/calibration/benchmark/ila'
-        aid = dest / 'ila'
-        aid.mkdir()
-        from fpga.calibration.benchmark.ila.probes import fields, probe_width
-
-        for name in ('capture.tcl', 'probes.py', 'ip.tcl', 'preflight.tcl', 'synth.tcl',
-                     'check.tcl', 'trace_cdc.v', 'gate.tcl'):
-            shutil.copyfile(ila_root / name, aid / name)
-        shutil.copyfile(prepared / 'manifest.json', aid / 'prepared-manifest.json')
-        memory = 'hbm' if ila_resource == 'HBM[0]' else 'ddr'
-        widths = [probe_width(tap, board_name, memory) for tap in ('a', 'c')]
-        widths.append(sum(bits for _, bits in fields('c', board_name, memory)))
-        run([tool('vivado'), '-mode', 'batch', '-nojournal', '-nolog',
-             '-source', aid / 'preflight.tcl', '-tclargs', platform_receipt['part'], *widths],
-            aid, aid / 'preflight.log')
+    if ila_single:
+        scripts = ROOT / 'fpga/calibration/benchmark/ila_single'
+        aid = dest / 'ila-single'
+        if resume_step:
+            if not (aid / 'suite_events.v').is_file():
+                raise ValueError('Existing link does not contain the single-ILA suite sampler')
+            for name in ('opt.tcl', 'routed.tcl', 'tap-a.json', 'tap-c.json'):
+                if not (aid / name).stat().st_size:
+                    raise ValueError(f'Missing original single-ILA link input: {name}')
+            shutil.copyfile(scripts / 'bind.tcl', aid / 'bind.tcl')
+        else:
+            aid.mkdir()
+            for name in ('capture.tcl', 'instrument.py', 'preflight.tcl', 'synth.tcl',
+                         'bind.tcl', 'opt.tcl', 'routed.tcl', 'marker.tcl', 'probes.py',
+                         'gate.tcl', 'suite_events.v', 'suite_trace.py', 'run-suite-hacc.sh'):
+                shutil.copyfile(scripts / name, aid / name)
+            shutil.copyfile(prepared / 'manifest.json', aid / 'prepared-manifest.json')
+            if memory == 'ddr':
+                (aid / 'rearm-enabled').write_text('1\n')
+            run([tool('vivado'), '-mode', 'batch', '-nojournal', '-nolog',
+                 '-source', aid / 'preflight.tcl', '-tclargs', platform_receipt['part']],
+                aid, aid / 'preflight.log')
         tuning += ['--no_ip_cache']
-        memory_run = ('ulp_hmss_0_0_synth_1' if memory == 'hbm'
-                      else 'ulp_memory_subsystem_0_synth_1')
-        for run_name in ('ulp_fpga_kernel_1_0_synth_1', memory_run):
+        controller_run = ('ulp_hmss_0_0_synth_1' if memory == 'hbm'
+                          else 'ulp_memory_subsystem_0_synth_1')
+        for run_name in ('ulp_fpga_kernel_1_0_synth_1', controller_run):
             tuning += ['--vivado.prop',
                        f'run.{run_name}.STEPS.SYNTH_DESIGN.TCL.PRE={aid / "synth.tcl"}']
-        tuning += ['--vivado.prop',
-                   f'run.impl_1.STEPS.OPT_DESIGN.TCL.PRE={aid / "check.tcl"}']
-        tuning += ['--vivado.prop',
-                   f'run.impl_1.STEPS.WRITE_BITSTREAM.TCL.PRE={aid / "gate.tcl"}']
+        tuning += ['--vivado.prop', f'run.impl_1.STEPS.OPT_DESIGN.TCL.PRE={aid / "opt.tcl"}',
+                   '--vivado.prop', f'run.impl_1.STEPS.WRITE_BITSTREAM.TCL.PRE={aid / "routed.tcl"}']
         execution['env'] = dict(os.environ, FPGA_BENCHMARK_ILA_LINK=str(dest),
                                 FPGA_BENCHMARK_ILA_BOARD=board_name, FPGA_BENCHMARK_ILA_MEMORY=memory)
     xclbin = dest / 'fpga_kernel.xclbin'
     clock_id = platform_receipt.get('kernel_clock_id')
     clock = (['--clock.id', f'{clock_id}:fpga_kernel_1.ap_clk'] if clock_id is not None
              else ['--kernel_frequency', str(1000 / info['generation']['period_ns'])])
-    seconds = run([tool('v++'), '--link', '--target', args.target, '--platform', platform_path,
+    resume_labels = {'opt_design': 'opt', 'write_bitstream': 'bitstream'}
+    resume_label = resume_labels.get(resume_step)
+    resume_args = ['--from_step', f'vpl.impl.{resume_step}'] if resume_step else []
+    link_log = f'link-{resume_label}-resume.log' if resume_step else 'link.log'
+    seconds = run([tool('v++'), '--link', *resume_args, '--target', args.target, '--platform', platform_path,
                    '--config', cfg, *clock,
                    '--save-temps', '--temp_dir', dest / 'temp', '--log_dir', dest / 'logs',
                    '--report_dir', dest / 'reports', *tuning, '-o', xclbin, linked_xo],
-                  dest, dest / 'link.log', **execution)
+                  dest, dest / link_log, **execution)
     if not xclbin.is_file() or not xclbin.stat().st_size:
         raise ValueError('Link returned without a nonempty xclbin')
-    monitor_names = []
-    trace_profile = None
-    kernel_trace = None
-    if profile_counters or profile_trace_ac or profile_trace_a:
-        debug_layout = dest / 'debug-ip-layout.json'
-        run([tool('xclbinutil'), '--input', xclbin, '--dump-section',
-             f'DEBUG_IP_LAYOUT:JSON:{debug_layout}'], dest, dest / 'profile-inspect.log')
-        layout = json.loads(debug_layout.read_text())['debug_ip_layout']
-        if profile_trace_ac:
-            trace_profile = trace_monitors(layout, trace_memory)
-            trace_profile['debug_ip_layout_sha256'] = digest(debug_layout)
-            if generation['board'] == 'xcu280':
-                trace_profile['trace_memory'] = 'DDR[1]'
-        monitor_names = [entry['m_name'] for entry in layout['m_debug_ip_data']
-                         if entry['m_type'] == 'AXI_MM_MONITOR'
-                         and 'fpga_kernel_1' in entry['m_name']
-                         and 'm_axi_0' in entry['m_name'].lower()]
-        if profile_trace_a:
-            labels = (benchmark_bank, 'bank0') if benchmark_bank == 'DDR[0]' else (benchmark_bank,)
-            expected = {f'fpga_kernel_1/m_axi_0-{label}' for label in labels}
-            enabled = [entry['m_name'] for entry in layout['m_debug_ip_data']
-                       if entry['m_type'] == 'AXI_MM_MONITOR'
-                       and entry['m_name'] in expected
-                       and int(entry['m_properties']) & 1]
-            if len(enabled) != 1:
-                raise ValueError('Expected one trace-enabled kernel AXI monitor')
-            kernel_trace = {'kernel_monitor': enabled[0], 'trace_memory': trace_offload,
-                            'debug_ip_layout_sha256': digest(debug_layout)}
-        if not monitor_names:
-            raise ValueError('Missing AXI performance monitor for fpga_kernel_1.m_axi_0')
     times = {'generate': info['generation'].get('wall_seconds'),
              'prepare': info.get('wall_seconds'), 'package': package_receipt.get('wall_seconds'),
              'link': seconds}
+    if resume_step:
+        times['link'] = None
+        times[f'link_{resume_label}_resume'] = seconds
     if args.target == 'hw_emu':
         times['emconfig'] = run(['emconfigutil', '--platform', platform_path, '--od', dest],
                                  dest, dest / 'emconfig.log')
     debug_files = {}
-    if ila_ac:
+    if ila_single:
+        from fpga.calibration.benchmark.ila_single.suite_trace import COLUMNS
+
         ltx = (dest / 'fpga_kernel.ltx').read_text()
-        for tap in ('a', 'c'):
-            required = (f'ramcal_{tap}_ila_i', f'ramcal_{tap}_trigger', f'ramcal_{tap}_axi')
-            if any(signal not in ltx for signal in required):
-                raise ValueError(f'Vivado did not export identifiable ILA probes for tap {tap}')
-        for name in ('fpga_kernel.ltx', 'ila/capture.tcl', 'ila/probes.py',
-                     'ila/tap-a.json', 'ila/tap-c.json'):
-            debug_files[name] = digest(dest / name)
+        if 'ramcal_single_ila_i' not in ltx or any(name not in ltx for name in COLUMNS):
+            raise ValueError('Vivado did not export all single-ILA probes')
+        if (dest / 'ila-single/routed-cdc.rpt').stat().st_size == 0:
+            raise ValueError('Missing routed CDC report')
+        if memory == 'ddr' and not re.search(r'ramcal_single_events_i[^\n]*control', ltx):
+            raise ValueError('Missing rearm sampler VIO in the hardware probe file')
+        debug_files = {name: digest(dest / name) for name in SINGLE_ILA_FILES}
     write(dest / 'build.json', {
         'target': args.target, 'platform': platform_receipt, 'memory': mapping,
         'manifest_sha256': source_hash, 'abi_sha256': abi_hash,
         'xo_sha256': xo_hash, 'xclbin_sha256': digest(xclbin),
         'wall_seconds': times,
         **({'ila_files_sha256': debug_files} if debug_files else {}),
-        **({'xrt_profile_counters': monitor_names} if profile_counters else {}),
-        **({'xrt_profile_trace_ac': trace_profile} if trace_profile else {}),
-        **({'xrt_profile_trace_a': kernel_trace} if kernel_trace else {}),
+        **({'ila_variant': f'{board_name[2:]}-{memory}-single-suite'} if ila_single else {}),
+        **({'capture_protocol': DDR_REARM_PROTOCOL} if ila_single and memory == 'ddr' else {}),
         'link_parallelism': {'synth_jobs': synth_jobs, 'ip_cache': str(ip_cache) if ip_cache else None},
         'implementation_timing': 'Inspect routed timing and DRC reports before deployment.',
     })
@@ -477,13 +430,9 @@ def main():
     ap.add_argument('--link-dir', type=Path, help='New link directory, or completed directory for bundle')
     ap.add_argument('--memory', action='append', default=[], metavar='PORT=RESOURCE',
                     help='Remap a prepared port during link; repeat for additional groups')
-    ap.add_argument('--ila-ac', action='store_true', help='Build the U55C, U280 or U250 benchmark with A/C ILA probes')
-    ap.add_argument('--profile-counters', action='store_true',
-                    help='Add XRT AXI counters to fpga_kernel_1.m_axi_0 on a hardware link')
-    ap.add_argument('--profile-trace-ac', action='store_true',
-                    help='Request XRT trace monitors at the kernel and selected memory bank')
-    ap.add_argument('--profile-trace-a', action='store_true',
-                    help='Add kernel XRT trace to the A/C ILA image')
+    ap.add_argument('--ila-single', action='store_true', help='Build the single-ILA memory benchmark suite')
+    ap.add_argument('--resume-single-ila-from', choices=('opt_design', 'write_bitstream'),
+                    help='Resume an unfinished single-ILA link from completed synthesis or routing')
     ap.add_argument('--synth-jobs', type=int, metavar='N', help='Concurrent block synthesis jobs')
     ap.add_argument('--ip-cache', type=Path, metavar='DIRECTORY', help='Shared 2022.2 Vitis IP cache')
     ap.add_argument('--bundle', type=Path, metavar='ARCHIVE',
@@ -500,16 +449,10 @@ def main():
         ap.error('--synth-jobs and --ip-cache are only valid for link')
     if args.synth_jobs is not None and args.synth_jobs < 1:
         ap.error('--synth-jobs must be positive')
-    if args.ila_ac and (args.command != 'link' or args.target != 'hw' or args.ip_cache):
-        ap.error('--ila-ac requires link --target hw and fresh IP synthesis')
-    if args.profile_counters and (args.command != 'link' or args.target != 'hw' or args.ila_ac):
-        ap.error('--profile-counters requires link --target hw without --ila-ac')
-    if args.profile_trace_ac and (args.command != 'link' or args.target != 'hw' or
-                                  args.ila_ac or args.profile_counters):
-        ap.error('--profile-trace-ac requires link --target hw without --ila-ac or --profile-counters')
-    if args.profile_trace_a and (args.command != 'link' or args.target != 'hw' or
-                                 not args.ila_ac or args.profile_trace_ac or args.profile_counters):
-        ap.error('--profile-trace-a requires link --target hw --ila-ac')
+    if args.ila_single and (args.command != 'link' or args.target != 'hw' or args.ip_cache):
+        ap.error('--ila-single requires a dedicated link --target hw with fresh IP synthesis')
+    if args.resume_single_ila_from and (not args.ila_single or not args.link_dir):
+        ap.error('Single-ILA resume requires --ila-single and the existing --link-dir')
     if args.memory and args.command != 'link':
         ap.error('--memory is only valid for link')
     if args.link_dir and args.command not in ('link', 'bundle'):
