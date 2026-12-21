@@ -229,7 +229,7 @@ def main():
             if ([r.get('case_name') for r in rows] != expected or
                     any(r.get('status') != 'PASS' for r in rows)):
                 manifest['exit_code'] = manifest['exit_code'] or 1
-            # Retain exact canonical coverage even after reset/host failure. Missing
+            # Retain exact canonical coverage even after reset/build/program failure. Missing
             # cases have no measurements; never synthesize counters or timings.
             from scripts.run_hls import METRICS, write_table
             observed = {r.get('case_name'): r for r in rows}
@@ -248,7 +248,9 @@ def main():
         if matrix_plan:
             manifest['timing']['host_build_time_s'] = receipt.get('host_build_s')
             manifest['timing']['phases_s']['host_build_s'] = receipt.get('host_build_s')
-            manifest['timing_note'] = 'Execution is host wall time including programming, transfers and checks; FPGA build belongs to build_id.'
+            manifest['timing']['program_time_s'] = receipt.get('program_s')
+            manifest['timing']['phases_s']['program_s'] = receipt.get('program_s')
+            manifest['timing_note'] = 'Xclbin is pre-programmed before the case loop; shared programming and host build are recorded in timing.program_time_s and timing.host_build_time_s. Execution is per-case host process wall time including DMA, kernel execution and oracle checks; FPGA build belongs to build_id.'
         (entry / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
         command = [sys.executable, str(ROOT / 'scripts/catalog.py'), 'register', str(entry), '--kind', 'hw_runs', '--store', str(store), '--ledger-dir', a.ledger_dir]
         if a.no_ledger:

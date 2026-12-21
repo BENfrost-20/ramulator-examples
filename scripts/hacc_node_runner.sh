@@ -142,7 +142,7 @@ def run_matrix(plan, host, out, receipt):
         else:
             command = host + [str(params['n']), '1', '60', str(dest)]
         details = dict(parameters=params, buffer_init=case['buffer_init'], command=command,
-                       measurement='Host wall time includes programming, DMA and oracle checks; DRAM counters unmeasured. Host build is shared; see manifest timing.host_build_time_s')
+                       measurement='Xclbin is pre-programmed before the case loop; see manifest timing.program_time_s and timing.host_build_time_s for shared programming and host build. Per-case wall time includes host process, DMA, kernel execution and oracle checks; DRAM counters unmeasured.')
         before = time.monotonic()
         elapsed = None
         try:
@@ -352,6 +352,11 @@ try:
             host = ['./host', 'fpga_kernel.xclbin', receipt['bdf']]
             extra = shlex.split(a.extra_args)
             if plan:
+                before_program = time.monotonic()
+                try:
+                    logged([tool, 'program', '--device', receipt['bdf'], '--user', host[1]], 'program.log')
+                finally:
+                    receipt['program_s'] = time.monotonic() - before_program
                 run_matrix(plan, host, out, receipt)
             elif a.action == 'run':
                 for mode, repeat, count in [('smoke', '1', 7), ('sweep', '3', 219)]:

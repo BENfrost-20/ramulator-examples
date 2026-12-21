@@ -21,7 +21,7 @@ TABLES = {
 ARTIFACTS = 'rel_path role size_bytes sha256 present_local'.split()
 TIMING_COLUMNS = {
     'builds': 'total_time_s hls_time_s impl_time_s jobs'.split(),
-    'hw_runs': 'total_time_s exec_time_s'.split(),
+    'hw_runs': 'total_time_s program_time_s exec_time_s'.split(),
     'sim_runs': 'total_time_s build_time_s exec_time_s jobs'.split(),
     'vendor_sims': 'total_time_s build_time_s exec_time_s jobs'.split(),
 }
@@ -32,7 +32,7 @@ LEDGER_COLUMNS = {kind: [name for name in columns if name != 'timing_phases_json
 METRICS = 'case_name status core_cycles drain_cycles dram_reads dram_writes mape extra_json wall_time_s build_time_s exec_time_s'.split()
 INTEGERS = set('ila_enabled timing_ok has_vcd cases_passed cases_total artifacts_count core_cycles drain_cycles dram_reads dram_writes size_bytes present_local jobs'.split())
 REALS = {'clock_ns', 'mape_core', 'mape_axi', 'mape', 'total_time_s', 'hls_time_s',
-         'impl_time_s', 'build_time_s', 'exec_time_s', 'wall_time_s'}
+         'impl_time_s', 'build_time_s', 'exec_time_s', 'wall_time_s', 'program_time_s'}
 
 
 def digest(path):

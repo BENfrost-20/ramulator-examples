@@ -29,6 +29,10 @@ with open(os.environ['CALL_LOG'],'a') as f: f.write(' '.join(sys.argv)+'\\n')
 if '--version' in sys.argv: print('test XRT')
 elif '--help' in sys.argv: print('--force')
 elif 'examine' in sys.argv: print(os.environ['CARDS'])
+elif 'program' in sys.argv:
+    import time
+    time.sleep(float(os.environ.get('PROGRAM_DELAY', '0')))
+    raise SystemExit(int(os.environ.get('PROGRAM_EXIT', '0')))
 ''')
 
     def mock(self, name, code):
@@ -85,6 +89,8 @@ elif 'examine' in sys.argv: print(os.environ['CARDS'])
                 receipt = json.loads((out / 'node_receipt.json').read_text())
                 self.assertEqual(receipt['reset_performed'], not skip)
                 self.assertIn('total_node_s', receipt)
+                self.assertNotIn('program_s', receipt)
+        self.assertNotIn(' program ', (self.root / 'calls').read_text())
 
     def test_dry_run_no_transport_or_store(self):
         for name in ('ssh', 'rsync'):
@@ -217,8 +223,9 @@ class MatrixTests(TransportTests):
     def install_host(self, fail=False):
         import shutil
         self.mock('flock', 'pass\n')
-        self.mock('host', '''import csv,json,sys
+        self.mock('host', '''import csv,json,os,sys
 from pathlib import Path
+with open(os.environ['CALL_LOG'], 'a') as log: log.write('host-case\\n')
 if sys.argv[3]=='trace':
     assert sys.stdin.read()=='go\\n'
     mode,words,operations,stride,seed=sys.argv[4:9]
@@ -294,6 +301,70 @@ else:
                 receipt = json.loads((out / 'node_receipt.json').read_text())
                 self.assertEqual(receipt['matrix_id'], 'calibration_matrix_v1')
                 self.assertAlmostEqual(receipt['exec_s'], sum(float(r['exec_time_s']) for r in rows))
+                self.assertGreaterEqual(receipt['program_s'], 0)
+                measurement = json.loads(rows[0]['extra_json'])['measurement']
+                self.assertIn('pre-programmed before the case loop', measurement)
+                self.assertIn('timing.program_time_s', measurement)
+                self.assertIn('timing.host_build_time_s', measurement)
+
+    def test_program_after_build_before_cases_and_separate_timing(self):
+        for fallback in (False, True):
+            with self.subTest(xbutil_fallback=fallback):
+                if fallback:
+                    (self.bin / 'xrt-smi').rename(self.bin / 'xbutil')
+                self.bundle('xcu55c', 'hbm', 'memory_benchmark')
+                self.install_host()
+                (self.build / 'host').unlink()
+                (self.build / 'build.py').write_text(
+                    'import os, shutil\n'
+                    'with open(os.environ["CALL_LOG"], "a") as log: log.write("host-build\\n")\n'
+                    'shutil.copy2(' + repr(str(self.bin / 'host')) + ', "host")\n')
+                self.env['PROGRAM_DELAY'] = '0.15'
+                (self.root / 'calls').write_text('')
+                out = self.root / ('program-' + str(fallback))
+                plan = self.plan('xcu55c', 'hbm', 'memory_benchmark')
+                result = self.node('exec', '--action', 'run', '--staged', str(self.build),
+                                   '--out', str(out), '--matrix-json', json.dumps(plan))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                calls = (self.root / 'calls').read_text()
+                program = ' program --device 0000:01:00.1 --user fpga_kernel.xclbin'
+                self.assertEqual(calls.count(program), 1)
+                self.assertLess(calls.index(' reset -d '), calls.index('host-build'))
+                self.assertLess(calls.index('host-build'), calls.index(program))
+                self.assertLess(calls.index(program), calls.index('host-case'))
+                self.assertEqual(calls.count('host-case'), len(plan['cases']))
+                receipt = json.loads((out / 'node_receipt.json').read_text())
+                with (out / 'case_metrics.tsv').open() as stream:
+                    rows = list(csv.DictReader(stream, delimiter='\t'))
+                self.assertGreaterEqual(receipt['program_s'], .15)
+                self.assertAlmostEqual(receipt['exec_s'], sum(float(r['exec_time_s']) for r in rows))
+                self.assertGreaterEqual(receipt['total_node_s'],
+                    receipt['program_s'] + receipt['host_build_s'] + receipt['exec_s'])
+                self.assertTrue((out / 'program.log').is_file())
+
+    def test_program_failure_registered_before_any_case(self):
+        self.transport()
+        self.bundle('xcu55c', 'hbm', 'memory_benchmark')
+        self.install_host()
+        self.env['PROGRAM_EXIT'] = '1'
+        result = self.local('run', '--matrix', str(self.matrix), '--node', 'fpga',
+                            '--booking', 'test', '--no-reset', '--no-ledger')
+        self.assertNotEqual(result.returncode, 0)
+        entry = next((self.root / 'store/hw_runs').iterdir())
+        manifest = json.loads((entry / 'manifest.json').read_text())
+        receipt = json.loads((entry / 'node_receipt.json').read_text())
+        self.assertNotEqual(manifest['exit_code'], 0)
+        self.assertEqual(manifest['cases_passed'], 0)
+        self.assertFalse(manifest['reset_performed'])
+        self.assertEqual(manifest['timing']['exec_time_s'], 0)
+        self.assertEqual(manifest['timing']['program_time_s'], receipt['program_s'])
+        self.assertGreaterEqual(receipt['program_s'], 0)
+        self.assertIn('program', (entry / 'error.log').read_text())
+        self.assertNotIn('host-case', (self.root / 'calls').read_text())
+        with (entry / 'case_metrics.tsv').open() as stream:
+            rows = list(csv.DictReader(stream, delimiter='\t'))
+        self.assertEqual(len(rows), 7)
+        self.assertTrue(all(r['status'] == 'FAIL' and r['exec_time_s'] == '' for r in rows))
 
     def test_matrix_transport_catalog_provenance(self):
         import sqlite3
@@ -310,7 +381,12 @@ else:
         self.assertEqual(manifest['selected_cases'], ['memory_benchmark_chase'])
         self.assertEqual((manifest['cases_total'], manifest['cases_passed']), (1, 1))
         self.assertGreaterEqual(manifest['timing']['exec_time_s'], 0)
+        self.assertGreaterEqual(manifest['timing']['program_time_s'], 0)
+        self.assertGreaterEqual(manifest['timing']['total_time_s'],
+            manifest['timing']['program_time_s'] + manifest['timing']['exec_time_s'])
         with sqlite3.connect(str(self.root / 'store/catalog.sqlite')) as db:
+            self.assertEqual(db.execute('select program_time_s from hw_runs').fetchone()[0],
+                             manifest['timing']['program_time_s'])
             self.assertEqual(db.execute('select build_id from hw_runs').fetchone()[0], 'matrix-build')
             self.assertEqual(db.execute('select case_name from case_metrics').fetchone()[0], 'memory_benchmark_chase')
 

@@ -189,6 +189,20 @@ class BuildTests(unittest.TestCase):
         with sqlite3.connect(str(self.root / 'store/catalog.sqlite')) as db:
             self.assertEqual(db.execute('select count(*) from builds').fetchone()[0], 1)
 
+    def test_unexecuted_phases_are_null(self):
+        original = self.fake_run
+        def fail_pin(command, **kwargs):
+            result = original(command, **kwargs)
+            return subprocess.CompletedProcess(command, 3) if '--strict-pin' in command else result
+        with mock.patch.object(module.subprocess, 'run', side_effect=fail_pin):
+            self.assertEqual(module.main(self.args), 3)
+        entry = next((self.root / 'store/builds').iterdir())
+        timing = json.loads((entry / 'manifest.json').read_text())['timing']
+        self.assertIsNone(timing['hls_time_s'])
+        self.assertIsNone(timing['impl_time_s'])
+        for key in ('hls_s', 'prepare_s', 'package_s', 'link_s'):
+            self.assertIsNone(timing['phases_s'][key])
+
     def test_adapter_log2_flag_forwarding_and_manifest(self):
         for enabled in (False, True):
             self.commands = []
@@ -305,6 +319,35 @@ class PromotionTests(unittest.TestCase):
             self.assertEqual(module.main(self.args), 0)
         phases = [cmd for cmd in self.commands if 'bundle' in cmd or str(ROOT / 'scripts/check_link_reports.py') in cmd]
         self.assertIn('bundle', phases[1])
+
+    def test_preserve_source_timing_flags_and_provenance(self):
+        timing = dict(total_time_s=1234, hls_time_s=34, impl_time_s=1200,
+                      phases_s=dict(hls_s=1, prepare_s=2, package_s=31, link_s=1200))
+        self.bundle(timing=timing, fix_adapter_log2=True, code_commit='origin-commit', bambu_rev='origin-bambu')
+        with mock.patch.object(module.subprocess, 'run', side_effect=self.promote_run):
+            self.assertEqual(module.main(self.args), 0)
+        entry = next((self.root / 'store/builds').iterdir())
+        info = json.loads((entry / 'manifest.json').read_text())
+        self.assertEqual(info['timing'], timing)
+        self.assertTrue(info['fix_adapter_log2'])
+        self.assertEqual(info['code_commit'], 'origin-commit')
+        self.assertEqual(info['bambu_rev'], 'origin-bambu')
+        self.assertEqual(info['origin_provenance']['code_commit'], 'origin-commit')
+        self.assertEqual(info['promotion_provenance']['code_commit'], 'testcommit')
+        self.assertIsNone(info['promotion_timing']['hls_time_s'])
+        self.assertIsNone(info['promotion_timing']['impl_time_s'])
+        self.assertGreaterEqual(info['promotion_timing']['total_time_s'], 0)
+
+    def test_promotion_without_source_timing_stays_unmeasured(self):
+        self.bundle(rtl_git_revision='rtl-origin')
+        with mock.patch.object(module.subprocess, 'run', side_effect=self.promote_run):
+            self.assertEqual(module.main(self.args), 0)
+        entry = next((self.root / 'store/builds').iterdir())
+        info = json.loads((entry / 'manifest.json').read_text())
+        self.assertIsNone(info['timing']['total_time_s'])
+        self.assertNotIn('fix_adapter_log2', info)
+        self.assertEqual(info['code_commit'], 'rtl-origin')
+        self.assertIn('promotion_timing', info)
 
     def test_identity_mismatches(self):
         for identity in ({'board': 'xcu280'}, {'memory': {'m_axi_0': 'DDR[0]'}}, {'case': 'other'}):

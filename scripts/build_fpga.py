@@ -264,7 +264,7 @@ def execute(a, env, maps, extra, now=None):
         env['FPGA_VPP'] = str(vpp_launcher)
         config.write_text(''.join('export {}={}\n'.format(k, shlex.quote(v)) for k, v in sorted(env.items()) if k.startswith('FPGA_') or k in ('BAMBU_HLS', 'VIVADO', 'VITIS')))
     start = time.monotonic()
-    phases = {}
+    phases = dict.fromkeys(('hls_s', 'prepare_s', 'package_s', 'link_s'))
     code = 0
     error = None
     def invoke(command, phase, log):
@@ -308,6 +308,9 @@ def execute(a, env, maps, extra, now=None):
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(str(file), str(dest))
     info = read(entry / 'manifest.json') if (entry / 'manifest.json').exists() else {}
+    origin_keys = ('code_commit', 'bambu_rev', 'rtl_git_revision', 'host_git_revision',
+                   'fix_adapter_log2', 'prepared_rtl_sha256', 'rtl_source_sha256')
+    origin = info.get('origin_provenance') or {key: info[key] for key in origin_keys if key in info}
     if not (entry / 'env_check.json').exists():
         (entry / 'env_check.json').write_text(json.dumps({'error': 'Environment check did not produce a receipt', 'exit_code': code}))
     check = read(entry / 'env_check.json')
@@ -319,7 +322,18 @@ def execute(a, env, maps, extra, now=None):
         shutil.copy2(str(prepared / 'fpga_kernel.xo'), str(entry / 'fpga_kernel.xo'))
     if a.promote_scratch:
         info['promoted_from_scratch'] = str(scratch)
-    info['fix_adapter_log2'] = bool(a.fix_adapter_log2)
+        info['origin_provenance'] = origin
+        info['promotion_provenance'] = dict(code_commit=check.get('repo', {}).get('commit'),
+                                            command=sys.argv, date_utc=now.isoformat())
+        # A promotion describes a new operation, not a new RTL generation.
+        for key in ('code_commit', 'bambu_rev', 'fix_adapter_log2'):
+            if key in origin:
+                info[key] = origin[key]
+            else:
+                info.pop(key, None)
+        info.setdefault('code_commit', origin.get('rtl_git_revision'))
+    else:
+        info['fix_adapter_log2'] = bool(a.fix_adapter_log2)
     for key in ('wns_ns', 'fmax_mhz', 'lut_used', 'ff_used', 'bram_used', 'uram_used', 'dsp_used'):
         info.setdefault(key, None)
     # Only extract explicitly labeled report values; absent evidence stays null.
@@ -333,7 +347,15 @@ def execute(a, env, maps, extra, now=None):
             match = re.search(r'\|\s*' + re.escape(label) + r'\s*\|\s*([\d,.]+)\s*\|', text)
             if match:
                 info[key] = float(match[1].replace(',', ''))
-    info['timing'] = dict(total_time_s=time.monotonic() - start, hls_time_s=phases.get('hls_s', 0) + phases.get('prepare_s', 0) + phases.get('package_s', 0), impl_time_s=phases.get('link_s', 0), jobs=a.jobs, phases_s=phases)
+    hls = [phases[key] for key in ('hls_s', 'prepare_s', 'package_s')]
+    measured = dict(total_time_s=time.monotonic() - start,
+                    hls_time_s=sum(hls) if all(value is not None for value in hls) else None,
+                    impl_time_s=phases['link_s'], jobs=a.jobs, phases_s=phases)
+    if a.promote_scratch:
+        info['promotion_timing'] = measured
+        info.setdefault('timing', dict.fromkeys(('total_time_s', 'hls_time_s', 'impl_time_s', 'jobs')))
+    else:
+        info['timing'] = measured
     # Bundle checksum lists describe the original bundle manifest, retained here.
     if (entry / 'manifest.json').exists():
         shutil.copy2(str(entry / 'manifest.json'), str(entry / 'bundle-manifest.json'))
